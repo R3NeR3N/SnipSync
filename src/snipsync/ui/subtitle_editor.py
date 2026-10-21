@@ -987,6 +987,11 @@ class SubtitleEditor(ctk.CTkToplevel):
         if plan or retry:
             self._start_reexport(new_path=None)
 
+    def resync_cuts(self):
+        """本体が、波形に出す動画を切り替えた。カットの印を、改めて本体へ知らせる（同じ動画のときだけ、カットマップに出る）。"""
+        self._synced_cuts = None
+        self._update_cut_info()
+
     def _log_srt_placement(self, cues, written):
         """保存した中に .srt があれば、それを、編集ソフトのタイムラインのどこへ置くかを、メイン画面のログに出す。"""
         if cues and any(str(name).lower().endswith(".srt") for name in written):

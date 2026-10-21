@@ -196,7 +196,7 @@ flowchart LR
 
 | # | Where | What it is |
 |:-:|---|---|
-| ① | Choose files / Clear | You can also drop video or audio files (several, or a whole folder) onto the waveform. **Choose files…** opens a file picker |
+| ① | Choose files / Clear | You can also drop video or audio files (several, or a whole folder) onto the waveform. **Choose files…** opens a file picker。With several files, the list in the name box switches the file shown on the waveform |
 | ② | Waveform | See what will be cut *before* you process. **Red** is removed, **blue** is sped up, grey is kept. Click the waveform to move the playhead there. Drag to select a span for a manual cut or speed-up; the buttons under it zoom |
 | ③ | Playback | Previous cut / Play / Next cut, and playback speed (0.5× to 4×). Listen to the result before processing |
 | ④ | Length and reduction | Length before → after, percent shorter, number of cuts. After changing a setting, press **Preview again** |
@@ -206,7 +206,9 @@ flowchart LR
 | ⑧ | Open output folder / Review subtitles | Available once processing has finished |
 | ⑨ | Log | Shows the progress |
 
-**When you choose several files:** the waveform, the length and playback show **only the first file** (the name is followed by “+N more”). There is no way to switch the file you are looking at. Pressing **Start processing** processes the chosen files one after another, from the first, with the same settings. If you want to look at a file on the waveform and adjust it, choose just that file again. Manual cuts and speed-ups apply only to the first file shown on the waveform; the other files get the automatic cuts only.
+**When you choose several files:** the file name box becomes a list for switching (`1 / 2   name.mp4`). The file you pick in the list is the one shown on the waveform, in the length and in playback. Manual cuts and speed-ups are remembered per file, so they are still there when you switch back. Pressing **Start processing** processes every file in the list, from the top, each with its own manual spans and the same settings. You cannot switch while processing. Choosing the files again clears the manual spans.
+
+<p align="center"><img src="docs/images/files_en.png" width="640" alt="The file name box when several files are chosen: a list switches the file shown on the waveform"></p>
 
 The Subtitles and Export tabs look like this.
 
@@ -265,7 +267,7 @@ While **Review before saving** is on (the default), processing pauses at the sub
 
 **Entering a span by numbers:** press **Enter times** (it starts a 5-second span at the play position), or drag a span first, then type **From** and **To** as `90`, `1:30`, `1:30.25` or `0:01:30.250`. Press Enter to confirm; a value that cannot be read, or an end that is not later than the start, goes back to the previous span. The span is clamped to the video length.
 
-**Manual cuts and speed-ups:** drag on the waveform to select a span, then press **Cut it** or **Speed up N x** (N is the Speed value of the Cut tab). The span is laid over the automatic cuts and shows up on the waveform at once, so you can play it to check. **Manual edits: N…** lists them and removes them one by one. A cut is always cut; a speed-up affects only the part that is kept. They apply to the video you have chosen (choosing another clears them), and they go into the timeline, the subtitle times and the editing session when you press Start. A speed-up also speeds up the audio that subtitles are made from, so a very high rate can make the recognised text unreliable.
+**Manual cuts and speed-ups:** drag on the waveform to select a span, then press **Cut it** or **Speed up N x** (N is the Speed value of the Cut tab). The span is laid over the automatic cuts and shows up on the waveform at once, so you can play it to check. **Manual edits: N…** lists them and removes them one by one. A cut is always cut; a speed-up affects only the part that is kept. They are remembered per file (choosing the files again clears them), and when you press Start they go into that file's timeline, the subtitle times and the editing session. A speed-up also speeds up the audio that subtitles are made from, so a very high rate can make the recognised text unreliable.
 
 <p align="center"><img src="docs/images/manual_en.gif" width="760" alt="Manual cuts and speed-ups: select a span, edit its start and end as numbers, delete it (red), speed up another (blue), zoom the time axis and wave height, and open the list of manual edits"></p>
 

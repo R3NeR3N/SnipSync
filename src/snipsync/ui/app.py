@@ -101,6 +101,8 @@ class SnipSyncApp(_Base):
 
         self.lang = "ja"
         self.input_files: list[str] = []
+        self.current_index = 0               # 波形・再生に出している動画（input_files の何番目か）
+        self._manual_store: dict[str, list] = {}   # 手動のカット・倍速（動画ごと）。いま出している動画の分は、manual_edits
         self.output_dir = ""
         self.last_cues: list = []
         self.last_title = ""
@@ -111,7 +113,7 @@ class SnipSyncApp(_Base):
         self.editor_win = None
         self.review_win = None               # 処理中に開く、保存前の確認ウィンドウ
         self.update_win = None               # 更新の確認画面
-        self.manual_edits: list[ManualEdit] = []     # 手動のカット・倍速（いま選んでいる動画だけに効く）
+        self.manual_edits: list[ManualEdit] = []     # 手動のカット・倍速（いま出している動画の分。ほかの動画の分は _manual_store）
         self.subtitle_cuts: list[tuple[float, float]] = []   # 字幕を消すと同時にカットする、保存前の印（元の動画の秒）
         self.last_timeline: dict = {}                # 最後に書き出したタイムラインの情報（字幕を消すと同時にカットするため）
         self.manual_win = None
@@ -256,8 +258,9 @@ class SnipSyncApp(_Base):
         names.grid(row=0, column=0, sticky="w")
         self.file_name = W.label(names, "", "label")
         self.file_name.pack(side="left")
-        self.file_more = W.caption(names)
-        self.file_more.pack(side="left", padx=(T.S2, 0))
+        self.file_menu_var = tk.StringVar()
+        self.file_menu = W.menu(names, [""], command=self._on_file_pick, width=460, variable=self.file_menu_var)
+        self._tip(self.file_menu, "tip_file_menu")
         self.btn_pick = self.reg(W.Btn(top, "", self._browse_file, height=30), "btn_pick")
         self.btn_pick.grid(row=0, column=1, padx=(T.S2, 0))
         self.btn_clear = self.reg(W.Btn(top, "", self._clear_files, kind="ghost", height=30, width=56), "btn_clear")
@@ -341,7 +344,7 @@ class SnipSyncApp(_Base):
         """拡大したときの、細かい波形（横 1 ピクセルごとの、波形の大きさ）。元の音声が手元に無ければ None。"""
         import numpy as np
         samples = self._preview_cache.get("samples")
-        if samples is None or not self.input_files or self._preview_cache.get("path") != str(self.input_files[0]):
+        if samples is None or not self.input_files or self._preview_cache.get("path") != str(self.current_file):
             return None
         seg = np.abs(samples[int(start * SAMPLE_RATE):int(end * SAMPLE_RATE)])
         n = len(seg)
@@ -989,12 +992,56 @@ class SnipSyncApp(_Base):
         self.input_files = []
         self._on_files_changed()
 
+    @property
+    def current_file(self) -> str | None:
+        """波形・再生に出している動画。"""
+        if 0 <= self.current_index < len(self.input_files):
+            return self.input_files[self.current_index]
+        return None
+
+    def _stash_manual(self):
+        """いま出している動画の、手動のカット・倍速を、動画ごとの入れ物へ移す。"""
+        if self.current_file:
+            self._manual_store[self.current_file] = list(self.manual_edits)
+
+    def _manual_for(self, path) -> list:
+        return list(self.manual_edits) if path == self.current_file else list(self._manual_store.get(path, []))
+
+    def select_file(self, index: int):
+        """波形・再生に出す動画を切り替える。手動のカット・倍速は、動画ごとに覚えている。処理中は、切り替えない。"""
+        if self.running or not (0 <= index < len(self.input_files)) or index == self.current_index:
+            self._update_file_header()
+            return
+        self._stash_manual()
+        self.current_index = index
+        self.manual_edits = list(self._manual_store.get(self.input_files[index], []))
+        self._after_file_switch()
+        self._run_preview()
+        for win in self._open_editors():                 # 開いている字幕画面の、カットの印を、改めて知らせる
+            win.resync_cuts()
+        self._log(self.t("log_file_switched", Path(self.input_files[index]).name, index + 1, len(self.input_files)), "muted")
+
+    def _file_labels(self) -> list[str]:
+        n = len(self.input_files)
+        return [f"{i + 1} / {n}   {Path(f).name}" for i, f in enumerate(self.input_files)]
+
+    def _on_file_pick(self, shown: str):
+        labels = self._file_labels()
+        if shown in labels:
+            self.select_file(labels.index(shown))
+
     def _on_files_changed(self):
+        self._manual_store = {}
+        self.manual_edits = []                 # 手動のカット・倍速は、動画ごと。ファイルを選び直したら、消える
+        self.current_index = 0
+        self._after_file_switch()
+
+    def _after_file_switch(self):
+        """出している動画が変わった（選び直した・切り替えた）。計算結果・再生・選択範囲を、いったん捨てる。"""
         self._preview_gen += 1                 # 計算中の確認は破棄する
         self._preview_cache.clear()
         self._play_cache.clear()
         self._preview_result = None
-        self.manual_edits = []                 # 手動のカット・倍速は、選んだ動画だけに効く
         self.subtitle_cuts = []
         self.cutmap.set_selection(None)
         self._update_manual()
@@ -1009,13 +1056,21 @@ class SnipSyncApp(_Base):
         self._update_stats()
 
     def _update_file_header(self):
+        """ファイル名の欄。1 件なら名前、複数なら、切り替えの一覧（いま出している動画が、選ばれている）。"""
+        if len(self.input_files) > 1:
+            labels = self._file_labels()
+            self.file_name.pack_forget()
+            widest = max(len(label.encode("cp932", "replace")) for label in labels)       # 半角 1・全角 2 で、文字の幅を見積もる
+            self.file_menu.configure(values=labels, width=min(max(widest * 8 + 64, 220), 600))
+            self.file_menu_var.set(labels[self.current_index])
+            self.file_menu.pack(side="left")
+            return
+        self.file_menu.pack_forget()
+        self.file_name.pack(side="left")
         if not self.input_files:
             self.file_name.configure(text=self.t("file_none"), text_color=T.DUST)
-            self.file_more.configure(text="")
             return
         self.file_name.configure(text=Path(self.input_files[0]).name, text_color=T.CHALK)
-        n = len(self.input_files) - 1
-        self.file_more.configure(text=self.t("file_more", n) if n else "")
 
     def _browse_outdir(self):
         path = filedialog.askdirectory(title=self.t("dir_dialog"))
@@ -1051,7 +1106,7 @@ class SnipSyncApp(_Base):
 
     def _run_preview(self):
         self._preview_timer = None
-        if not self.input_files or not Path(self.input_files[0]).exists():
+        if not self.input_files or not Path(self.current_file).exists():
             return
         if self._preview_busy:
             self._preview_again = True       # 実行中なら、終わってから最新の設定でやり直す
@@ -1060,7 +1115,7 @@ class SnipSyncApp(_Base):
         gen = self._preview_gen
         cfg = CutSettings(self.margin_var.get(), self.threshold_var.get(), self.cut_mode,
                           self._speed() if self.silence == "speed" else None, self._all_manual())
-        path = self.input_files[0]
+        path = self.current_file
         if not self.cutmap.has_data:
             self.cutmap.set_busy()
         self.btn_preview.enable(False)
@@ -1142,7 +1197,7 @@ class SnipSyncApp(_Base):
             return
         self._audio_loading = True
         self._update_transport()
-        result, path, gen = self._preview_result, self.input_files[0], self._preview_gen
+        result, path, gen = self._preview_result, self.current_file, self._preview_gen
 
         def work():
             try:
@@ -1376,10 +1431,17 @@ class SnipSyncApp(_Base):
         self.progress.configure(mode="indeterminate")
         self.progress.start()
         run_folder = self.run_folder_var.get()      # 画面の値は、この（画面の）スレッドで読む
-        self._run_settings = {**self._collect_settings(), "manual": manual_to_json(self.manual_edits)}
-        threading.Thread(target=self._worker, args=(files, params, fetch_gpu_libs, run_folder), daemon=True).start()
+        self._stash_manual()
+        per_file = []                                # 動画ごとの、手動のカット・倍速（処理に使う分と、セッションに残す分）
+        for f in self.input_files:
+            own = self._manual_for(f)
+            marks = [ManualEdit(a, b, CUT) for a, b in self.subtitle_cuts] if f == self.current_file else []
+            per_file.append({"edits": tuple(normalize([*own, *marks])), "json": manual_to_json(own)})
+        self._run_settings = {**self._collect_settings(), "manual": per_file[0]["json"]}
+        threading.Thread(target=self._worker, args=(files, params, fetch_gpu_libs, run_folder, per_file),
+                         daemon=True).start()
 
-    def _worker(self, files, params, fetch_gpu_libs=False, run_folder=False):
+    def _worker(self, files, params, fetch_gpu_libs=False, run_folder=False, per_file=None):
         if fetch_gpu_libs:
             params = self._fetch_gpu_libs(params)
             if self.stop_requested:
@@ -1400,14 +1462,16 @@ class SnipSyncApp(_Base):
         finished, last_out, last_result, last_inp = 0, None, None, None
         total = len(files)
         base_settings = dict(self._run_settings)
-        if params.manual_edits and total > 1:
-            self._log(self.t("log_manual_first_only", files[0].name), "warn")
         for idx, inp in enumerate(files, start=1):
             if self.stop_requested:
                 break
-            # 手動のカット・倍速は、波形に出ている 1 件目の動画のためのもの。ほかの動画には、時刻が合わないので、使わない
-            self._run_settings = base_settings if idx == 1 else {**base_settings, "manual": []}
-            file_params = params if idx == 1 else dataclasses.replace(params, manual_edits=())
+            # 手動のカット・倍速は、動画ごと（その動画の波形で決めた時刻）。per_file が無ければ、1 件目だけ
+            if per_file is not None:
+                edits, manual_json = per_file[idx - 1]["edits"], per_file[idx - 1]["json"]
+            else:
+                edits, manual_json = (params.manual_edits, base_settings.get("manual", [])) if idx == 1 else ((), [])
+            self._run_settings = {**base_settings, "manual": manual_json}
+            file_params = dataclasses.replace(params, manual_edits=tuple(edits))
             out_dir = shared_out or inp.parent
             if run_name:                        # 1 回の処理（一括も）は、同じフォルダーへ。前の結果は、上書きしない
                 out_dir = out_dir / run_name
@@ -1659,7 +1723,7 @@ class SnipSyncApp(_Base):
 
     def _same_media(self, source: str) -> bool:
         try:
-            return bool(self.input_files) and bool(source) and Path(self.input_files[0]).resolve() == Path(source).resolve()
+            return bool(self.current_file) and bool(source) and Path(self.current_file).resolve() == Path(source).resolve()
         except OSError:
             return False
 
@@ -1748,6 +1812,7 @@ class SnipSyncApp(_Base):
             return "ed_session_source_missing"
         self._set_files([source])
         self.manual_edits = manual_from_json(settings.get("manual"))
+        self._stash_manual()
         if self.manual_edits:
             self._update_manual()
             self._mark_stale()

@@ -11,7 +11,6 @@ I18N = {
         "title": f"SnipSync v{APP_VERSION}",
         # ── 素材とモニター ──
         "file_none": "ファイルが選ばれていません",
-        "file_more": "ほか {} 件",
         "btn_pick": "ファイルを選ぶ…",
         "btn_clear": "解除",
         "map_empty_1": "動画・音声ファイルをここにドロップ",
@@ -326,7 +325,7 @@ I18N = {
         "manual_speed": "{} 倍速にする",
         "manual_unselect": "選択を外す",
         "manual_list": "手動の編集 {} 件…",
-        "log_manual_first_only": "手動のカット・倍速は、波形に出ている 1 件目の動画（{}）だけに反映します。ほかの動画は、自動のカットだけで処理します",
+        "log_file_switched": "波形・再生に出す動画を切り替えました: {}（{} / {}）",
         "log_manual_changed": "手動のカット・倍速: {} 件",
         "man_title": "手動のカット・倍速",
         "man_note": "いま選んでいる動画だけに効きます（別の動画を選ぶと消えます）。自動の判定に重なり、削除は、必ずカットになります。倍速は、残る部分だけに効きます。「処理を開始」で、タイムライン・字幕の時刻にも反映されます。",
@@ -390,7 +389,6 @@ I18N = {
         "title": f"SnipSync v{APP_VERSION}",
         # ── Source and monitor ──
         "file_none": "No file selected",
-        "file_more": "+{} more",
         "btn_pick": "Choose files…",
         "btn_clear": "Clear",
         "map_empty_1": "Drop video or audio files here",
@@ -705,7 +703,7 @@ I18N = {
         "manual_speed": "Speed up {}x",
         "manual_unselect": "Clear selection",
         "manual_list": "Manual edits: {}…",
-        "log_manual_first_only": "Manual cuts and speed-ups apply only to the first video, the one shown on the waveform ({}). The other videos get the automatic cuts only",
+        "log_file_switched": "Switched the file shown on the waveform: {} ({} of {})",
         "log_manual_changed": "Manual cuts / speed-ups: {}",
         "man_title": "Manual cuts and speed-ups",
         "man_note": "These apply only to the video you have chosen (choosing another video clears them). They are laid over the automatic cuts: a cut is always cut, and a speed-up only affects the part that is kept. Press Start and they also go into the timeline and the subtitle times.",

@@ -448,7 +448,7 @@ def _prepare_start(app, monkeypatch, tmp_path, *, libs_ready, answer):
     asked = []
     monkeypatch.setattr(appmod.messagebox, "askyesnocancel", lambda *a, **k: asked.append(a) or answer)
     started = []
-    monkeypatch.setattr(app, "_worker", lambda files, params, fetch=False, run_folder=False: started.append((params, fetch)))
+    monkeypatch.setattr(app, "_worker", lambda files, params, fetch=False, run_folder=False, per_file=None: started.append((params, fetch)))
 
     class InlineThread:
         def __init__(self, target=None, args=(), daemon=None):
@@ -2090,29 +2090,80 @@ def test_the_minimum_window_sizes_never_cut_the_content_off(app, cut_env):
     app._on_lang_change("ja")
 
 
-def test_manual_cuts_apply_only_to_the_first_video_of_a_batch(app, monkeypatch, tmp_path, restore_settings):
-    import types
-
-    from snipsync.core.manualcuts import CUT, ManualEdit
-    from snipsync.ui import app as appmod
-    files = []
+def _two_media(tmp_path):
+    out = []
     for name in ("a.wav", "b.wav"):
         p = tmp_path / name
         p.write_bytes(b"x")
-        files.append(p.resolve())
-    calls, logs = [], []
+        out.append(p)
+    return out
+
+
+def test_switching_the_shown_file_keeps_each_files_manual_edits(app, monkeypatch, tmp_path):
+    from snipsync.core.manualcuts import CUT, SPEED, ManualEdit
+    a, b = _two_media(tmp_path)
+    monkeypatch.setattr(app, "_run_preview", lambda: None)
+    app._set_files([str(a), str(b)])
+    assert app.current_file == str(a) and app.file_menu.winfo_manager() == "pack"
+    assert app.file_menu_var.get().startswith("1 / 2") and a.name in app.file_menu_var.get()
+    first = ManualEdit(1.0, 2.0, CUT)
+    app.manual_edits = [first]
+    app._on_file_pick(app._file_labels()[1])                        # 一覧から、2 件目を選ぶ
+    assert app.current_file == str(b) and app.manual_edits == [] and app.file_menu_var.get().startswith("2 / 2")
+    second = ManualEdit(5.0, 6.0, SPEED, 4.0)
+    app.manual_edits = [second]
+    app.select_file(0)
+    assert app.manual_edits == [first]                              # 1 件目の分が、戻る
+    app.select_file(1)
+    assert app.manual_edits == [second]
+    app._set_files([str(a)])                                        # ファイルを選び直すと、手動の区間は、消える
+    assert app.manual_edits == [] and app._manual_store == {} and app.current_index == 0
+    assert app.file_menu.winfo_manager() == "" and app.file_name.cget("text") == a.name
+
+
+def test_the_shown_file_cannot_be_switched_while_processing(app, monkeypatch, tmp_path):
+    a, b = _two_media(tmp_path)
+    monkeypatch.setattr(app, "_run_preview", lambda: None)
+    app._set_files([str(a), str(b)])
+    app.running = True
+    try:
+        app.select_file(1)
+    finally:
+        app.running = False
+    assert app.current_file == str(a) and app.file_menu_var.get().startswith("1 / 2")
+
+
+def test_each_file_of_a_batch_gets_its_own_manual_edits_and_session_settings(app, monkeypatch, tmp_path):
+    import types
+
+    from snipsync.core.manualcuts import CUT, ManualEdit
+    from snipsync.core.manualcuts import to_json as manual_to_json
+    from snipsync.ui import app as appmod
+    a, b = _two_media(tmp_path)
+    monkeypatch.setattr(app, "_run_preview", lambda: None)
+    app._set_files([str(a), str(b)])
+    ea, eb = ManualEdit(1.0, 2.0, CUT), ManualEdit(7.0, 9.0, CUT)
+    app.manual_edits = [ea]
+    app.select_file(1)
+    app.manual_edits = [eb]
+    threads, calls = [], []
+    monkeypatch.setattr(appmod.threading, "Thread", lambda target, args, daemon: threads.append(args) or types.SimpleNamespace(
+        start=lambda: None))
+    monkeypatch.setattr(app, "_log", lambda msg, tag="": None)
+    app.srt_var.set(False)
+    app.output_dir = str(tmp_path)
+    app._start_process()
+    assert threads, "処理が始まらなかった"
+    app.running = False
     done = types.SimpleNamespace(pending_paths={}, stopped=False, ok=True, cues=[], timeline_path=None, srt_path=None,
                                  extra_paths=[])
     monkeypatch.setattr(appmod, "get_auto_editor_path", lambda *_a, **_k: Path("ae.exe"))
     monkeypatch.setattr(appmod, "run_pipeline", lambda ae, inp, out, params, **kw: calls.append(
         (inp.name, params.manual_edits, app._run_settings.get("manual"))) or done)
-    monkeypatch.setattr(app, "_log", lambda msg, tag="": logs.append(msg))
-    app.output_dir, app.stop_requested = str(tmp_path), False
-    app.manual_edits = [ManualEdit(10.0, 12.0, CUT)]
-    app._run_settings = {**app._collect_settings(), "manual": [[10.0, 12.0, "cut", 8.0]]}
-    app._worker(files, app._build_params(), False, False)
+    app.stop_requested = False
+    app._worker(*threads[0])
     assert [c[0] for c in calls] == ["a.wav", "b.wav"]
-    assert len(calls[0][1]) == 1 and calls[0][2]                       # 1 件目: 手動の区間あり
-    assert calls[1][1] == () and calls[1][2] == []                     # 2 件目: なし（設定・セッションにも入れない）
-    assert any(app.t("log_manual_first_only", "a.wav") == m for m in logs)
+    assert calls[0][1] == (ea,) and calls[0][2] == manual_to_json([ea])
+    assert calls[1][1] == (eb,) and calls[1][2] == manual_to_json([eb])
     app.manual_edits = []
+    app._manual_store = {}
