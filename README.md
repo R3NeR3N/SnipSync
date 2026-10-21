@@ -206,6 +206,8 @@ flowchart LR
 | ⑧ | Open output folder / Review subtitles | Available once processing has finished |
 | ⑨ | Log | Shows the progress |
 
+**When you choose several files:** the waveform, the length and playback show **only the first file** (the name is followed by “+N more”). There is no way to switch the file you are looking at. Pressing **Start processing** processes the chosen files one after another, from the first, with the same settings. If you want to look at a file on the waveform and adjust it, choose just that file again. Manual cuts and speed-ups apply only to the first file shown on the waveform; the other files get the automatic cuts only.
+
 The Subtitles and Export tabs look like this.
 
 <p align="center"><img src="docs/images/tab_subs_en.png" width="640" alt="The Subtitles tab"></p>

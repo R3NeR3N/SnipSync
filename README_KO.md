@@ -206,6 +206,8 @@ flowchart LR
 | ⑧ | Open output folder / Review subtitles | 처리가 끝나면 누를 수 있습니다 |
 | ⑨ | 로그(Log) | 처리 경과가 표시됩니다 |
 
+**여러 파일을 골랐을 때:** 파형·길이·재생에는 **첫 번째 파일만** 표시됩니다(이름 옆에 “+N more” 표시). 보고 있는 파일을 바꾸는 기능은 없습니다. **Start processing** 을 누르면 고른 파일을 첫 번째부터 차례로 같은 설정으로 처리합니다. 파형을 보며 조정하고 싶은 파일이 있다면 그 파일만 다시 골라 주세요. 수동 컷·배속은 파형에 표시된 첫 번째 파일에만 적용되며, 나머지 파일은 자동 컷만 적용됩니다.
+
 Subtitles 탭과 Export 탭은 다음과 같습니다.
 
 <p align="center"><img src="docs/images/tab_subs_en.png" width="640" alt="Subtitles 탭"></p>

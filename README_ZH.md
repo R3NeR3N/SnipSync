@@ -206,6 +206,8 @@ flowchart LR
 | ⑧ | Open output folder / Review subtitles | 处理完成后可以点击 |
 | ⑨ | 日志（Log） | 显示处理进度 |
 
+**选择多个文件时：** 波形、时长和播放只显示 **第 1 个文件**（名称旁会显示“+N more”）。目前没有切换所查看文件的功能。按下 **Start processing** 后，会按顺序从第 1 个开始，用相同的设置依次处理所选文件。如果想在波形上查看并调整某个文件，请只重新选择该文件。手动剪切与加速只对波形上显示的第 1 个文件生效，其余文件只做自动剪切。
+
 Subtitles 和 Export 标签页如下。
 
 <p align="center"><img src="docs/images/tab_subs_en.png" width="640" alt="Subtitles 标签页"></p>

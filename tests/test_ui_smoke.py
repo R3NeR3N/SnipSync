@@ -2088,3 +2088,31 @@ def test_the_minimum_window_sizes_never_cut_the_content_off(app, cut_env):
             assert min_w >= min(win.winfo_reqwidth() / scale, sw - 40) - 1, (lang, type(win).__name__, min_w)
             assert min_h >= 560
     app._on_lang_change("ja")
+
+
+def test_manual_cuts_apply_only_to_the_first_video_of_a_batch(app, monkeypatch, tmp_path, restore_settings):
+    import types
+
+    from snipsync.core.manualcuts import CUT, ManualEdit
+    from snipsync.ui import app as appmod
+    files = []
+    for name in ("a.wav", "b.wav"):
+        p = tmp_path / name
+        p.write_bytes(b"x")
+        files.append(p.resolve())
+    calls, logs = [], []
+    done = types.SimpleNamespace(pending_paths={}, stopped=False, ok=True, cues=[], timeline_path=None, srt_path=None,
+                                 extra_paths=[])
+    monkeypatch.setattr(appmod, "get_auto_editor_path", lambda *_a, **_k: Path("ae.exe"))
+    monkeypatch.setattr(appmod, "run_pipeline", lambda ae, inp, out, params, **kw: calls.append(
+        (inp.name, params.manual_edits, app._run_settings.get("manual"))) or done)
+    monkeypatch.setattr(app, "_log", lambda msg, tag="": logs.append(msg))
+    app.output_dir, app.stop_requested = str(tmp_path), False
+    app.manual_edits = [ManualEdit(10.0, 12.0, CUT)]
+    app._run_settings = {**app._collect_settings(), "manual": [[10.0, 12.0, "cut", 8.0]]}
+    app._worker(files, app._build_params(), False, False)
+    assert [c[0] for c in calls] == ["a.wav", "b.wav"]
+    assert len(calls[0][1]) == 1 and calls[0][2]                       # 1 件目: 手動の区間あり
+    assert calls[1][1] == () and calls[1][2] == []                     # 2 件目: なし（設定・セッションにも入れない）
+    assert any(app.t("log_manual_first_only", "a.wav") == m for m in logs)
+    app.manual_edits = []

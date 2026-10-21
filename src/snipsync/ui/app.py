@@ -1399,9 +1399,15 @@ class SnipSyncApp(_Base):
         model_cache: dict = {}           # バッチ中は Whisper モデルを読み込み直さない
         finished, last_out, last_result, last_inp = 0, None, None, None
         total = len(files)
+        base_settings = dict(self._run_settings)
+        if params.manual_edits and total > 1:
+            self._log(self.t("log_manual_first_only", files[0].name), "warn")
         for idx, inp in enumerate(files, start=1):
             if self.stop_requested:
                 break
+            # 手動のカット・倍速は、波形に出ている 1 件目の動画のためのもの。ほかの動画には、時刻が合わないので、使わない
+            self._run_settings = base_settings if idx == 1 else {**base_settings, "manual": []}
+            file_params = params if idx == 1 else dataclasses.replace(params, manual_edits=())
             out_dir = shared_out or inp.parent
             if run_name:                        # 1 回の処理（一括も）は、同じフォルダーへ。前の結果は、上書きしない
                 out_dir = out_dir / run_name
@@ -1414,7 +1420,7 @@ class SnipSyncApp(_Base):
             stem = f"{inp.stem}_{idx}" if (shared_out and stems.count(inp.stem) > 1) else None
             self._log(self.t("log_batch_item", idx, total, inp.name) if total > 1 else self.t("log_input", inp.name),
                       "info")
-            result = run_pipeline(ae_path, inp, out_dir, dataclasses.replace(params, out_stem=stem),
+            result = run_pipeline(ae_path, inp, out_dir, dataclasses.replace(file_params, out_stem=stem),
                                   on_log=self._log, should_stop=lambda: self.stop_requested, tr=self.t,
                                   model_cache=model_cache, on_progress=self._progress_threadsafe)
             timeline = self._timeline_info(result, inp, params)
