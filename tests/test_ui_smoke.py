@@ -914,6 +914,7 @@ def test_resolve_speaker_markers_create_the_edl_when_there_were_no_cut_points(ap
 def _open_editor_with_result(app, monkeypatch):
     _prepare_result(app, monkeypatch)
     app.last_cues, app.last_title = list(CUES), "demo"
+    app.last_source, app.run_files = "", []                          # 前の試験の動画を、引き継がない（動画が決まっていなければ、いまの波形で再生する）
     app._open_editor()
     pump(app, 10)
     return app.editor_win
@@ -952,6 +953,7 @@ def test_a_ctrl_or_shift_click_on_the_time_column_only_selects(app, monkeypatch)
 def test_clicking_a_cue_time_without_a_ready_preview_says_why(app, monkeypatch):
     monkeypatch.setattr(app, "_preview_result", None)                # 前のテストの結果を引き継がない
     app.last_cues, app.last_title = list(CUES), "demo"
+    app.last_source, app.run_files = "", []
     app._open_editor()
     pump(app, 10)
     ed = app.editor_win
@@ -2445,3 +2447,101 @@ def test_the_main_window_follows_the_editors_file(app, monkeypatch, tmp_path):
     finally:
         app.running = False
     assert app.current_file == str(b)
+
+
+class _NullPlayer:
+    """何を呼ばれても、何もしない再生の道具。"""
+    def __getattr__(self, _name):
+        return lambda *a, **k: None
+
+
+def test_a_paused_run_waiting_for_review_allows_switching_the_main_file(app):
+    app.running, app._review_waiting = True, 0
+    try:
+        assert app._can_switch_file() is False                                     # 処理が走っている間は、だめ
+        app._review_waiting = 1
+        assert app._can_switch_file() is True                                      # 確認画面を待って、止まっている間は、よい
+    finally:
+        app.running, app._review_waiting = False, 0
+
+
+def test_clicking_a_time_of_another_file_switches_the_main_waveform_instead_of_playing(app, monkeypatch, tmp_path):
+    a, b = _two_media(tmp_path)
+    monkeypatch.setattr(app, "_run_preview", lambda: None)
+    monkeypatch.setattr(app, "player", _NullPlayer())                              # 再生の道具があるもの、として扱う（実際には、再生しない）
+    app._set_files([str(a), str(b)])
+    app.select_file(1)                                                             # メイン画面は、2 件目の波形
+    assert app.current_file == str(b)
+    assert app.play_from(1.0, str(a)) == "ed_play_switched"                        # 1 件目の字幕の時刻: 波形を 1 件目に切り替えるだけ
+    assert app.current_file == str(a)
+    assert app.play_from(1.0, str(tmp_path / "other.mp4")) == "ed_play_other_file"  # 読み込んでいない動画は、再生しない
+    assert app.current_file == str(a)
+
+
+def test_a_time_click_cannot_switch_files_while_a_run_is_going(app, monkeypatch, tmp_path):
+    a, b = _two_media(tmp_path)
+    monkeypatch.setattr(app, "_run_preview", lambda: None)
+    monkeypatch.setattr(app, "player", _NullPlayer())
+    app._set_files([str(a), str(b)])
+    app.select_file(1)
+    app.running, app._review_waiting = True, 0
+    try:
+        assert app.play_from(1.0, str(a)) == "ed_play_other_file"                  # 走っている最中は、切り替えられない
+    finally:
+        app.running = False
+    assert app.current_file == str(b)
+
+
+def test_the_review_window_shows_which_file_of_the_batch_it_is(app, monkeypatch, tmp_path):
+    import types
+
+    monkeypatch.setenv("APPDATA", str(tmp_path / "cfg"))
+    shown = []
+    monkeypatch.setattr(app, "show_source", lambda source: shown.append(source))
+    result = types.SimpleNamespace(cues=list(CUES), pending_paths={"srt": tmp_path / "x.srt"})
+    app._open_review(result, "x", lambda *a: None, str(tmp_path / "clip1.mp4"), None, (1, 3))
+    ed = app.review_win
+    try:
+        assert ed.file_row.winfo_manager() == "grid" and "1 / 3" in ed.file_lbl.cget("text")
+        assert "clip1.mp4" in ed.file_lbl.cget("text")
+        assert shown == [str(tmp_path / "clip1.mp4")]                              # メイン画面の波形も、確認中のファイル
+    finally:
+        ed.editor.dirty = False
+        ed.destroy()
+        app.review_win = None
+
+
+def test_a_single_file_review_window_shows_no_file_label(app, monkeypatch, tmp_path):
+    import types
+
+    monkeypatch.setenv("APPDATA", str(tmp_path / "cfg"))
+    monkeypatch.setattr(app, "show_source", lambda source: None)
+    result = types.SimpleNamespace(cues=list(CUES), pending_paths={"srt": tmp_path / "x.srt"})
+    app._open_review(result, "x", lambda *a: None, str(tmp_path / "clip1.mp4"), None, (1, 1))
+    ed = app.review_win
+    try:
+        assert ed.file_row.winfo_manager() == ""
+    finally:
+        ed.editor.dirty = False
+        ed.destroy()
+        app.review_win = None
+
+
+def test_the_log_area_can_be_resized_by_dragging_its_grip(app):
+    import types
+    screen = app.winfo_screenheight()
+    app._grip_reset()
+    try:
+        base = int(app.console.cget("height"))
+        assert base == app.LOG_HEIGHT
+        app._grip_press(types.SimpleNamespace(y_root=500))
+        scale = app._get_window_scaling()
+        app._grip_drag(types.SimpleNamespace(y_root=500 - int(100 * scale)))          # 上へ 100 ドラッグ: 高くなる
+        assert int(app.console.cget("height")) > base
+        app._set_log_height(5, screen)                                                # 低すぎる値は、下限に丸める
+        assert int(app.console.cget("height")) == 60
+        app._set_log_height(10_000, screen)                                           # 画面に収まらない値は、上限に丸める
+        assert int(app.console.cget("height")) <= max(screen - 400, 200)
+    finally:
+        app._grip_reset()
+    assert int(app.console.cget("height")) == app.LOG_HEIGHT                          # ダブルクリックで、元に戻る

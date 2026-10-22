@@ -47,7 +47,7 @@ def _hms(sec: float) -> str:
 class SubtitleEditor(ctk.CTkToplevel):
     def __init__(self, app, cues=(), title: str = "", paths: dict | None = None, *, pending: bool = False,
                  on_closed=None, source: str = "", settings: dict | None = None, timeline: dict | None = None,
-                 files: list | None = None, file_index: int = 0):
+                 files: list | None = None, file_index: int = 0, batch_label: str = ""):
         """files: 複数のファイルを処理したときの、各ファイルの情報（app.run_files）。2 件以上なら、編集画面の上に、切り替えの一覧が出る。
         files があるとき、cues・title・paths・source・settings・timeline は、files[file_index] のものを使う。
         pending=True: 字幕ファイルはまだ無い（処理は保存前で止まっている）。最初の保存で paths へ書く。
@@ -70,6 +70,7 @@ class SubtitleEditor(ctk.CTkToplevel):
         self._tm: TimeMap | None = None
         self._synced_cuts = None                            # 本体のカットマップへ知らせた、カットの印
         self._placement_logged = None                       # 直前に、ログへ出した、字幕の置き場所（最初の字幕の時刻, fps）
+        self.batch_label = batch_label        # 処理中の確認画面で、いま何件目のファイルかを、上に出す（複数のファイルを処理しているとき）
         self.files: list = list(files or [])
         self.file_index = min(max(int(file_index), 0), max(len(self.files) - 1, 0))
         if self.files:
@@ -186,10 +187,18 @@ class SubtitleEditor(ctk.CTkToplevel):
         return [f"{i + 1} / {n}   {e.get('label') or e.get('title') or '?'}" for i, e in enumerate(self.files)]
 
     def _update_file_row(self):
-        """ファイルの切り替え（2 件以上のときだけ表示）。いま開いているファイルが、選ばれている。"""
+        """ファイルの切り替え（2 件以上のときだけ表示）。いま開いているファイルが、選ばれている。
+        処理中の確認画面では、切り替えは無く、何件目のファイルかだけを出す。"""
         if len(self.files) < 2:
-            self.file_row.grid_remove()
+            if self.batch_label:
+                self.file_menu.pack_forget()
+                self.file_lbl.configure(text=self.batch_label, text_color=T.CHALK)
+                self.file_row.grid()
+            else:
+                self.file_row.grid_remove()
             return
+        self.file_menu.pack(side="left")
+        self.file_lbl.configure(text_color=T.DUST)
         labels = self._file_labels()
         widest = max(len(label.encode("cp932", "replace")) for label in labels)
         self.file_menu.configure(values=labels, width=min(max(widest * 8 + 64, 260), 640))
@@ -664,7 +673,7 @@ class SubtitleEditor(ctk.CTkToplevel):
             self._play_cue(self._sel)
 
     def _play_cue(self, i: int):
-        key = self.app.play_from(self.editor.cue(i).start)
+        key = self.app.play_from(self.editor.cue(i).start, self.source)
         if key:
             self.flash(self.t(key))
 

@@ -113,6 +113,7 @@ class SnipSyncApp(_Base):
         self.last_out_dir: Path | None = None
         self.editor_win = None
         self.review_win = None               # 処理中に開く、保存前の確認ウィンドウ
+        self._review_waiting = 0             # 保存前の確認画面が閉じられるのを、処理が待っている間は、1 以上（この間は、処理は止まっている）
         self.update_win = None               # 更新の確認画面
         self.manual_edits: list[ManualEdit] = []     # 手動のカット・倍速（いま出している動画の分。ほかの動画の分は _manual_store）
         self.subtitle_cuts: list[tuple[float, float]] = []   # 字幕を消すと同時にカットする、保存前の印（元の動画の秒）
@@ -738,9 +739,18 @@ class SnipSyncApp(_Base):
         box = ctk.CTkFrame(self, fg_color="transparent")
         box.grid(row=5, column=0, sticky="nsew", padx=T.S6, pady=(T.S3, T.S4))
         box.columnconfigure(0, weight=1)
-        box.rowconfigure(1, weight=1)
+        box.rowconfigure(2, weight=1)
+        self.log_grip = tk.Frame(box, height=10, bg=T.BENCH, cursor="sb_v_double_arrow")    # つかんで、上下にドラッグすると、ログ欄の高さが変わる
+        self.log_grip.grid(row=0, column=0, sticky="ew")
+        self._grip_mark = tk.Frame(self.log_grip, height=3, width=72, bg=T.EDGE, cursor="sb_v_double_arrow")
+        self._grip_mark.place(relx=0.5, rely=0.5, anchor="center")
+        for grip in (self.log_grip, self._grip_mark):
+            grip.bind("<ButtonPress-1>", self._grip_press)
+            grip.bind("<B1-Motion>", self._grip_drag)
+            grip.bind("<Double-Button-1>", self._grip_reset)
+        self._tip(self.log_grip, "tip_log_grip")
         head = ctk.CTkFrame(box, fg_color="transparent")
-        head.grid(row=0, column=0, sticky="ew")
+        head.grid(row=1, column=0, sticky="ew")
         head.columnconfigure(0, weight=1)
         self.log_title = self.reg(W.label(head, "", "label", T.DUST), "log_header")
         self.log_title.grid(row=0, column=0, sticky="w")
@@ -758,10 +768,41 @@ class SnipSyncApp(_Base):
         self.console = ctk.CTkTextbox(box, height=120, corner_radius=T.R_PANEL, fg_color=T.WELL, text_color=T.CHALK,
                                       font=T.font(ctk, "literal"), wrap="word", state="disabled", border_width=0,
                                       scrollbar_button_color=T.EDGE, scrollbar_button_hover_color=T.RAISED)
-        self.console.grid(row=1, column=0, sticky="nsew", pady=(T.S1, 0))
+        self.console.grid(row=2, column=0, sticky="nsew", pady=(T.S1, 0))
         tb = self.console._textbox
         for tag, color in (("info", T.SPEED), ("success", T.OK), ("error", T.CUT), ("warn", T.WARN), ("muted", T.DUST)):
             tb.tag_config(tag, foreground=color)
+
+    LOG_HEIGHT = 120                      # ログ欄の、標準の高さ
+
+    def _grip_press(self, event):
+        self._grip_start = (event.y_root, int(self.console.cget("height")))
+
+    def _grip_drag(self, event):
+        """ログ欄の上の取っ手を、上へドラッグすると、ログ欄が高くなる（ウィンドウも、その分、高くなる）。下へ戻すと、低くなる。"""
+        start = getattr(self, "_grip_start", None)
+        if start is None:
+            return
+        scale = self._get_window_scaling() if hasattr(self, "_get_window_scaling") else 1.0
+        screen_h = self.winfo_screenheight() / scale
+        self._set_log_height(int(start[1] + (start[0] - event.y_root) / scale), screen_h)
+
+    def _grip_reset(self, _event=None):
+        self._set_log_height(self.LOG_HEIGHT, self.winfo_screenheight())
+
+    def _set_log_height(self, height: int, screen_h: float):
+        """ログ欄の高さを決める（短すぎ・画面に収まらない高さにはしない）。ウィンドウも、増減した分だけ、高さを変える。"""
+        scale = self._get_window_scaling() if hasattr(self, "_get_window_scaling") else 1.0
+        height = int(min(max(height, 60), max(screen_h - 400, 200)))
+        current = int(self.console.cget("height"))
+        if height == current:
+            return
+        self.console.configure(height=height)
+        self.update_idletasks()
+        width_now, height_now = self.winfo_width() / scale, self.winfo_height() / scale
+        room = max(self.winfo_screenheight() / scale - 90, 560)
+        self.geometry(f"{int(width_now)}x{int(min(room, max(height_now + (height - current), 400)))}")
+        W.fit_window(self, default=(1020, 990), floor=(940, 860), slack_h=80)
 
     # ── 言語 ────────────────────────────────────────────────────────────────────────
     def _on_lang_change(self, key):
@@ -1015,9 +1056,13 @@ class SnipSyncApp(_Base):
     def _manual_for(self, path) -> list:
         return list(self.manual_edits) if path == self.current_file else list(self._manual_store.get(path, []))
 
+    def _can_switch_file(self) -> bool:
+        """波形・再生に出す動画を、切り替えてよいか。処理中は、だめ。ただし、保存前の確認画面を待っている間は、処理は止まっているので、よい。"""
+        return not self.running or self._review_waiting > 0
+
     def select_file(self, index: int):
         """波形・再生に出す動画を切り替える。手動のカット・倍速は、動画ごとに覚えている。処理中は、切り替えない。"""
-        if self.running or not (0 <= index < len(self.input_files)) or index == self.current_index:
+        if not self._can_switch_file() or not (0 <= index < len(self.input_files)) or index == self.current_index:
             self._update_file_header()
             return
         self._stash_manual()
@@ -1275,11 +1320,19 @@ class SnipSyncApp(_Base):
         self.cutmap.resume_follow()
         self._with_player(lambda: self.player.seek_source(source_sec))
 
-    def play_from(self, edited_sec: float) -> str | None:
+    def play_from(self, edited_sec: float, source: str | None = None) -> str | None:
         """編集後の時刻 edited_sec へ再生位置を移し、そこから再生する（字幕編集ウィンドウから呼ぶ）。
+        source: その字幕の動画。メイン画面が、別の動画の波形を出しているときは、その時刻へ再生すると、音と字幕が合わない。
+        一覧にあれば、波形をその動画に切り替えて（計算が終わってから、もう一度押してもらう）、無ければ、再生しない。
         できないときは、利用者に見せる文言のキーを返す。"""
         if self.player is None:
             return "tr_unavailable"
+        if source and not self._same_media(source):
+            index = self._index_of(source)
+            if index is None or not self._can_switch_file():
+                return "ed_play_other_file"
+            self.select_file(index)
+            return "ed_play_switched"
         if self._audio_loading:
             return "tr_busy"
         if not self._transport_ready():
@@ -1577,7 +1630,7 @@ class SnipSyncApp(_Base):
                                   model_cache=model_cache, on_progress=self._progress_threadsafe)
             timeline = self._timeline_info(result, inp, params)
             if result.pending_paths and not result.stopped:
-                self._review_and_wait(result, inp.stem if stem is None else stem, str(inp), timeline)
+                self._review_and_wait(result, inp.stem if stem is None else stem, str(inp), timeline, (idx, total))
             elif result.ok and not result.stopped and result.srt_path and result.cues:
                 for line in srt_placement_lines(min(c.start for c in result.cues), timeline.get("tb"), self.t):
                     self._log(line, "info")
@@ -1616,18 +1669,21 @@ class SnipSyncApp(_Base):
                 "source": str(inp), "cues": list(result.cues), "paths": paths, "settings": dict(self._run_settings),
                 "timeline": dict(timeline or {}), "names": dict(getattr(result, "speaker_names", None) or {})}
 
-    def show_source(self, source: str):
-        """字幕編集画面で、別のファイルに切り替えた。同じ動画が、読み込んだ一覧にあれば、波形・再生も、その動画にする。"""
-        if self.running or not source:
-            return
+    def _index_of(self, source: str) -> int | None:
+        """読み込んだファイルの一覧で、source が何番目か。無ければ None。"""
         for i, f in enumerate(self.input_files):
             try:
-                same = Path(f).resolve() == Path(source).resolve()
+                if source and Path(f).resolve() == Path(source).resolve():
+                    return i
             except OSError:
-                same = False
-            if same:
-                self.select_file(i)
-                return
+                continue
+        return None
+
+    def show_source(self, source: str):
+        """字幕編集画面で、別のファイルに切り替えた。同じ動画が、読み込んだ一覧にあれば、波形・再生も、その動画にする。"""
+        index = self._index_of(source)
+        if index is not None and self._can_switch_file():
+            self.select_file(index)
 
     def _save_run_session(self, result, source, timeline=None):
         """書き出した字幕のそばに、編集の続きを残すファイル（セッション）を書く。"""
@@ -1638,7 +1694,7 @@ class SnipSyncApp(_Base):
         except OSError as exc:
             self._log(self.t("log_session_failed", exc), "warn")
 
-    def _review_and_wait(self, result, title: str, source: str = "", timeline: dict | None = None):
+    def _review_and_wait(self, result, title: str, source: str = "", timeline: dict | None = None, position=None):
         """字幕を保存する前に確認・編集ウィンドウを開き、閉じるまで処理を止める（ワーカースレッドで呼ぶ）。
 
         保存した宛先だけを result に反映する。保存しなかった字幕はファイルにならない。
@@ -1651,10 +1707,14 @@ class SnipSyncApp(_Base):
             done.set()
 
         self._log(self.t("log_review_wait"), "info")
-        self.after(0, lambda: self._open_review(result, title, finished, source, timeline))
-        while not done.wait(0.2):
-            if self.stop_requested:       # 停止しても窓は残り、保存はできる
-                return
+        self._review_waiting += 1
+        try:
+            self.after(0, lambda: self._open_review(result, title, finished, source, timeline, position))
+            while not done.wait(0.2):
+                if self.stop_requested:       # 停止しても窓は残り、保存はできる
+                    return
+        finally:
+            self._review_waiting -= 1
         result.cues = outcome["cues"]
         result.speaker_names = dict(outcome["info"]["names"]) if outcome["saved"] else {}
         written = outcome["paths"] if outcome["saved"] else {}
@@ -1694,11 +1754,13 @@ class SnipSyncApp(_Base):
         if count:
             self._log(self.t("log_markers_speaker_added", count), "success")
 
-    def _open_review(self, result, title: str, on_closed, source: str = "", timeline: dict | None = None):
+    def _open_review(self, result, title: str, on_closed, source: str = "", timeline: dict | None = None, position=None):
+        note = self.t("ed_batch_file", position[0], position[1], Path(source).name) if position and position[1] > 1 else ""
         self.review_win = SubtitleEditor(self, result.cues, title, result.pending_paths, pending=True,
                                          on_closed=on_closed, source=source, settings=self._run_settings,
-                                         timeline=timeline)
+                                         timeline=timeline, batch_label=note)
         self.review_win.focus()
+        self.show_source(source)                 # 波形・再生も、いま確認しているファイルにする（時刻を押して、音と合わせるため）
 
     # ── AI モデルの取得 ──────────────────────────────────────────────────────────────
     def _progress_threadsafe(self, kind, done, total):

@@ -204,7 +204,7 @@ flowchart LR
 | ⑥ | Preset | Save a whole set of settings and recall it later |
 | ⑦ | **Start processing** | Runs everything. **Stop** cancels |
 | ⑧ | Open output folder / Review subtitles | Available once processing has finished |
-| ⑨ | Log | Shows the progress. **Save log…** writes the current log to a text file (with the version and time on top, handy to attach to a bug report) |
+| ⑨ | Log | Shows the progress. **Save log…** writes the current log to a text file (with the version and time on top, handy to attach to a bug report). Drag the thin bar above the log up or down to change its height (double-click to restore it) |
 
 **When you choose several files:** the file name box becomes a list for switching (`1 / 2   name.mp4`). The file you pick in the list is the one shown on the waveform, in the length and in playback. Manual cuts and speed-ups are remembered per file, so they are still there when you switch back. Pressing **Start processing** processes every file in the list, from the top, each with its own manual spans and the same settings. You cannot switch while processing. Choosing the files again clears the manual spans.
 
@@ -303,8 +303,9 @@ While **Review before saving** is on (the default), processing pauses at the sub
 
 <p align="center"><img src="docs/images/editor_speakers_en.png" width="640" alt="The Speakers tab: each speaker's speaking time, cue count and share"></p>
 
-- **Click a time** (in the list, or above the text box) to play the main window's preview from that subtitle. It works when the video is chosen in the main window and the cut map is shown.
+- **Click a time** (in the list, or above the text box) to play the main window's preview from that subtitle. It works when the video is chosen in the main window and the cut map is shown. When several files were processed, it plays the waveform of that subtitle's own file: if the main window shows another file's waveform, it switches to that file's (click the time again once the calculation is done).
 - **When several files were processed:** a **File** list (`2 / 3   name.mp4`) appears at the top of the review window. Pick one to open that file's subtitles; the main window's waveform and playback switch to the same file. Unsaved changes are checked first. Each file keeps its edits (speaker names, change marks) when you switch.
+- **The review window that opens during a run** (“Review before saving”) shows **File being processed 1 of 3  name.mp4** at the top instead of the list, and cannot switch files. The File list appears in “Review / edit subtitles” after the run has finished.
 - **Delete a subtitle and cut its video and audio at the same time:** turn on **When deleting, also cut the video/audio** under the subtitle, then delete a subtitle. Its span, plus a **margin** on each side (default 0.1 s), is marked for cutting, and the mark also shows on the main window's cut map when the same video is open there. Undo removes the mark. **Save** asks for confirmation, re-times the saved subtitles, and overwrites the timeline in place. **Save as…** writes the subtitles and the timeline (`<name>_snipsynced.<extension>`) under the new name and leaves the original files alone. If rewriting the timeline fails, that is remembered and the next save retries it. It is unavailable while the subtitles are still waiting for the pre-save review, and when the export is the video or audio file itself.
 
 <p align="center"><img src="docs/images/cut_en.gif" width="640" alt="Delete a subtitle and cut its footage: select a subtitle, turn the switch on, delete it, see the span marked on the cut map, then save to rewrite the timeline"></p>
