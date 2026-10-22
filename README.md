@@ -204,11 +204,13 @@ flowchart LR
 | ⑥ | Preset | Save a whole set of settings and recall it later |
 | ⑦ | **Start processing** | Runs everything. **Stop** cancels |
 | ⑧ | Open output folder / Review subtitles | Available once processing has finished |
-| ⑨ | Log | Shows the progress |
+| ⑨ | Log | Shows the progress. **Save log…** writes the current log to a text file (with the version and time on top, handy to attach to a bug report) |
 
 **When you choose several files:** the file name box becomes a list for switching (`1 / 2   name.mp4`). The file you pick in the list is the one shown on the waveform, in the length and in playback. Manual cuts and speed-ups are remembered per file, so they are still there when you switch back. Pressing **Start processing** processes every file in the list, from the top, each with its own manual spans and the same settings. You cannot switch while processing. Choosing the files again clears the manual spans.
 
 <p align="center"><img src="docs/images/files_en.png" width="640" alt="The file name box when several files are chosen: a list switches the file shown on the waveform"></p>
+
+**While it is busy:** while processing, calculating the waveform and cuts, or preparing playback, some buttons cannot be pressed (they look dimmed). The reason is then shown next to the file name in orange, and the cursor turns into an hourglass. Pressing a button that cannot be pressed shows why, in the same place, for a few seconds.
 
 The Subtitles and Export tabs look like this.
 
@@ -302,6 +304,7 @@ While **Review before saving** is on (the default), processing pauses at the sub
 <p align="center"><img src="docs/images/editor_speakers_en.png" width="640" alt="The Speakers tab: each speaker's speaking time, cue count and share"></p>
 
 - **Click a time** (in the list, or above the text box) to play the main window's preview from that subtitle. It works when the video is chosen in the main window and the cut map is shown.
+- **When several files were processed:** a **File** list (`2 / 3   name.mp4`) appears at the top of the review window. Pick one to open that file's subtitles; the main window's waveform and playback switch to the same file. Unsaved changes are checked first. Each file keeps its edits (speaker names, change marks) when you switch.
 - **Delete a subtitle and cut its video and audio at the same time:** turn on **When deleting, also cut the video/audio** under the subtitle, then delete a subtitle. Its span, plus a **margin** on each side (default 0.1 s), is marked for cutting, and the mark also shows on the main window's cut map when the same video is open there. Undo removes the mark. **Save** asks for confirmation, re-times the saved subtitles, and overwrites the timeline in place. **Save as…** writes the subtitles and the timeline (`<name>_snipsynced.<extension>`) under the new name and leaves the original files alone. If rewriting the timeline fails, that is remembered and the next save retries it. It is unavailable while the subtitles are still waiting for the pre-save review, and when the export is the video or audio file itself.
 
 <p align="center"><img src="docs/images/cut_en.gif" width="640" alt="Delete a subtitle and cut its footage: select a subtitle, turn the switch on, delete it, see the span marked on the cut map, then save to rewrite the timeline"></p>
@@ -383,6 +386,7 @@ Menu names can differ slightly between versions.
 - **Cut media export at 4K**: the bundled auto-editor (no license key) scales rendered output down to 3200×1800 or less. SnipSync warns you before it starts. **Timeline exports are not affected** — use them for full-resolution work.
 - **Audio-only cut media** is written as `.wav` / `.flac` / `.ogg` / `.opus`. `.mp3`, `.m4a`, `.aac` and `.wma` are written as `.wav` because the bundled auto-editor has no encoder for them.
 - **Markers** are experimental: they are confirmed to import into DaVinci Resolve 21, but not yet verified in Premiere Pro or Final Cut Pro. **DaVinci Resolve does not read markers from `.fcpxml`**, so for Resolve they are written to a separate `<name>_markers.edl` (blue = cut point, yellow = speaker change, green = start of the subtitles). In the Media Pool, right-click the **icon of the timeline** you want to mark, choose **Timelines > Import > Timeline Markers from EDL**, then pick that file. Do not use the menu that opens when you right-click an empty area (Timeline > Import > AAF / EDL / XML…): it loads the EDL as a separate timeline of one-frame clips. The EDL's times follow the timeline's start timecode. For Premiere Pro and Final Cut Pro, the markers go inside the timeline file.
+- **Gaps in the transcript are filled in automatically.** Whisper sometimes skips a whole stretch of a long recording (in one reading/acting recording, about 30 seconds of lines never became subtitles). When SnipSync finds voice without any subtitle, it splits that stretch at the pauses, transcribes the pieces again and adds the result, and the log says “Re-transcribed stretches that Whisper had skipped: added N line(s)”. Unintelligible speech, very quiet voices and noise still do not become subtitles; fix them in the review window.
 - **Cuts differ from SnipSync 0.1.0**: the newer auto-editor also removes cuts and clips that are too short (`--smooth`), so you will see fewer, longer cuts.
 - Subtitles start at the first spoken word, so each subtitle begins a little after the start of its clip. This is expected (the margin is kept silent).
 

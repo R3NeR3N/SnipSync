@@ -46,8 +46,11 @@ def _hms(sec: float) -> str:
 
 class SubtitleEditor(ctk.CTkToplevel):
     def __init__(self, app, cues=(), title: str = "", paths: dict | None = None, *, pending: bool = False,
-                 on_closed=None, source: str = "", settings: dict | None = None, timeline: dict | None = None):
-        """pending=True: 字幕ファイルはまだ無い（処理は保存前で止まっている）。最初の保存で paths へ書く。
+                 on_closed=None, source: str = "", settings: dict | None = None, timeline: dict | None = None,
+                 files: list | None = None, file_index: int = 0):
+        """files: 複数のファイルを処理したときの、各ファイルの情報（app.run_files）。2 件以上なら、編集画面の上に、切り替えの一覧が出る。
+        files があるとき、cues・title・paths・source・settings・timeline は、files[file_index] のものを使う。
+        pending=True: 字幕ファイルはまだ無い（処理は保存前で止まっている）。最初の保存で paths へ書く。
         on_closed(cues, saved, paths, info): 閉じたときに、編集後の字幕・保存したか・保存先を受け取る。
         info["saved_cues"] / info["names"] は、最後に保存した時点の字幕と話者名（保存していなければ None / {}）。"""
         super().__init__(app)
@@ -67,6 +70,10 @@ class SubtitleEditor(ctk.CTkToplevel):
         self._tm: TimeMap | None = None
         self._synced_cuts = None                            # 本体のカットマップへ知らせた、カットの印
         self._placement_logged = None                       # 直前に、ログへ出した、字幕の置き場所（最初の字幕の時刻, fps）
+        self.files: list = list(files or [])
+        self.file_index = min(max(int(file_index), 0), max(len(self.files) - 1, 0))
+        if self.files:
+            self._apply_entry(self.files[self.file_index])
         self._sel: int | None = None          # 1件だけ選んでいるときの番号
         self._sels: list[int] = []            # 選んでいる件（複数のことがある）
         self._loading = False
@@ -124,6 +131,15 @@ class SubtitleEditor(ctk.CTkToplevel):
         self.btn_polish = W.Btn(bar, self.t("ed_polish"), self.open_polish, kind="ghost", height=30)
         self.btn_polish.grid(row=0, column=6, padx=(T.S2, 0))
         self._polish_win = None
+        # 複数のファイルを処理したときだけ出す、ファイルの切り替え
+        self.file_row = ctk.CTkFrame(bar, fg_color="transparent")
+        self.file_row.grid(row=1, column=0, columnspan=7, sticky="w", pady=(T.S2, 0))
+        self.file_lbl = W.caption(self.file_row, self.t("ed_file"))
+        self.file_lbl.pack(side="left", padx=(0, T.S2))
+        self.file_var = tk.StringVar()
+        self.file_menu = W.menu(self.file_row, [""], command=self._on_file_pick, width=480, variable=self.file_var)
+        self.file_menu.pack(side="left")
+        self._update_file_row()
 
         # 中段: 編集ビューとプレビュー（重ねて切り替える）
         self.body = ctk.CTkFrame(self, fg_color="transparent")
@@ -163,6 +179,66 @@ class SubtitleEditor(ctk.CTkToplevel):
         if self._on_closed is not None:         # 処理が、この画面を閉じるのを待っている
             self.close_note = W.caption(foot, self.t("ed_close_note"), wraplength=900)
             self.close_note.grid(row=2, column=0, columnspan=6, sticky="w", pady=(T.S2, 0))
+
+    # ── 複数のファイルの切り替え ──────────────────────────────────────────────────────────
+    def _file_labels(self) -> list[str]:
+        n = len(self.files)
+        return [f"{i + 1} / {n}   {e.get('label') or e.get('title') or '?'}" for i, e in enumerate(self.files)]
+
+    def _update_file_row(self):
+        """ファイルの切り替え（2 件以上のときだけ表示）。いま開いているファイルが、選ばれている。"""
+        if len(self.files) < 2:
+            self.file_row.grid_remove()
+            return
+        labels = self._file_labels()
+        widest = max(len(label.encode("cp932", "replace")) for label in labels)
+        self.file_menu.configure(values=labels, width=min(max(widest * 8 + 64, 260), 640))
+        self.file_var.set(labels[self.file_index])
+        self.file_lbl.configure(text=self.t("ed_file"))
+        self.file_row.grid()
+
+    def _apply_entry(self, entry: dict):
+        """ファイルの情報を、この編集画面の状態にする（画面の更新は、呼ぶ側）。"""
+        state = entry.get("state")
+        self.editor = CueEditor.from_state(state) if state else CueEditor(entry.get("cues", ()))
+        if not state and entry.get("names"):
+            self.editor.names = {int(k): v for k, v in entry["names"].items()}
+        self.stem = entry.get("title", "")
+        self.paths = dict(entry.get("paths") or {})
+        self.source = entry.get("source", "")
+        self.settings = dict(entry.get("settings") or {})
+        self.timeline = dict(entry.get("timeline") or {})
+        self._tm, self._synced_cuts, self._placement_logged = None, None, None
+        self.pending, self.saved, self.saved_cues, self.saved_names = False, False, None, {}
+
+    def _stash_file(self):
+        """いま開いているファイルの、編集内容（話者名・変更の印・保存先など）を、ファイルの情報へ戻す。切り替えたり、閉じたりしても、残る。"""
+        if not self.files or self.editor.dirty:          # 変更を破棄したとき（保存していない）は、残さない。前に保存した状態のまま
+            return
+        self.files[self.file_index].update(
+            state=self.editor.export_state(), cues=self.editor.cues, paths=dict(self.paths),
+            settings=dict(self.settings), timeline=dict(self.timeline))
+
+    def _on_file_pick(self, shown: str):
+        labels = self._file_labels()
+        if shown in labels:
+            self.switch_file(labels.index(shown))
+
+    def switch_file(self, index: int):
+        """別のファイルの字幕へ切り替える。未保存の変更があれば、先に確認する（取り消せば、そのまま）。"""
+        if not (0 <= index < len(self.files)) or index == self.file_index:
+            self._update_file_row()
+            return
+        if not self._confirm_discard():
+            self._update_file_row()
+            return
+        self._stash_file()
+        self.file_index = index
+        self._apply_entry(self.files[index])
+        self._update_file_row()
+        self._refresh_all()
+        self.app.show_source(self.source)               # 本体の波形・再生も、同じ動画にする（一覧にあるとき）
+        self.flash(self.t("ed_file_switched", self._file_labels()[index].split("   ", 1)[-1], index + 1, len(self.files)))
 
     def _view_options(self) -> dict:
         return {"edit": self.t("ed_view_edit"), "speakers": self.t("ed_view_speakers"), "txt": ".txt", "md": ".md",
@@ -829,7 +905,7 @@ class SubtitleEditor(ctk.CTkToplevel):
     def _attach_tips(self):
         pairs = [
             (self.view, "tip_ed_view"), (self.btn_undo, "tip_ed_undo"), (self.btn_redo, "tip_ed_redo"),
-            (self.btn_keys, "tip_ed_keys"), (self.text, "tip_ed_text"), (self.speaker_menu, "tip_ed_speaker"),
+            (self.btn_keys, "tip_ed_keys"), (self.file_menu, "tip_ed_file"), (self.text, "tip_ed_text"), (self.speaker_menu, "tip_ed_speaker"),
             (self.name_entry, "tip_ed_name"), (self.name_lbl, "tip_ed_name"), (self.btn_revert, "tip_ed_revert"),
             (self.btn_split, "tip_ed_split"), (self.btn_merge, "tip_ed_merge"), (self.btn_delete, "tip_ed_delete"),
             (self.ts_switch, "tip_ed_timestamps"), (self.rd_switch, "tip_ed_reading"), (self.btn_polish, "tip_ed_polish"), (self.sp_switch, "tip_ed_speaker_names"), (self.btn_open, "tip_ed_open"), (self.btn_copy, "tip_ed_copy"),
@@ -1092,6 +1168,8 @@ class SubtitleEditor(ctk.CTkToplevel):
         self.paths = paths
         self.source, self.settings = session.source, dict(session.settings)
         self.timeline, self._tm, self._synced_cuts = dict(session.timeline), None, None
+        self.files, self.file_index = [], 0                  # ディスクから開いたものは、いまの処理の一覧とは、別
+        self._update_file_row()
         if self.timeline.get("path"):         # タイムラインの書き直し先は、このセッションと同じフォルダー（ファイル内の別の場所を、信用しない）
             self.timeline["path"] = str(path.parent / Path(self.timeline["path"]).name)
         self.pending = False
@@ -1111,6 +1189,8 @@ class SubtitleEditor(ctk.CTkToplevel):
             self.flash(self.t("ed_session_failed", exc))
 
     def load(self, cues, title: str = "", paths: dict | None = None):
+        self.files, self.file_index = [], 0                  # ディスクから開いたものは、いまの処理の一覧とは、別
+        self._update_file_row()
         self.editor = CueEditor(cues)
         self.stem = title
         self.paths = dict(paths or {})
@@ -1136,6 +1216,7 @@ class SubtitleEditor(ctk.CTkToplevel):
 
     def _close(self):
         if self._confirm_discard():
+            self._stash_file()
             callback, self._on_closed = self._on_closed, None
             if callback:
                 callback(self.editor.cues, self.saved, dict(self.paths),
@@ -1144,6 +1225,7 @@ class SubtitleEditor(ctk.CTkToplevel):
 
     # ── 言語の切り替え ──────────────────────────────────────────────────────────────
     def relabel(self):
+        self._update_file_row()
         self.view.relabel(self._view_options())
         self.ts_switch.configure(text=self.t("ed_timestamps"))
         self.sp_switch.configure(text=self.t("ed_speaker_names"))

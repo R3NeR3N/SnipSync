@@ -2242,3 +2242,206 @@ def test_the_player_tick_makes_the_waveform_follow_only_while_playing(app, monke
     app._sync_playhead()                                 # 止まっているとき（位置の指定など）は、動かさない
     assert cm.view() == pytest.approx((25.0, 35.0))
     cm.zoom_all()
+
+
+# ── ログの書き出し / 押せない状態の表示 ─────────────────────────────────────────────────────────
+def test_the_log_can_be_saved_to_a_text_file_with_the_version_and_time_on_top(app, monkeypatch, tmp_path):
+    from snipsync.ui import app as appmod
+    app._clear_log()
+    app._log("最初の行", "info")
+    app._log("次の行")
+    pump(app, 5)
+    target = tmp_path / "log.txt"
+    monkeypatch.setattr(appmod.filedialog, "asksaveasfilename", lambda **kw: str(target))
+    app._save_log()
+    pump(app, 3)
+    text = target.read_text(encoding="utf-8-sig")
+    lines = text.splitlines()
+    assert lines[0].startswith("SnipSync v") and lines[1] == "" and lines[2:][-2:] == ["最初の行", "次の行"]
+    assert app.t("log_saved", str(target)) in app.console.get("1.0", "end")           # 書き出したことを、ログにも残す
+
+
+def test_saving_an_empty_log_says_so_instead_of_writing_a_file(app, monkeypatch):
+    from snipsync.ui import app as appmod
+    app._clear_log()
+    called = []
+    monkeypatch.setattr(appmod.filedialog, "asksaveasfilename", lambda **kw: called.append(1) or "")
+    app._save_log()
+    assert called == [] and app.busy_lbl.cget("text") == app.t("log_save_empty")
+    app._note = None
+    app._update_busy()
+
+
+def test_the_busy_reason_is_shown_next_to_the_file_name_and_the_cursor_waits(app):
+    app._preview_busy = True
+    try:
+        app._update_busy()
+        assert app.busy_lbl.cget("text") == app.t("busy_preview") and str(app.cget("cursor")) == "watch"
+        app._preview_busy, app.running = False, True
+        app._update_busy()
+        assert app.busy_lbl.cget("text") == app.t("busy_running")
+    finally:
+        app._preview_busy, app.running = False, False
+        app._note = None
+    app._update_busy()
+    assert app.busy_lbl.cget("text") == "" and str(app.cget("cursor")) == ""
+
+
+def test_pressing_a_button_that_cannot_be_pressed_explains_why(app):
+    app._note = None
+    app.btn_review.enable(False)
+    app.input_files = []
+    app.btn_review._clicked_while_disabled()
+    assert app.busy_lbl.cget("text") == app.t("blocked_no_file")
+    app._preview_busy = True
+    try:
+        app.btn_review._clicked_while_disabled()
+        assert app.busy_lbl.cget("text") == app.t("busy_preview")
+    finally:
+        app._preview_busy = False
+        app._note = None
+    app._update_busy()
+    app.btn_review.enable(True)
+    app.btn_review._clicked_while_disabled()                                     # 押せるボタンでは、何も出さない
+    assert app.busy_lbl.cget("text") == ""
+
+
+# ── 字幕編集画面で、複数のファイルを切り替える ───────────────────────────────────────────────────
+def _entries(tmp_path, n=2):
+    out = []
+    for i in range(n):
+        out.append({"label": f"clip{i + 1}.mp4", "title": f"clip{i + 1}_snipsynced", "source": str(tmp_path / f"clip{i + 1}.mp4"),
+                    "cues": [Cue(0.0, 2.0, f"ファイル{i + 1}の字幕", 0), Cue(2.0, 4.0, f"二つ目{i + 1}", 1)],
+                    "paths": {"srt": tmp_path / f"clip{i + 1}.srt"}, "settings": {"manual": []}, "timeline": {}, "names": {}})
+    return out
+
+
+@pytest.fixture
+def multi_editor(app, monkeypatch, tmp_path):
+    from snipsync.ui import subtitle_editor as se
+    monkeypatch.setenv("APPDATA", str(tmp_path / "cfg"))
+    shown = []
+    monkeypatch.setattr(app, "show_source", lambda source: shown.append(source))
+    monkeypatch.setattr(se.messagebox, "askyesnocancel", lambda *a, **k: False)       # 既定: 破棄して進む
+    entries = _entries(tmp_path)
+    ed = se.SubtitleEditor(app, files=entries, file_index=0)
+    pump(app, 5)
+    yield ed, entries, shown, se
+    ed.editor.dirty = False
+    ed.destroy()
+
+
+def test_the_editor_lists_every_processed_file_and_switches_between_them(app, multi_editor, tmp_path):
+    ed, entries, shown, _ = multi_editor
+    assert ed.file_row.winfo_manager() == "grid"
+    labels = ed._file_labels()
+    assert labels[0].startswith("1 / 2") and "clip1.mp4" in labels[0] and "clip2.mp4" in labels[1]
+    assert ed.file_var.get() == labels[0] and ed.editor.cue(0).text == "ファイル1の字幕"
+    ed._on_file_pick(labels[1])                                                    # 一覧から、2 件目を選ぶ
+    assert ed.file_index == 1 and ed.file_var.get() == labels[1]
+    assert ed.editor.cue(0).text == "ファイル2の字幕" and ed.stem == "clip2_snipsynced" and ed.source.endswith("clip2.mp4")
+    assert shown == [str(tmp_path / "clip2.mp4")]                                  # 本体の波形・再生も、同じファイルへ
+
+
+def test_a_single_processed_file_shows_no_switcher(app, monkeypatch, tmp_path):
+    from snipsync.ui import subtitle_editor as se
+    monkeypatch.setenv("APPDATA", str(tmp_path / "cfg"))
+    ed = se.SubtitleEditor(app, files=_entries(tmp_path, 1))
+    try:
+        assert ed.file_row.winfo_manager() == ""
+    finally:
+        ed.editor.dirty = False
+        ed.destroy()
+
+
+def test_switching_keeps_each_files_edits_and_asks_before_dropping_unsaved_ones(app, multi_editor, monkeypatch, tmp_path):
+    ed, entries, _, se = multi_editor
+    ed.editor.set_text(0, "直した字幕")
+    answers = iter([None, False])                                                  # 1 回目: 取り消し / 2 回目: 破棄して進む
+    monkeypatch.setattr(se.messagebox, "askyesnocancel", lambda *a, **k: next(answers))
+    ed.switch_file(1)
+    assert ed.file_index == 0 and ed.editor.cue(0).text == "直した字幕"            # 取り消し: そのまま、直した字幕も残る
+    assert ed.file_var.get() == ed._file_labels()[0]
+    ed.switch_file(1)                                                              # 破棄して、2 件目へ
+    assert ed.file_index == 1 and ed.editor.cue(0).text == "ファイル2の字幕"
+    ed.editor.set_text(1, "二つ目を直した")
+    ed.editor.rename_speaker(1, "山田")
+    monkeypatch.setattr(se.messagebox, "askyesnocancel", lambda *a, **k: True)       # 保存して進む
+    ed.switch_file(0)
+    assert ed.file_index == 0 and ed.editor.cue(0).text == "ファイル1の字幕"        # 1 件目の「直した字幕」は、さっき破棄した
+    ed.switch_file(1)                                                              # 2 件目へ戻ると、直した字幕・話者名が、残っている
+    assert ed.editor.cue(1).text == "二つ目を直した" and ed.editor.names.get(1) == "山田"
+
+
+def test_saved_edits_come_back_when_the_file_is_opened_again(app, multi_editor, monkeypatch, tmp_path):
+    ed, entries, _, se = multi_editor
+    monkeypatch.setattr(se.messagebox, "askyesnocancel", lambda *a, **k: True)     # 変更は、保存して進む
+    ed.editor.set_text(0, "保存した字幕")
+    ed.switch_file(1)
+    assert (tmp_path / "clip1.srt").exists() and "保存した字幕" in (tmp_path / "clip1.srt").read_text(encoding="utf-8")
+    ed.switch_file(0)
+    assert ed.editor.cue(0).text == "保存した字幕" and not ed.editor.dirty
+    ed.editor.dirty = False
+
+
+def test_closing_the_editor_remembers_the_edits_for_the_next_time(app, multi_editor):
+    ed, entries, _, _ = multi_editor
+    ed.editor.set_text(0, "閉じる前の字幕")
+    ed.editor.dirty = False
+    ed._stash_file()
+    assert entries[0]["state"]["items"][0][2] == "閉じる前の字幕"
+    from snipsync.ui import subtitle_editor as se
+    again = se.SubtitleEditor(app, files=entries, file_index=0)
+    try:
+        assert again.editor.cue(0).text == "閉じる前の字幕"
+    finally:
+        again.editor.dirty = False
+        again.destroy()
+
+
+def test_each_processed_file_is_listed_for_the_editor_with_its_own_settings(app, monkeypatch, tmp_path):
+    import types
+
+    from snipsync.core.manualcuts import CUT, ManualEdit
+    from snipsync.ui import app as appmod
+    a, b = _two_media(tmp_path)
+    monkeypatch.setattr(app, "_run_preview", lambda: None)
+    app._set_files([str(a), str(b)])
+    app.manual_edits = [ManualEdit(1.0, 2.0, CUT)]
+    threads = []
+    monkeypatch.setattr(appmod.threading, "Thread", lambda target, args, daemon: threads.append(args) or types.SimpleNamespace(start=lambda: None))
+    monkeypatch.setattr(app, "_log", lambda msg, tag="": None)
+    app.srt_var.set(False)
+    app.output_dir = str(tmp_path)
+    app._start_process()
+    app.running = False
+
+    def fake(ae, inp, out, params, **kw):
+        return types.SimpleNamespace(pending_paths={}, stopped=False, ok=True, cues=[Cue(0.0, 1.0, inp.stem, 0)],
+                                     timeline_path=out / f"{inp.stem}_snipsynced.fcpxml", srt_path=out / f"{inp.stem}.srt",
+                                     extra_paths=[out / f"{inp.stem}.txt"], chunks=[], chunks_tb=0.0)
+
+    monkeypatch.setattr(appmod, "get_auto_editor_path", lambda *_a, **_k: Path("ae.exe"))
+    monkeypatch.setattr(appmod, "run_pipeline", fake)
+    app.stop_requested = False
+    app._worker(*threads[0])
+    assert [e["label"] for e in app.run_files] == ["a.wav", "b.wav"]
+    assert app.run_files[0]["settings"]["manual"] and app.run_files[1]["settings"]["manual"] == []
+    assert set(app.run_files[0]["paths"]) == {"srt", "txt"} and app.run_files[1]["title"] == "b_snipsynced"
+    app.manual_edits, app._manual_store, app.run_files = [], {}, []
+
+
+def test_the_main_window_follows_the_editors_file(app, monkeypatch, tmp_path):
+    a, b = _two_media(tmp_path)
+    monkeypatch.setattr(app, "_run_preview", lambda: None)
+    app._set_files([str(a), str(b)])
+    app.show_source(str(b))
+    assert app.current_file == str(b)
+    app.show_source(str(tmp_path / "other.mp4"))                                   # 一覧に無い動画は、何もしない
+    assert app.current_file == str(b)
+    app.running = True
+    try:
+        app.show_source(str(a))                                                    # 処理中は、切り替えない
+    finally:
+        app.running = False
+    assert app.current_file == str(b)

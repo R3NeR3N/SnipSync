@@ -112,11 +112,18 @@ class Btn(ctk.CTkButton):
         "ghost": ("transparent", T.RAISED, T.DUST, None, "transparent", T.EDGE, None),
     }
 
+    on_blocked = None          # 押せない状態のボタンを押したとき、呼ばれる関数 f(ボタン)。本体が、理由を知らせるために設定する
+
     def __init__(self, parent, text, command=None, kind="secondary", width=0, height=34, **kw):
         self.kind = kind
         super().__init__(parent, text=text, command=command, width=width, height=height,
                          corner_radius=T.R_CONTROL, font=T.font(ctk, "label"), **kw)
         self.enable(True)
+        self.bind("<Button-1>", self._clicked_while_disabled, add="+")
+
+    def _clicked_while_disabled(self, _event=None) -> None:
+        if str(self.cget("state")) == "disabled" and Btn.on_blocked is not None:
+            Btn.on_blocked(self)
 
     def enable(self, on: bool = True) -> None:
         fg, hover, text, border, off_fg, off_text, off_border = self._STYLE[self.kind]

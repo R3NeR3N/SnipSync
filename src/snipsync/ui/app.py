@@ -101,6 +101,7 @@ class SnipSyncApp(_Base):
 
         self.lang = "ja"
         self.input_files: list[str] = []
+        self.run_files: list[dict] = []      # 最後の処理で、字幕ができた各ファイルの情報（字幕編集画面で、切り替えて開く）
         self.current_index = 0               # 波形・再生に出している動画（input_files の何番目か）
         self._manual_store: dict[str, list] = {}   # 手動のカット・倍速（動画ごと）。いま出している動画の分は、manual_edits
         self.output_dir = ""
@@ -167,6 +168,8 @@ class SnipSyncApp(_Base):
         self._apply_lang()
         self._refresh_states()
         self._on_files_changed()
+        W.Btn.on_blocked = self._explain_blocked         # 押せないボタンを押したとき、理由を出す
+        self._busy_tick()
         if not cuda_available():
             self._log(self.t("log_gpu_unavailable"), "muted")
         self._log(self.t("log_welcome"), "muted")
@@ -261,6 +264,8 @@ class SnipSyncApp(_Base):
         self.file_menu_var = tk.StringVar()
         self.file_menu = W.menu(names, [""], command=self._on_file_pick, width=460, variable=self.file_menu_var)
         self._tip(self.file_menu, "tip_file_menu")
+        self.busy_lbl = W.label(names, "", "label", T.WARN)        # 処理中・計算中で、押せないボタンがあるとき、その理由
+        self.busy_lbl.pack(side="left", padx=(T.S4, 0))
         self.btn_pick = self.reg(W.Btn(top, "", self._browse_file, height=30), "btn_pick")
         self.btn_pick.grid(row=0, column=1, padx=(T.S2, 0))
         self.btn_clear = self.reg(W.Btn(top, "", self._clear_files, kind="ghost", height=30, width=56), "btn_clear")
@@ -746,8 +751,10 @@ class SnipSyncApp(_Base):
         self.dl_bar.grid(row=0, column=2, padx=(0, T.S4))
         self.dl_text.grid_remove()
         self.dl_bar.grid_remove()
+        self.btn_log_save = self.reg(W.Btn(head, "", self._save_log, kind="ghost", height=26), "btn_log_save")
+        self.btn_log_save.grid(row=0, column=3, padx=(0, T.S1))
         self.btn_log_clear = self.reg(W.Btn(head, "", self._clear_log, kind="ghost", height=26), "btn_log_clear")
-        self.btn_log_clear.grid(row=0, column=3)
+        self.btn_log_clear.grid(row=0, column=4)
         self.console = ctk.CTkTextbox(box, height=120, corner_radius=T.R_PANEL, fg_color=T.WELL, text_color=T.CHALK,
                                       font=T.font(ctk, "literal"), wrap="word", state="disabled", border_width=0,
                                       scrollbar_button_color=T.EDGE, scrollbar_button_hover_color=T.RAISED)
@@ -790,6 +797,7 @@ class SnipSyncApp(_Base):
         self.cutmap.redraw()
         for win in self._open_editors():
             win.relabel()
+        self._update_busy()
         self._fit_window()
 
     def _fit_window(self):
@@ -1311,6 +1319,77 @@ class SnipSyncApp(_Base):
         self.console.delete("1.0", "end")
         self.console.configure(state="disabled")
 
+    def _save_log(self):
+        """画面のログを、テキストファイルに書き出す（先頭に、版と日時を付ける。不具合の連絡に、そのまま添えられるように）。"""
+        text = self.console.get("1.0", "end").strip("\n")
+        if not text.strip():
+            self._note_blocked(self.t("log_save_empty"))
+            return
+        stamp = datetime.now()
+        start = self.output_dir or (str(self.last_out_dir) if self.last_out_dir else "")
+        path = filedialog.asksaveasfilename(
+            parent=self, title=self.t("log_save_title"), defaultextension=".txt",
+            filetypes=[("Text", "*.txt"), ("All files", "*.*")], initialfile=f"snipsync_log_{stamp:%Y%m%d_%H%M%S}.txt",
+            initialdir=start if start and Path(start).is_dir() else None)
+        if not path:
+            return
+        header = f"SnipSync {self.version_lbl.cget('text')}  {stamp:%Y-%m-%d %H:%M:%S}"
+        try:
+            Path(path).write_text(f"{header}\n\n{text}\n", encoding="utf-8-sig")
+        except OSError as exc:
+            messagebox.showerror(self.t("err_title"), self.t("log_save_failed", exc), parent=self)
+            return
+        self._log(self.t("log_saved", path), "muted")
+
+    # ── いま押せないボタンがあるとき、そう分かるようにする ─────────────────────────────────────
+    def _busy_reason(self) -> str | None:
+        """押せないボタンが出る、実行中の処理。無ければ None。"""
+        if self.running:
+            return "busy_running"
+        if self._preview_busy:
+            return "busy_preview"
+        if getattr(self, "_audio_loading", False):
+            return "busy_audio"
+        return None
+
+    def _note_blocked(self, text: str, seconds: float = 3.5):
+        """理由を、ファイル名の横に、しばらく出す（押せないボタンを押したとき）。"""
+        self._note = (text, time.monotonic() + seconds)
+        self._update_busy()
+
+    def _explain_blocked(self, button):
+        """押せない状態のボタンを押した。なぜ押せないかを、画面に出す（ほかのウィンドウのボタンは、そのウィンドウが扱う）。"""
+        if button.winfo_toplevel() is not self:
+            return
+        reason = self._busy_reason()
+        if reason:
+            self._note_blocked(self.t(reason))
+        elif not self.input_files:
+            self._note_blocked(self.t("blocked_no_file"))
+        else:
+            self._note_blocked(self.t("blocked_generic"))
+
+    def _update_busy(self):
+        note = getattr(self, "_note", None)
+        if note and time.monotonic() < note[1]:
+            text = note[0]
+        else:
+            self._note = None
+            reason = self._busy_reason()
+            text = self.t(reason) if reason else ""
+        if self.busy_lbl.cget("text") != text:
+            self.busy_lbl.configure(text=text)
+        cursor = "watch" if self._busy_reason() else ""
+        if getattr(self, "_cursor", None) != cursor:
+            self._cursor = cursor
+            self.configure(cursor=cursor)
+
+    def _busy_tick(self):
+        try:
+            self._update_busy()
+        finally:
+            self.after(250, self._busy_tick)
+
     def _log(self, msg, tag=""):
         def _ins():
             self.console.configure(state="normal")
@@ -1439,6 +1518,7 @@ class SnipSyncApp(_Base):
         self.progress.configure(mode="indeterminate")
         self.progress.start()
         run_folder = self.run_folder_var.get()      # 画面の値は、この（画面の）スレッドで読む
+        self.run_files = []
         self._stash_manual()
         per_file = []                                # 動画ごとの、手動のカット・倍速（処理に使う分と、セッションに残す分）
         for f in self.input_files:
@@ -1505,6 +1585,8 @@ class SnipSyncApp(_Base):
             if result.ok and not result.stopped:
                 finished += 1
                 last_out, last_result, last_inp = out_dir, result, inp
+                if result.cues:
+                    self.run_files.append(self._run_entry(result, inp, timeline))
         model_cache.clear()
         self.running = False
         if last_result is not None:
@@ -1522,6 +1604,30 @@ class SnipSyncApp(_Base):
         if finished and not self.stop_requested:
             self._log(self.t("log_batch_done", finished) if total > 1 else self.t("log_done_all"), "success")
         self.after(0, self._reset_ui)
+
+    def _run_entry(self, result, inp, timeline) -> dict:
+        """字幕編集画面で、切り替えて開けるように、このファイルの処理結果を、まとめる。"""
+        paths = {}
+        if result.srt_path:
+            paths["srt"] = result.srt_path
+        for p in result.extra_paths:
+            paths[p.suffix.lstrip(".")] = p
+        return {"label": Path(inp).name, "title": Path(result.timeline_path).stem if result.timeline_path else "",
+                "source": str(inp), "cues": list(result.cues), "paths": paths, "settings": dict(self._run_settings),
+                "timeline": dict(timeline or {}), "names": dict(getattr(result, "speaker_names", None) or {})}
+
+    def show_source(self, source: str):
+        """字幕編集画面で、別のファイルに切り替えた。同じ動画が、読み込んだ一覧にあれば、波形・再生も、その動画にする。"""
+        if self.running or not source:
+            return
+        for i, f in enumerate(self.input_files):
+            try:
+                same = Path(f).resolve() == Path(source).resolve()
+            except OSError:
+                same = False
+            if same:
+                self.select_file(i)
+                return
 
     def _save_run_session(self, result, source, timeline=None):
         """書き出した字幕のそばに、編集の続きを残すファイル（セッション）を書く。"""
@@ -1550,6 +1656,7 @@ class SnipSyncApp(_Base):
             if self.stop_requested:       # 停止しても窓は残り、保存はできる
                 return
         result.cues = outcome["cues"]
+        result.speaker_names = dict(outcome["info"]["names"]) if outcome["saved"] else {}
         written = outcome["paths"] if outcome["saved"] else {}
         result.srt_path = written.get("srt")
         result.extra_paths = [p for k, p in written.items() if k != "srt"]
@@ -1712,7 +1819,8 @@ class SnipSyncApp(_Base):
             return
         self.editor_win = SubtitleEditor(self, self.last_cues, self.last_title, self.last_paths,
                                          source=self.last_source, settings=self._run_settings,
-                                         timeline=self.last_timeline)
+                                         timeline=self.last_timeline, files=self.run_files,
+                                         file_index=len(self.run_files) - 1)
 
     def open_saved(self):
         """「出力済みを開く」: 保存した編集セッション（.snipsync.json）か .srt を選び、編集画面で開く。"""
