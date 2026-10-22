@@ -263,7 +263,7 @@ While **Review before saving** is on (the default), processing pauses at the sub
 | ⑥ | Zoom: the **Time** and **Wave size** buttons, **All**, and the scroll bar |
 | ⑦ | Manual cuts: drag a span (or press **Enter times**), then **Cut it** / **Speed up N x** |
 
-**Zooming the waveform:** the **Time** buttons (or the mouse wheel over the waveform) zoom in and out along the time axis, down to half a second; the point under the cursor stays put. While zoomed in, Shift + wheel or the scroll bar moves left and right, and **All** shows everything. **Wave size** (or Ctrl + wheel) makes the waveform taller so quiet sounds are visible. Zooming does not change the cuts.
+**Zooming the waveform:** the **Time** buttons (or the mouse wheel over the waveform) zoom in and out along the time axis, down to half a second; the point under the cursor stays put. While zoomed in, Shift + wheel or the scroll bar moves left and right, and **All** shows everything. **Wave size** (or Ctrl + wheel) makes the waveform taller so quiet sounds are visible. Zooming does not change the cuts. While playing, once the playhead reaches the middle of the zoomed view it stays there and the waveform scrolls behind it. If you zoom or scroll the time axis yourself, it stops following until you start playing again (changing the wave size does not stop it).
 
 **Entering a span by numbers:** press **Enter times** (it starts a 5-second span at the play position), or drag a span first, then type **From** and **To** as `90`, `1:30`, `1:30.25` or `0:01:30.250`. Press Enter to confirm; a value that cannot be read, or an end that is not later than the start, goes back to the previous span. The span is clamped to the video length.
 

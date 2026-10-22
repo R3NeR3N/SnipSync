@@ -266,6 +266,8 @@ class CutMap(ctk.CTkFrame):
         self._gain_i = self.GAINS.index(1.0)
         self._stale = False
         self._hover_x: int | None = None
+        self._user_moved = False         # 利用者が、拡大・縮小・移動を操作した（次に再生を始めるまで、再生位置を追いかけない）
+        self._auto_scroll = False        # 再生位置を追いかけて動かしている最中（利用者の操作では、ない）
         self.canvas = tk.Canvas(self, height=self.HEIGHT, bg=T.WELL, highlightthickness=0, bd=0)
         self.canvas.pack(fill="x")
         self.canvas.bind("<Configure>", lambda _e: self.redraw())
@@ -369,11 +371,11 @@ class CutMap(ctk.CTkFrame):
         i = min(max(self._gain_i + step, 0), len(self.GAINS) - 1)
         if i != self._gain_i:
             self._gain_i = i
-            self._changed()
+            self._changed(time_axis=False)
 
     def reset_gain(self):
         self._gain_i = self.GAINS.index(1.0)
-        self._changed()
+        self._changed(time_axis=False)
 
     def xview(self, *args):
         """スクロールバーの command（Tk の規約: moveto f / scroll n units|pages）。"""
@@ -388,9 +390,35 @@ class CutMap(ctk.CTkFrame):
             self._vs = min(max(0.0, a + int(args[1]) * unit), self._duration - length)
         self._changed()
 
-    def _changed(self):
+    def _changed(self, time_axis: bool = True):
+        """表示が変わった。時間の方向の操作（拡大・縮小・移動）なら、再生位置の追いかけを、いったん止める。"""
+        if time_axis and not self._auto_scroll:
+            self._user_moved = True
         self.redraw()
         self._notify()
+
+    def resume_follow(self):
+        """再生を始める（または、位置を指定して再生する）とき。再生位置を、また追いかけるようにする。"""
+        self._user_moved = False
+
+    def follow(self, source_sec: float | None):
+        """再生中、拡大している波形を、再生位置に合わせて動かす。再生位置が、表示範囲の真ん中に来たら、そこに固定して、
+        波形のほうを動かす（始めの半分は、線が右へ進む。終わりの近くは、端で止まる）。表示範囲の外にあるときは、真ん中に出す。
+        利用者が、拡大・縮小・移動を操作したときは、次に再生を始めるまで、何もしない。"""
+        if source_sec is None or self._state != "ready" or not self.zoomed or self._user_moved:
+            return
+        a, b = self.view()
+        if a <= source_sec <= b and source_sec < (a + b) / 2:
+            return
+        vs = min(max(0.0, source_sec - self._vl / 2), self._duration - self._vl)
+        if abs(vs - a) < 1e-9:
+            return
+        self._vs = vs
+        self._auto_scroll = True
+        try:
+            self._changed()
+        finally:
+            self._auto_scroll = False
 
     def _x_of(self, t: float, w: int) -> int:
         a, b = self.view()
@@ -586,9 +614,20 @@ class CutMap(ctk.CTkFrame):
         peaks = self._visible_peaks(va, vb, w)
         gain, room = self.gain, mid - top
         c.create_line(0, mid, w, mid, fill=T.EDGE)
-        for x in range(w):
-            half = min(room, max(1.0, float(peaks[x]) * gain * room))
-            c.create_line(x, mid - half, x, mid + half, fill=wave[kinds[x]])
+        halves = [min(room, max(1.0, float(p) * gain * room)) for p in peaks]
+        x = 0
+        while x < w:                                      # 同じ種類（残る・削除・倍速）が続く範囲を、1 つの図形で描く（1 本ずつだと、再生中の追いかけが間に合わない）
+            y = x
+            while y + 1 < w and kinds[y + 1] == kinds[x]:
+                y += 1
+            color = wave[kinds[x]]
+            if y == x:
+                c.create_line(x, mid - halves[x], x, mid + halves[x], fill=color)
+            else:
+                shape = [v for i in range(x, y + 1) for v in (i, mid - halves[i])]
+                shape += [v for i in range(y, x - 1, -1) for v in (i, mid + halves[i])]
+                c.create_polygon(shape, fill=color, outline=color)
+            x = y + 1
         step = nice_step_fine(span, w)
         t = (va // step) * step
         if t < va:

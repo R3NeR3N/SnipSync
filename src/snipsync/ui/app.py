@@ -1232,8 +1232,11 @@ class SnipSyncApp(_Base):
         if self.player.playing:
             self._start_tick()
 
-    def _sync_playhead(self):
-        self.cutmap.set_playhead(self.player.source_position if self.player.loaded else None)
+    def _sync_playhead(self, follow: bool = False):
+        pos = self.player.source_position if self.player.loaded else None
+        if follow and pos is not None:
+            self.cutmap.follow(pos)              # 拡大しているとき、再生位置が真ん中に来たら、波形のほうを動かす
+        self.cutmap.set_playhead(pos)
 
     def _start_tick(self):
         if self._tick_job is None:
@@ -1241,7 +1244,7 @@ class SnipSyncApp(_Base):
 
     def _tick(self):
         self._tick_job = None
-        self._sync_playhead()
+        self._sync_playhead(follow=self.player.playing)
         if self.player.playing:
             self._update_clock()
             self._start_tick()
@@ -1249,15 +1252,19 @@ class SnipSyncApp(_Base):
             self._update_transport()       # 末尾まで再生した: ボタンを「再生」に戻す
 
     def _play_toggle(self):
+        self.cutmap.resume_follow()
         self._with_player(self.player.toggle)
 
     def _play_next(self):
+        self.cutmap.resume_follow()
         self._with_player(self.player.next_cut)
 
     def _play_prev(self):
+        self.cutmap.resume_follow()
         self._with_player(self.player.prev_cut)
 
     def _seek_source(self, source_sec: float):
+        self.cutmap.resume_follow()
         self._with_player(lambda: self.player.seek_source(source_sec))
 
     def play_from(self, edited_sec: float) -> str | None:
@@ -1274,6 +1281,7 @@ class SnipSyncApp(_Base):
             self.player.seek(edited_sec)
             self.player.play()
 
+        self.cutmap.resume_follow()
         self._with_player(go)
         return None
 

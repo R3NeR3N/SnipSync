@@ -2167,3 +2167,78 @@ def test_each_file_of_a_batch_gets_its_own_manual_edits_and_session_settings(app
     assert calls[1][1] == (eb,) and calls[1][2] == manual_to_json([eb])
     app.manual_edits = []
     app._manual_store = {}
+
+
+def _zoomed_map(app, length=10.0, duration=100.0):
+    import numpy as np
+    cm = app.cutmap
+    cm.set_data(np.ones(200, dtype="float32"), [(0, duration, "keep")], duration)
+    cm.zoom_all()                                        # 前の試験の拡大を、引き継がない
+    cm.reset_gain()
+    cm.zoom_time(length / duration, anchor=0.0)
+    cm.resume_follow()
+    return cm
+
+
+def test_while_playing_the_zoomed_waveform_scrolls_to_keep_the_playhead_in_the_middle(app):
+    cm = _zoomed_map(app)
+    assert cm.view() == (0.0, 10.0)
+    cm.follow(2.0)                                       # 真ん中より手前: 線が進むだけ
+    assert cm.view() == (0.0, 10.0)
+    cm.follow(5.0)                                       # ちょうど真ん中
+    assert cm.view() == (0.0, 10.0)
+    cm.follow(6.0)                                       # 真ん中を越えたら、波形が動いて、再生位置は真ん中のまま
+    assert cm.view() == pytest.approx((1.0, 11.0))
+    cm.follow(30.0)
+    assert cm.view() == pytest.approx((25.0, 35.0))
+    cm.follow(98.0)                                      # 終わり近く: 端で止まる
+    assert cm.view() == pytest.approx((90.0, 100.0))
+    cm.follow(99.5)
+    assert cm.view() == pytest.approx((90.0, 100.0))
+
+
+def test_the_playhead_is_brought_into_view_when_playing_starts_off_screen(app):
+    cm = _zoomed_map(app)
+    cm.follow(50.0)
+    assert cm.view() == pytest.approx((45.0, 55.0))
+
+
+def test_the_waveform_stops_following_after_the_user_moves_it_until_playing_starts_again(app):
+    cm = _zoomed_map(app)
+    cm.follow(30.0)
+    cm.pan(5.0)                                          # 利用者が、スクロールした
+    before = cm.view()
+    cm.follow(40.0)
+    assert cm.view() == before
+    cm.resume_follow()                                   # 次の再生で、また追いかける
+    cm.follow(40.0)
+    assert cm.view() == pytest.approx((35.0, 45.0))
+    cm.zoom_gain(1)                                      # 波形の大きさの操作は、追いかけを止めない
+    cm.follow(50.0)
+    assert cm.view() == pytest.approx((45.0, 55.0))
+    cm.zoom_time(2.0)                                    # 時間の拡大・縮小は、止める
+    stay = cm.view()
+    cm.follow(80.0)
+    assert cm.view() == stay
+    cm.reset_gain()
+
+
+def test_nothing_scrolls_when_the_whole_waveform_is_shown(app):
+    cm = _zoomed_map(app)
+    cm.zoom_all()
+    cm.resume_follow()
+    cm.follow(50.0)
+    assert cm.view() == (0.0, 100.0) and not cm.zoomed
+
+
+def test_the_player_tick_makes_the_waveform_follow_only_while_playing(app, monkeypatch):
+    import types
+    cm = _zoomed_map(app)
+    stub = types.SimpleNamespace(loaded=True, playing=True, source_position=30.0)
+    monkeypatch.setattr(app, "player", stub)
+    app._sync_playhead(follow=True)
+    assert cm.view() == pytest.approx((25.0, 35.0))
+    stub.source_position = 60.0
+    app._sync_playhead()                                 # 止まっているとき（位置の指定など）は、動かさない
+    assert cm.view() == pytest.approx((25.0, 35.0))
+    cm.zoom_all()
