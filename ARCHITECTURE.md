@@ -22,6 +22,7 @@ SnipSync/
 │       │   ├── pipeline.py       # 処理全体のオーケストレーション（run_pipeline）
 │       │   ├── aebin.py          # auto-editor 31.x バイナリの取得・SHA-256 検証・同梱版の解決
 │       │   ├── autoeditor.py     # auto-editor コマンド組み立て / fps・長さ・解像度の取得（PyAV 代替あり）
+│       │   ├── gapfill.py        # 文字起こしの抜けを埋める（Whisper が飛ばした区間を、声の切れ目の短い窓で、見本文なしにやり直す）
 │       │   ├── subtitles.py      # 字幕: 境界計算・文節改行・話者付与・時刻補正・Cue/SRT
 │       │   ├── subtitle_edit.py  # 字幕の編集ロジック（CueEditor・話者の統合・状態の保存と復元・書き出し文字列の生成）
 │       │   ├── session.py        # 編集セッション（<名前>.snipsync.json）の保存・復元。壊れたファイルは SessionError

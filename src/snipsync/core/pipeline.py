@@ -32,6 +32,7 @@ from snipsync.core.diarize import (
     merge_similar_small_labels,
     sherpa_available,
 )
+from snipsync.core.gapfill import fill_gaps
 from snipsync.core.manualcuts import apply_manual_edits
 from snipsync.core.markers import (
     add_markers,
@@ -342,6 +343,26 @@ def _tidy_labels(samples, turns, on_log, tr):
     before, after = len({t[2] for t in turns}), len({t[2] for t in merged})
     if after < before:
         on_log(tr("log_speaker_tidy", before - after), "muted")
+    return merged
+
+
+def _fill_transcript_gaps(segments, samples, ctx, lang, should_stop, on_log, tr):
+    """声があるのに字幕が無い区間を、見本文なしの文字起こしで、やり直して足す（gapfill.fill_gaps）。"""
+    speech = detect_speech(samples, SAMPLE_RATE)
+    total = len(samples) / SAMPLE_RATE
+    kwargs = dict(ctx["kwargs"])
+    if lang and kwargs.get("language") is None:
+        kwargs["language"] = lang
+
+    def window(a, b):
+        if should_stop():
+            raise Stopped()
+        seg_iter, _info = ctx["model"].transcribe(samples[int(a * SAMPLE_RATE):int(b * SAMPLE_RATE)], **kwargs)
+        return list(seg_iter)
+
+    merged, count, seconds = fill_gaps(segments, speech, total, window)
+    if count:
+        on_log(tr("log_srt_gaps_filled", count, f"{seconds:.0f}"), "muted")
     return merged
 
 
@@ -664,6 +685,8 @@ def run_pipeline(
                             model_cache[key] = model
                         return model
 
+                    decode_ctx: dict = {}              # 抜けの埋め直しに使う（モデルと、見本文なしの設定）
+
                     def _decode(dev, ctype):
                         # transcribe を呼び、ジェネレータをリスト化して“この場で”デコードを完走させる。
                         # → CUDA 実行時エラーをこの try 内で確実に捕捉できる。
@@ -681,6 +704,8 @@ def run_pipeline(
                             hot = _hotwords(params.hotwords)
                             if hot:
                                 kwargs["hotwords"] = hot
+                            decode_ctx["model"] = model
+                            decode_ctx["kwargs"] = {k: v for k, v in kwargs.items() if k != "initial_prompt"}
                             seg_iter, inf = model.transcribe(str(temp_wav), **kwargs)
                         # セグメントを1つずつ取り出し、そのつど停止を確かめて、進み具合を知らせる。
                         # （まとめて list() すると、長い音声では終わるまで「停止」が効かない）
@@ -720,6 +745,18 @@ def run_pipeline(
 
                     on_log(tr("log_lang_detected", info.language, info.language_probability), "muted")
                     detected_lang = getattr(info, "language", None) or detected_lang
+
+                    # Whisper が、ある区間をまとめて飛ばすことがある（見本文を付けたとき、朗読の約 28 秒が字幕にならなかった）。
+                    # 声があるのに字幕が無い区間だけ、見本文なしで、やり直して足す。失敗しても、元の字幕で続ける。
+                    if decode_ctx.get("model") is not None and not should_stop():
+                        try:
+                            segments = _fill_transcript_gaps(
+                                segments, cut_samples if cut_samples is not None else decode_mix(temp_wav), decode_ctx,
+                                detected_lang, should_stop, on_log, tr)
+                        except Stopped:
+                            raise
+                        except Exception:
+                            on_log(tr("log_unexpected", traceback.format_exc()), "warn")
 
                     srt_natural_segs = [(s.start, s.end) for s in segments]
                     srt_words = []
