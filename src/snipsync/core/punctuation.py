@@ -64,6 +64,9 @@ def _ends_with_mark(text: str) -> bool:
     return bool(t) and t[-1] in END_MARKS
 
 
+_JAPANESE = re.compile("[぀-ヿ一-鿿]")      # かな・カタカナ・漢字
+
+
 def punctuate_words(words, lang: str | None = None):
     """(start, end, text[, speaker]) の語列に、「、」「。」「？」を足して返す（語の数・時刻・話者は変えない）。
     日本語（lang が ja、または日本語の文字を含む）のときだけ働く。Whisper がすでに付けた句読点は、そのまま残す。"""
@@ -84,6 +87,8 @@ def punctuate_words(words, lang: str | None = None):
         last = i == n - 1
         nxt = out[i + 1] if not last else None
         marked = _ends_with_mark(w[2])
+        if not marked and not _JAPANESE.search(w[2]):          # 日本語にまじった英語の語には、「、。」を付けない
+            continue
         gap = max(0.0, nxt[0] - w[1]) if nxt else 0.0
         turn_end = last or (len(w) > 3 and nxt is not None and nxt[3] != w[3])
         if marked:

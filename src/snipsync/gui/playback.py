@@ -17,6 +17,7 @@ class PlaybackController(QObject):
     stateChanged = Signal()                # 再生・停止・読み込み中・準備できた/できない
     positionChanged = Signal(float, float)   # (元の時刻, 編集後の時刻)
     errorOccurred = Signal(str)
+    jumped = Signal()                      # 位置を指定して移った（字幕の時刻を押した・波形を押した）。波形は、その位置を、また追いかける
 
     def __init__(self, project, preview, gui: GuiCall):
         super().__init__()
@@ -127,16 +128,21 @@ class PlaybackController(QObject):
             self.stateChanged.emit()
 
     def toggle(self) -> None:
+        if not self.playing:
+            self.jumped.emit()                         # 再生を始める（または、再開する）: 波形は、再生位置を追いかける
         self._with_player(self.player.toggle)
 
     def next_cut(self) -> None:
+        self.jumped.emit()
         self._with_player(self.player.next_cut)
 
     def prev_cut(self) -> None:
+        self.jumped.emit()
         self._with_player(self.player.prev_cut)
 
     def seek_source(self, source_sec: float) -> None:
         """元の時刻へ移る（再生は始めない）。"""
+        self.jumped.emit()
         self._with_player(lambda: self.player.seek_source(source_sec))
 
     def play_from_source(self, source_sec: float) -> None:
@@ -144,6 +150,7 @@ class PlaybackController(QObject):
         def go():
             self.player.seek_source(source_sec)
             self.player.play()
+        self.jumped.emit()
         self._with_player(go)
 
     def play_from_edited(self, edited_sec: float) -> None:
@@ -151,6 +158,7 @@ class PlaybackController(QObject):
         def go():
             self.player.seek(edited_sec)
             self.player.play()
+        self.jumped.emit()
         self._with_player(go)
 
     def set_rate(self, rate: float) -> None:

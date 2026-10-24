@@ -198,11 +198,11 @@ Choosing a video, setting up, seeing what will be cut, fixing subtitles and savi
 
 | # | Where | What it is |
 |:-:|---|---|
-| ① | **Open…** | Opens video / audio files (several are fine), a folder, a saved editing session (`.snipsync.json`) or subtitles (`.srt`) (Ctrl+O). You can also drop them onto the window |
-| ② | **Start processing** / **Stop** | Runs everything (Ctrl+Enter). **Stop** cancels. Processing does not pause for subtitle review; it runs to the end |
+| ① | **Open…** | Video, audio and folders **replace the current list** (Ctrl+O / Ctrl+Shift+O). Subtitles (`.srt`) and editing sessions (`.snipsync.json`) are **added to the list**. See the table below |
+| ② | **Start processing** / **Stop** | Runs everything (Ctrl+Enter; in the subtitle area the same key means “Split at cursor”). **Stop** cancels. If subtitles are unsaved, you are asked first. Processing does not pause for subtitle review; it runs to the end |
 | ③ | File list | The files you chose, each with a state: **waiting, processing, subtitles ready, saved, failed**. Pick a file and the waveform and the subtitles switch to it. You cannot add or remove files while processing |
 | ④ | Waveform | See what will be cut *before* you process. **Red** is removed, **blue** is sped up, grey is kept. Click to move the playhead; drag to select a span for a manual cut or speed-up. After processing, the subtitles are drawn as bands over the waveform |
-| ⑤ | Playback | Previous cut / Play / Next cut, and playback speed (0.5× to 4×). Listen to the result before processing (Space plays and pauses) |
+| ⑤ | Playback | Previous cut / Play / Next cut, and playback speed (0.5× to 16×). Listen to the result before processing (Space plays and pauses) |
 | ⑥ | Subtitles | The subtitle table appears when processing has finished. Select a row to edit it (see “4. Read and fix the subtitles”) |
 | ⑦ | **Save** | Writes the subtitles of the selected file (Ctrl+S). The “⋯” menu next to it has Save as…, Copy and Save all |
 | ⑧ | Settings | **Cut** (method, threshold, padding, silence), **Subtitles** (AI model, speakers, …), **Export** (format, save folder, …). Presets save and recall a whole set. You can move the threshold while looking at the waveform |
@@ -210,9 +210,23 @@ Choosing a video, setting up, seeing what will be cut, fixing subtitles and savi
 
 Every divider can be dragged (files | centre | settings, waveform | subtitles, log). The contents follow smoothly while you resize the window.
 
+**What Open, Add and drop do:**
+
+| Action | Video / audio | Folder | `.srt` (subtitles) | `.snipsync.json` (editing session) |
+|---|---|---|---|---|
+| **Open…** → “Open video / audio” | **Replaces the list** | – | – | – |
+| **Open…** → “Open folder” | – | **Replaces the list** (the video / audio inside) | – | – |
+| **Open…** → “Open subtitles / session” | – | – | **Adds** to the list (asks which to open if a session of the same name exists) | **Adds** to the list. The source video, manual spans, speaker names and change marks come back |
+| **Add…** in the list | Adds | – | Adds | Adds |
+| Dropping onto the window | Adds | Adds (the video / audio inside) | Adds | Adds |
+
+When the list is replaced, you are asked first if subtitles are unsaved. Replacing also clears the manual cuts (they are remembered per file). None of these work while processing.
+
 **When you choose several files:** the file you pick in the list is the one shown in the waveform, the length, playback and subtitles. Manual cuts and speed-ups are remembered per file, so they are still there when you switch back. Pressing **Start processing** processes every file in the list, from the top, each with its own manual spans and the same settings.
 
 <p align="center"><img src="docs/images/files_en.png" width="240" alt="The file list: a file that has been processed, and others still waiting"></p>
+
+**After you change a setting:** changing a setting that decides the subtitle text (AI model, recording language, number of speakers, …) does not change the subtitles you already have. A line above the subtitle area says “Subtitle settings changed…”; press **Start processing** again. **Preview again** only recalculates the cuts on the waveform.
 
 **While it is busy:** while processing, calculating the waveform and cuts, or preparing playback, some buttons cannot be pressed (they look dimmed).
 
@@ -309,6 +323,8 @@ See [Importing into your editor](#importing-into-your-editor) below.
 | **Make subtitles** | Generate `.srt` with Whisper |
 | **Review before saving** | On by default. Finished subtitles are not written as files yet: they stay in the window, unsaved (processing does not pause); fix them, then save. Off writes them during processing |
 | **AI model** | `tiny`/`base`/`small` are fast; **`large-v3-turbo` is the recommended accurate model**; `kotoba-whisper` is Japanese-specialised but experimental (its word timing is coarse); `distil-large-v3` is English only |
+| **Recording language** | Defaults to “Detect automatically”: one language is decided from the first 30 seconds and used to the end. If you know the language, set it so it cannot be mistaken (the punctuation sample text is used only when Japanese is chosen). Not available for `kotoba-whisper` and `distil-large-v3`, whose language is fixed |
+| **Recording mixes languages** | For recordings that switch between, say, Japanese and English. The language is detected for each group of remarks (each stretch of voice) and written in that language. **Takes about 3 to 4 times as long**, and a short remark can be guessed wrong. The punctuation sample text is not used. With one language fixed, remarks in the other language are dropped or come out translated |
 | **Use the GPU** | Optional. Needs an NVIDIA GPU. The first time, it asks before downloading the components (about 1.4 GB) |
 | **New subtitle at every cut** | Starts a new subtitle at every cut, so subtitles line up with your clips |
 | **Characters per line** | Wraps Japanese at natural phrase boundaries (BudouX) and keeps each subtitle to 2 lines. `0` turns it off (default `20`) |

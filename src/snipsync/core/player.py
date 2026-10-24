@@ -19,7 +19,7 @@ from snipsync.core.audiocut import render_cut_audio
 from snipsync.core.autoeditor import CUT_SPEED
 
 PLAY_SR = 24000                       # 聞いて確かめるための音質。16 kHz（VAD 用）より自然で、長尺でもメモリを食わない
-RATES = (0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0)
+RATES = (0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0)
 PREV_CUT_GRACE = 0.6                  # カット点の直後（この秒数以内）で「前へ」を押したら、その1つ前へ戻る
 
 
@@ -98,6 +98,19 @@ class EditedAudio:
         return self.duration
 
 
+MAX_TEMPO = 4.0
+
+
+def _tempo_stages(rate: float) -> list:
+    """rate 倍速を、atempo の段に分ける（各段は MAX_TEMPO 以下。例: 16 → [4, 4]、12 → [4, 3]）。"""
+    stages = []
+    while rate > MAX_TEMPO + 1e-9:
+        stages.append(MAX_TEMPO)
+        rate /= MAX_TEMPO
+    stages.append(rate)
+    return stages
+
+
 def stretch(samples, sr: int, rate: float):
     """音程を変えずに rate 倍速にする（FFmpeg の atempo。PyAV 同梱）。失敗したら、音程が変わる単純な方法で代える。"""
     import numpy as np
@@ -107,10 +120,13 @@ def stretch(samples, sr: int, rate: float):
         import av
         graph = av.filter.Graph()
         src = graph.add_abuffer(format="flt", sample_rate=sr, layout="mono", time_base=Fraction(1, sr))
-        tempo = graph.add("atempo", f"{rate}")
         sink = graph.add("abuffersink")
-        src.link_to(tempo)
-        tempo.link_to(sink)
+        prev = src
+        for stage in _tempo_stages(rate):      # atempo は、一度に 4 倍まで。それより速いと、ライブラリが、異常終了する（捕まえられない）
+            tempo = graph.add("atempo", f"{stage}")
+            prev.link_to(tempo)
+            prev = tempo
+        prev.link_to(sink)
         graph.configure()
         out: list = []
 

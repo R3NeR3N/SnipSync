@@ -8,10 +8,13 @@ from dataclasses import dataclass, fields
 
 from PySide6.QtCore import QObject, Signal
 
+from snipsync.core.models import MODELS
 from snipsync.core.pipeline import PipelineParams
 from snipsync.i18n import I18N
 
 EXPORT_KEYS = ("resolve", "premiere", "final-cut-pro", "media")
+LANGUAGE_FIXED_MODELS = frozenset(k for k, m in MODELS.items() if m.langs != "multi" or "language" in m.transcribe_kwargs)
+LANGUAGES = ("auto", "ja", "en", "zh", "ko")             # 録音の言語（Whisper の言語コード）。"auto" は、自動で判定する
 SPEAKER_COUNTS = ("auto", *(str(n) for n in range(2, 21)))     # 人数が分かっているときは、指定するのがいちばん正確
 CUT_KEYS = frozenset({"margin", "threshold", "cut_mode", "silence", "speed"})     # 波形（カットの結果）に効く設定
 
@@ -26,6 +29,8 @@ class Settings:
     export: str = "resolve"
     srt: bool = True
     model: str = "small"
+    language: str = "auto"
+    multilingual: bool = False
     gpu: bool = False
     snap_srt: bool = True
     line_chars: int = 20
@@ -91,6 +96,8 @@ class SettingsModel(QObject):
             return value if value in I18N["ja"]["model_options"] else self.values.model     # 古いプリセットの未対応モデル名は無視する
         if name == "speakers":
             return value if value in SPEAKER_COUNTS else self.values.speakers
+        if name == "language":
+            return value if value in LANGUAGES else self.values.language
         if name == "srt":
             return bool(value) and self.caps["whisper"]
         if name == "gpu":
@@ -134,6 +141,7 @@ class SettingsModel(QObject):
             diarize=s.diarize and self.caps["sherpa"],
             num_speakers=-1 if s.speakers == "auto" else int(s.speakers),
             speaker_labels=s.speaker_labels, markers=s.markers and s.export != "media",
+            language=s.language, multilingual=s.multilingual,
             punctuate=s.punctuate, reading=s.reading, manual_edits=tuple(manual_edits),
             line_chars=s.line_chars, txt=s.txt, md=s.md, ui_lang=lang,
             hold_subtitles=s.review and s.srt,

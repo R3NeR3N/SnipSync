@@ -37,9 +37,14 @@ def test_color_pairs_meet_their_contrast_target(fg, bg, need):
 
 @pytest.mark.parametrize("color", T.SPEAKERS)
 def test_speaker_tints_keep_text_readable(color):
-    row = T.blend(color, T.WELL, 0.13)
+    row = T.blend(color, T.WELL, T.SPEAKER_TINT)
     assert T.contrast(T.CHALK, row) >= 7
     assert T.contrast(color, T.WELL) >= 4.5
+
+
+def test_the_selected_row_keeps_its_text_readable():
+    assert T.contrast(T.CHALK, T.SELECT) >= 4.5
+    assert T.contrast(T.PENCIL, T.SELECT) >= 2.5                 # 左の黄色い帯が、選んだ行の地から、はっきり見える
 
 
 def test_the_three_meanings_of_the_cut_map_are_distinguishable_from_each_other():
@@ -132,7 +137,7 @@ def test_ui_copy_has_no_emoji_and_no_trailing_decoration(lang):
 def test_i18n_has_no_dead_keys_and_no_missing_keys():
     sources = {p.name: p.read_text(encoding="utf-8") for p in PY_FILES if p.name not in ("i18n.py", "i18n_tips.py", "i18n_gui.py")}
     blob = "\n".join(sources.values())
-    dynamic = ("cap_export_", "hover_", "status_")          # f"cap_export_{key}" / "hover_" + kind / "status_" + 状態
+    dynamic = ("cap_export_", "hover_", "status_", "stale_")          # f"cap_export_{key}" / "hover_" + kind / "status_" + 状態
     dead = [k for k in I18N["ja"] if f'"{k}"' not in blob and f"'{k}'" not in blob and not k.startswith(dynamic)]
     assert not dead, f"keys that nothing uses: {dead}"
     used = set(re.findall(r'(?:\bt|\btr|\btr_|\.t|\.tr_)\(\s*"(\w+)"', blob)) | set(re.findall(r'reg\([^,]+,\s*"(\w+)"\)', blob))

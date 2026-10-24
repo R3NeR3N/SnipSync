@@ -599,3 +599,158 @@ def test_files_panel_cannot_remove_while_running(win, qapp, tmp_path):
     win.run.running = False
     win.files.btn_remove.click()
     assert win.project.files == []
+
+
+# ── 利用者の指摘（2026-10-25）への修正 ─────────────────────────────────────────────────────
+def test_the_waveform_follows_the_playhead_again_after_the_user_zoomed(win, qapp, tmp_path):
+    """拡大・移動を操作すると、追いかけを止める。再生を始める・位置を指定する（jumped）たびに、また追いかける。"""
+    load_media(win, qapp, tmp_path)
+    w = win.work.wave
+    w.zoom_time(0.25, 1.0)
+    w.pan(0.5)                                   # 利用者の操作
+    before = w.view()[0]
+    w.follow(8.0)
+    assert w.view()[0] == before                 # 操作のあとは、動かさない
+    win.playback.jumped.emit()                   # 再生の開始・字幕の時刻を押した
+    w.follow(8.0)
+    a, b = w.view()
+    assert a < 8.0 < b and a != before and (a + b) / 2 == pytest.approx(8.0, abs=0.2)     # 真ん中に来る
+
+
+def test_every_way_of_moving_the_playhead_tells_the_waveform(win, qapp, tmp_path, monkeypatch):
+    load_media(win, qapp, tmp_path)
+    pb, seen = win.playback, []
+    pb.jumped.connect(lambda: seen.append(1))
+    monkeypatch.setattr(pb, "_with_player", lambda action: None)
+    pb.play_from_source(3.0)
+    pb.play_from_edited(3.0)
+    pb.seek_source(3.0)
+    pb.next_cut()
+    pb.prev_cut()
+    assert len(seen) == 5
+
+
+def test_a_stopped_playhead_clicked_inside_the_view_does_not_scroll_the_waveform(win, qapp, tmp_path):
+    load_media(win, qapp, tmp_path)
+    w = win.work.wave
+    w.zoom_time(0.5, 5.0)
+    w.resume_follow()
+    a = w.view()[0]
+    win.work._on_position(w.view()[1] - 0.2, 0.0)          # 見える範囲の右寄りを、停止中に押した
+    assert w.view()[0] == a
+
+
+def test_playback_speed_goes_up_to_16x():
+    import numpy as np
+
+    from snipsync.core.player import RATES, stretch
+    assert RATES[-1] == 16.0 and RATES == tuple(sorted(RATES)) and 1.0 in RATES
+    out = stretch(np.sin(np.linspace(0, 400, 48000)).astype(np.float32), 24000, 16.0)
+    assert 0.5 * 48000 / 16 < len(out) < 1.5 * 48000 / 16
+
+
+def test_ctrl_enter_splits_in_the_subtitle_area_and_starts_processing_elsewhere(win, qapp, tmp_path, monkeypatch):
+    """同じキーを 2 つの動作に割り当てると、Qt は、どちらも実行しなかった（曖昧なキー）。1 つにまとめて、場所で分ける。"""
+    doc = load_media(win, qapp, tmp_path)
+    attach_subs(win, qapp, doc, tmp_path)
+    calls = []
+    monkeypatch.setattr(type(win), "start_run", lambda self: calls.append("start"))
+    monkeypatch.setattr(type(win.review), "split", lambda self: calls.append("split"))
+    win.show()
+    for target, expect in ((win.review.table, "split"), (win.review.text, "split"), (win.files, "start"), (win.settings_panel, "start")):
+        target.setFocus()
+        pump(qapp)
+        calls.clear()
+        QTest.keyClick(qapp.focusWidget() or win, Qt.Key_Return, Qt.ControlModifier)
+        assert calls == [expect], (type(target).__name__, calls)
+    calls.clear()
+    win.files.setFocus()
+    pump(qapp)
+    QTest.keyClick(qapp.focusWidget() or win, Qt.Key_Enter, Qt.ControlModifier)       # テンキーの Enter
+    assert calls == ["start"]
+
+
+def test_starting_asks_first_when_subtitles_are_unsaved(win, qapp, tmp_path, monkeypatch):
+    """処理を始めると、いまの字幕は作り直される。保存していない字幕を、黙って捨てない。"""
+    doc = load_media(win, qapp, tmp_path)
+    attach_subs(win, qapp, doc, tmp_path)
+    started = []
+    monkeypatch.setattr(win.run, "start", lambda: started.append(1))
+    monkeypatch.setattr(win, "confirm_unsaved", lambda: False)
+    win.start_run()
+    assert not started
+    monkeypatch.setattr(win, "confirm_unsaved", lambda: True)
+    win.start_run()
+    assert started == [1]
+
+
+def test_add_keeps_the_list_and_takes_subtitles_and_sessions_too(win, qapp, tmp_path, monkeypatch):
+    load_media(win, qapp, tmp_path, "a.wav")
+    b = tmp_path / "b.wav"
+    b.write_bytes(b"")
+    srt = tmp_path / "c.srt"
+    srt.write_text("1\n00:00:00,000 --> 00:00:02,000\nこんにちは\n", encoding="utf-8")
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.No)
+    win.add_paths([str(b), str(srt)])
+    names = [d.name for d in win.project.files]
+    assert names[:2] == ["a.wav", "b.wav"] and len(names) == 3 and "c.srt" in names[2]
+
+
+def test_dropping_files_adds_them_but_the_open_menu_replaces_the_list(win, qapp, tmp_path):
+    load_media(win, qapp, tmp_path, "a.wav")
+    b = tmp_path / "b.wav"
+    b.write_bytes(b"")
+    from PySide6.QtCore import QMimeData, QUrl
+    mime = QMimeData()
+    mime.setUrls([QUrl.fromLocalFile(str(b))])
+
+    class Drop:
+        def mimeData(self):
+            return mime
+    win.dropEvent(Drop())
+    assert [d.name for d in win.project.files] == ["a.wav", "b.wav"]
+    assert win.set_files([str(b)])                                   # 「開く…」の動画・音声・フォルダー: 入れ替え
+    assert [d.name for d in win.project.files] == ["b.wav"]
+
+
+def test_the_empty_message_follows_the_language(win, qapp, tmp_path):
+    load_media(win, qapp, tmp_path)
+    ja = win.review.empty_lbl.text()
+    assert "処理" in ja
+    win.tr_.set_lang("en")
+    win.relabel()
+    assert "processed" in win.review.empty_lbl.text()
+    win.tr_.set_lang("ja")
+    win.relabel()
+    assert win.review.empty_lbl.text() == ja
+
+
+def test_changing_a_subtitle_setting_after_processing_says_it_is_not_reflected_yet(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    sub = attach_subs(win, qapp, doc, tmp_path)
+    sub.settings = {**win.settings.to_dict(), "manual": []}
+    win.review._update_stale()
+    assert win.review.stale_lbl.isHidden()
+    win.settings.set(speakers="3")
+    pump(qapp)
+    assert not win.review.stale_lbl.isHidden() and "話者の人数" in win.review.stale_lbl.text()
+    win.settings.set(speakers="auto")
+    pump(qapp)
+    assert win.review.stale_lbl.isHidden()
+    win.settings.set(margin=0.5)                               # カットの設定は、字幕には効かない
+    pump(qapp)
+    assert win.review.stale_lbl.isHidden()
+
+
+def test_the_table_marks_the_row_being_played_and_tints_rows_by_speaker(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    attach_subs(win, qapp, doc, tmp_path)
+    m = win.review.model
+    assert [m.row_at_source(t) for t in (1.0, 4.5, 6.0, 9.0)] == [0, -1, 2, -1]
+    m.set_playing(2)
+    assert m.playing == 2
+    m.set_playing(-1)
+    from PySide6.QtCore import Qt as _Qt
+    bg0, bg1 = (m.data(m.index(r, 0), _Qt.BackgroundRole).color().name() for r in (0, 1))
+    assert bg0 != bg1 and bg0 != "#1b1c1f"                    # 話者ごとに、違う色で染まる（地とも違う）
+    assert m.data(m.index(0, 1), _Qt.ForegroundRole) is not None     # 話者の列の文字も、話者の色

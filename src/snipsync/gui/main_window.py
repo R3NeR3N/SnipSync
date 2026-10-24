@@ -8,6 +8,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
+    QApplication,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -185,17 +186,31 @@ class MainWindow(QMainWindow):
         self.work.manualRequested.connect(self.open_manual_list)
         self.btn_updates.clicked.connect(self.open_updates)
         for seq, fn in (("Ctrl+O", self.open_media), ("Ctrl+Shift+O", self.open_folder), ("Ctrl+S", self.review.save),
-                        ("Ctrl+Shift+S", self.review.save_as), ("Ctrl+Return", self.start_run)):
+                        ("Ctrl+Shift+S", self.review.save_as), ("Ctrl+Return", self._ctrl_enter), ("Ctrl+Enter", self._ctrl_enter)):
             sc = QShortcut(QKeySequence(seq), self)
             sc.activated.connect(fn)
         space = QShortcut(QKeySequence("Space"), self)
         space.activated.connect(self.playback.toggle)
         QShortcut(QKeySequence("F1"), self).activated.connect(self.review._show_keys)
 
+    def _ctrl_enter(self) -> None:
+        """Ctrl+Enter: 字幕の欄にいるときは「カーソル位置で分ける」、それ以外では「処理を開始」。
+        同じキーを 2 つの動作に割り当てると、Qt は、どちらも実行しない（曖昧なキー）ので、1 つにまとめて、場所で分ける。"""
+        w = QApplication.focusWidget()
+        if w is not None and self.review.isAncestorOf(w):
+            self.review.split()
+        else:
+            self.start_run()
+
     # ── 開く ──
     def _media_filter(self) -> str:
         exts = " ".join(f"*{e}" for e in sorted(MEDIA_EXTS))
         return f"Media files ({exts});;All files (*.*)"
+
+    def _add_filter(self) -> str:
+        exts = " ".join(f"*{e}" for e in sorted(MEDIA_EXTS))
+        return (f"{self.tr_('add_types_all')} ({exts} *.srt *.snipsync.json);;Media files ({exts});;"
+                f"{self.tr_('ed_open_types')} (*.snipsync.json *.srt);;All files (*.*)")
 
     def _blocked(self) -> bool:
         if self.run.running:
@@ -213,9 +228,22 @@ class MainWindow(QMainWindow):
     def add_media(self) -> None:
         if self._blocked():
             return
-        paths, _ = QFileDialog.getOpenFileNames(self, self.tr_("file_dialog"), "", self._media_filter())
+        paths, _ = QFileDialog.getOpenFileNames(self, self.tr_("add_dialog"), "", self._add_filter())
         if paths:
-            self.project.add_files(paths)
+            self.add_paths(paths)
+
+    def add_paths(self, paths) -> None:
+        """一覧に足す（いまの一覧は、消さない）。動画・音声・フォルダーは一覧に足し、字幕（.srt）と編集セッションは、開いて足す。
+        「追加…」と、ドロップは、これを使う。「開く…」の動画・音声・フォルダーだけが、一覧を入れ替える。"""
+        if self._blocked():
+            return
+        paths = [str(p) for p in paths]
+        subs = [p for p in paths if p.lower().endswith((".srt", ".snipsync.json"))]
+        media = [p for p in paths if p not in subs]
+        if media and self.project.add_files(media):
+            self.ctx.log(self.tr_("log_files_added", len(self.project.files)), "muted")
+        for p in subs:
+            self.open_subtitle_path(p)
 
     def open_folder(self) -> None:
         if self._blocked():
@@ -280,6 +308,8 @@ class MainWindow(QMainWindow):
 
     # ── 処理 ──
     def start_run(self) -> None:
+        if not self.run.running and not self.confirm_unsaved():       # 処理を始めると、いまの字幕は、作り直される
+            return
         why = self.run.start()
         if why:
             title_key = "err_title" if why == "err_not_found" else "warn_title"
@@ -358,11 +388,8 @@ class MainWindow(QMainWindow):
 
     def dropEvent(self, e) -> None:
         paths = [u.toLocalFile() for u in e.mimeData().urls() if u.isLocalFile()]
-        subs = [p for p in paths if p.lower().endswith((".srt", ".snipsync.json"))]
-        if subs:
-            self.open_subtitle_path(subs[0])
-        elif paths:
-            self.set_files(paths)
+        if paths:
+            self.add_paths(paths)
 
     def confirm_unsaved(self) -> bool:
         """保存していない字幕があれば、確かめる（続けてよければ True）。"""

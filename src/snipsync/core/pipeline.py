@@ -43,6 +43,7 @@ from snipsync.core.markers import (
     subtitle_head_marker,
     write_marker_edl,
 )
+from snipsync.core.mixedlang import transcribe_mixed
 from snipsync.core.models import (
     DownloadCancelled,
     DownloadFailed,
@@ -280,6 +281,8 @@ class PipelineParams:
     keep_chunks: bool = False        # 結果に、タイムラインの元になった区間（chunks）を入れる（字幕を作るときは、いつも入る）
     manual_edits: tuple = ()         # 手動のカット・倍速（manualcuts.ManualEdit）。自動の判定に重ねる
     reading: bool = True             # 文字起こし（.txt / .md）を、読みやすく整える（あいづちを本文に入れる・段落に分ける）
+    language: str = "auto"           # 録音の言語。"auto" は、冒頭 30 秒から決めて、全体に使う（Whisper の既定）
+    multilingual: bool = False       # 言語が混ざっている録音: 区間ごとに言語を判定する（見本文は付けない。遅くなる）
     punctuate: bool = True           # 句読点を補う（日本語。文字起こしと編集画面の本文。字幕 .srt には付けない）
     hold_subtitles: bool = False     # 字幕（.srt/.txt/.md）をここでは書かず、確認・編集してから呼び出し側が保存する
     out_stem: str | None = None      # 出力ファイル名の幹（バッチで同名を避ける用）
@@ -322,6 +325,34 @@ def _output_ext(export_key: str, inp: Path) -> str:
         "premiere": ".xml",
         "final-cut-pro": ".fcpxml",
     }.get(export_key, ".xml")
+
+
+def transcribe_kwargs(params, spec, want_words: bool, detect_language) -> dict:
+    """faster-whisper の transcribe に渡す、言語まわりの引数を決める。
+
+    ・言語が決まっているモデル（kotoba・英語専用）: モデルの決めたとおり（利用者の指定は使わない）。
+    ・「言語が混ざっている録音」: 言語は決めない（発言のまとまりごとに、mixedlang が、判定して文字にする）。
+      言語を 1 つに決めると、別の言語の発言が、落ちたり、その言語に訳されたりする。日本語の見本文も付けない。
+    ・言語を指定: その言語で。日本語なら、句読点を増やす見本文も付ける（句読点を補う設定のとき）。
+    ・自動: 冒頭 30 秒から決める（Whisper の既定）。句読点を補うときは、先に判定して、日本語なら見本文を付ける。
+    detect_language は、判定が必要なときだけ呼ぶ（引数なしの関数）。"""
+    kwargs = dict(beam_size=5, language=None, word_timestamps=want_words)
+    kwargs.update(spec.transcribe_kwargs)
+    if "language" in spec.transcribe_kwargs or spec.langs != "multi":
+        return kwargs
+    if params.multilingual:
+        return kwargs
+    elif params.language and params.language != "auto":
+        kwargs["language"] = params.language
+        prompt = prompt_for(params.language) if params.punctuate else None
+        if prompt:
+            kwargs["initial_prompt"] = prompt
+    elif params.punctuate:
+        lang = detect_language()
+        prompt = prompt_for(lang)
+        if prompt:                       # 句読点入りの見本文で、句読点を増やす（日本語のみ）
+            kwargs.update(initial_prompt=prompt, language=lang)
+    return kwargs
 
 
 def _detect_language(model, wav_path):
@@ -699,19 +730,19 @@ def run_pipeline(
                             seg_iter, inf = transcribe(temp_wav, params.model_size)
                         else:
                             model = _get_model(dev, ctype)
-                            kwargs = dict(beam_size=5, language=None, word_timestamps=want_words)
-                            kwargs.update(spec.transcribe_kwargs)
-                            if params.punctuate and "language" not in spec.transcribe_kwargs and spec.langs != "en":
-                                lang = _detect_language(model, temp_wav)
-                                prompt = prompt_for(lang)
-                                if prompt:                       # 句読点入りの見本文で、句読点を増やす（日本語のみ）
-                                    kwargs.update(initial_prompt=prompt, language=lang)
+                            kwargs = transcribe_kwargs(params, spec, want_words, lambda: _detect_language(model, temp_wav))
+                            mixed = params.multilingual and "language" not in spec.transcribe_kwargs and spec.langs == "multi"
                             hot = _hotwords(params.hotwords)
                             if hot:
                                 kwargs["hotwords"] = hot
-                            decode_ctx["model"] = model
-                            decode_ctx["kwargs"] = {k: v for k, v in kwargs.items() if k != "initial_prompt"}
-                            seg_iter, inf = model.transcribe(str(temp_wav), **kwargs)
+                            if mixed:      # 発言のまとまりごとに、言語を判定して、文字にする（抜けの埋め直しは、要らない）
+                                mix_samples = cut_samples if cut_samples is not None else decode_mix(temp_wav)
+                                seg_iter, inf = transcribe_mixed(
+                                    model, mix_samples, detect_speech(mix_samples, SAMPLE_RATE), kwargs, should_stop=should_stop)
+                            else:
+                                decode_ctx["model"] = model
+                                decode_ctx["kwargs"] = {k: v for k, v in kwargs.items() if k != "initial_prompt"}
+                                seg_iter, inf = model.transcribe(str(temp_wav), **kwargs)
                         # セグメントを1つずつ取り出し、そのつど停止を確かめて、進み具合を知らせる。
                         # （まとめて list() すると、長い音声では終わるまで「停止」が効かない）
                         # 取り出しきる＝デコード完走なので、CUDA の実行時エラーもこの try 内で捕捉できる。

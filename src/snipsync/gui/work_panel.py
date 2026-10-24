@@ -95,6 +95,7 @@ class WorkPanel(QFrame):
         preview.updated.connect(self._on_updated)
         playback.stateChanged.connect(self._update_transport)
         playback.positionChanged.connect(self._on_position)
+        playback.jumped.connect(self.wave.resume_follow)
         project.currentChanged.connect(lambda _d: self._on_current())
         project.docChanged.connect(self._on_doc_changed)
         self.relabel()
@@ -422,7 +423,9 @@ class WorkPanel(QFrame):
             self.clock.setText(text)
 
     def _on_position(self, source_sec: float, _edited: float) -> None:
-        self.wave.follow(source_sec)
+        a, b = self.wave.view()
+        if self.playback.playing or not (a <= source_sec <= b):      # 止まっているときは、見える範囲の中を押しても、波形を動かさない
+            self.wave.follow(source_sec)
         self.wave.set_playhead(source_sec)
         self._update_clock()
 

@@ -32,6 +32,7 @@ WARN = "#f0a23a"
 
 # 字幕の表の話者の色: 淡い色相。CUT / SPEED / PENCIL から離す
 SPEAKERS = ("#7fd1b9", "#d7a6ea", "#f4b183", "#b9c98a")
+SPEAKER_TINT = 0.22       # 字幕の表で、話者の色を、行の地に重ねる濃さ（本文との比は 9 以上。DESIGN.md §3.4）
 
 # ── 形: 半径は、役割を表す。大きいものは入れ物、小さいものは操作部品、素材の帯は、角なし ──
 R_PANEL = 10
@@ -84,6 +85,9 @@ def blend(fg: str, bg: str, alpha: float) -> str:
     f = [int(fg[i:i + 2], 16) for i in (1, 3, 5)]
     b = [int(bg[i:i + 2], 16) for i in (1, 3, 5)]
     return "#" + "".join(f"{round(x * alpha + y * (1 - alpha)):02x}" for x, y in zip(f, b, strict=True))
+
+
+SELECT = blend(PENCIL, WELL, 0.42)      # 選んでいる字幕の行の地（CHALK との比 5 以上）。左の黄色い線と太字も付けるので、フォーカスが外れても分かる
 
 
 class Fonts:

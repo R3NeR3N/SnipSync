@@ -273,3 +273,14 @@ def test_without_a_device_clock_the_position_is_the_number_of_samples_handed_ove
     s = p.streams[-1]
     s.pull(100, dac=None)                        # 時刻が分からないデバイス
     assert p.position == pytest.approx(0.1)
+
+
+def test_tempo_is_split_into_stages_of_at_most_4x():
+    """atempo は、4 倍を超えると、ライブラリが異常終了する（捕まえられない）。16 倍は、4 倍を 2 段にして作る。"""
+    from math import prod
+
+    from snipsync.core.player import MAX_TEMPO, RATES, _tempo_stages
+    for r in RATES:
+        stages = _tempo_stages(r)
+        assert all(s <= MAX_TEMPO + 1e-9 for s in stages) and prod(stages) == pytest.approx(r)
+    assert _tempo_stages(16.0) == [4.0, 4.0] and _tempo_stages(1.5) == [1.5]

@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 from snipsync.core import cudalibs
 from snipsync.core.models import model_folder, models_dir
 from snipsync.gui import theme as T
-from snipsync.gui.settings import SPEAKER_COUNTS
+from snipsync.gui.settings import LANGUAGE_FIXED_MODELS, LANGUAGES, SPEAKER_COUNTS
 from snipsync.gui.widgets.controls import (
     Field,
     Segmented,
@@ -221,6 +221,16 @@ class SettingsPanel(QWidget):
         self._tip(self.btn_model_folder, "tip_model_folder")
         lay.addWidget(self._field("f_model", row, "cap_model", "tip_model"))
 
+        self.language_combo = QComboBox()
+        self._narrow(self.language_combo)
+        self.language_combo.activated.connect(lambda i: self.model.set(language=self.language_combo.itemData(i)))
+        lay.addWidget(self._field("f_language", self.language_combo, "cap_language", "tip_language"))
+
+        self.multilingual = Switch()
+        self.multilingual.toggled.connect(lambda v: self.model.set(multilingual=v))
+        lay.addWidget(self._field(None, self.multilingual, "cap_multilingual", "tip_multilingual"))
+        self._texts.append((self.multilingual.setText, "f_multilingual", ()))
+
         row = QWidget()
         rl = QHBoxLayout(row)
         rl.setContentsMargins(0, 0, 0, 0)
@@ -326,7 +336,7 @@ class SettingsPanel(QWidget):
     def sync(self) -> None:
         """設定モデルの値を、部品へ写す（部品の信号は、出さない）。使えない項目は、無効にする。"""
         s, caps = self.model.values, self.model.caps
-        widgets = [self.method, self.silence, self.threshold, self.margin, self.srt, self.model_combo, self.gpu,
+        widgets = [self.method, self.silence, self.threshold, self.margin, self.srt, self.model_combo, self.language_combo, self.multilingual, self.gpu,
                    self.hotwords, self.review, self.snap, self.chars, self.diarize, self.speakers_combo, self.export,
                    self.run_folder, self.speed_edit, *self.extras.values()]
         for w in widgets:
@@ -340,6 +350,10 @@ class SettingsPanel(QWidget):
         idx = self.model_combo.findData(s.model)
         if idx >= 0:
             self.model_combo.setCurrentIndex(idx)
+        idx = self.language_combo.findData(s.language)
+        if idx >= 0:
+            self.language_combo.setCurrentIndex(idx)
+        self.multilingual.setChecked(s.multilingual)
         self.gpu.setChecked(s.gpu)
         if self.hotwords.text() != s.hotwords:
             self.hotwords.setText(s.hotwords)
@@ -364,6 +378,9 @@ class SettingsPanel(QWidget):
         # 組み合わせで、使えない項目
         srt_on = s.srt and caps["whisper"]
         self.srt.setEnabled(caps["whisper"])
+        fixed = s.model in LANGUAGE_FIXED_MODELS                       # 言語が決まっているモデル（kotoba・英語専用）では、言語を選べない
+        self.language_combo.setEnabled(srt_on and not s.multilingual and not fixed)
+        self.multilingual.setEnabled(srt_on and not fixed)
         for w in (self.model_combo, self.snap, self.hotwords, self.chars, self.review, self.extras["txt"], self.extras["md"],
                   self.extras["punctuate"], self.extras["reading"]):
             w.setEnabled(srt_on)
@@ -407,6 +424,7 @@ class SettingsPanel(QWidget):
         for widget, key in self._tips:
             widget.setToolTip(tr(key))
         for combo, items in ((self.model_combo, list(tr.options("model_options").items())),
+                             (self.language_combo, [(k, tr("language_auto") if k == "auto" else tr.options("language_names")[k]) for k in LANGUAGES]),
                              (self.speakers_combo, [(k, tr("speakers_auto") if k == "auto" else k) for k in SPEAKER_COUNTS])):
             combo.blockSignals(True)
             combo.clear()

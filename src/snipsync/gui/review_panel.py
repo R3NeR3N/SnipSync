@@ -4,8 +4,20 @@
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QBrush, QColor, QFont, QKeySequence, QShortcut
+from bisect import bisect_right
+
+from PySide6.QtCore import QAbstractTableModel, QModelIndex, QPointF, QRect, Qt, QTimer, Signal
+from PySide6.QtGui import (
+    QAction,
+    QBrush,
+    QColor,
+    QFont,
+    QKeySequence,
+    QPainter,
+    QPalette,
+    QPolygonF,
+    QShortcut,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -19,6 +31,9 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QStackedLayout,
     QStackedWidget,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTableView,
     QVBoxLayout,
     QWidget,
@@ -35,6 +50,8 @@ MAX_SPEAKERS = 6
 SMALL_SPEAKER_SECONDS = 30      # 話者の自動整理の初期値: 発話の合計がこれに満たない話者を、近い話者へ寄せる
 SANDWICHED_CHARS = 10           # 同: 前後を同じ話者に挟まれた、これ以下の字数の発言を寄せる
 SPEAKER_TARGETS = 30            # 「まとめる」先の候補は、よく話した順の上位だけ
+SUBTITLE_KEYS = ("srt", "model", "snap_srt", "line_chars", "diarize", "speakers", "hotwords", "punctuate",
+                 "language", "multilingual")        # 字幕の中身を決める設定。変えたら、字幕を作り直さないと、反映されない
 
 
 class CueModel(QAbstractTableModel):
@@ -46,20 +63,43 @@ class CueModel(QAbstractTableModel):
         self.sub = None
         self._mono = QFont(T.Fonts.mono)
         self._mono.setPixelSize(T.SIZE_BODY)
+        self.playing = -1                 # いま再生している字幕の行（なければ -1）
+        self._spans = None                # 各字幕の、元の動画の時刻（開始・終了）。再生位置から、行を探すのに使う
 
     def set_sub(self, sub) -> None:
         self.beginResetModel()
-        self.sub = sub
+        self.sub, self.playing, self._spans = sub, -1, None
         self.endResetModel()
 
     def reset(self) -> None:
         self.beginResetModel()
+        self.playing, self._spans = -1, None
         self.endResetModel()
 
     def refresh(self) -> None:
+        self._spans = None
         n = self.rowCount()
         if n:
             self.dataChanged.emit(self.index(0, 0), self.index(n - 1, 2))
+
+    def row_at_source(self, t: float) -> int:
+        """元の動画の時刻 t に、声が出ている字幕の行（なければ -1）。"""
+        if self.sub is None:
+            return -1
+        if self._spans is None:
+            bands = self.sub.source_bands()
+            self._spans = ([b[0] for b in bands], [b[1] for b in bands])
+        starts, ends = self._spans
+        i = bisect_right(starts, t) - 1
+        return i if 0 <= i < len(ends) and t < ends[i] else -1
+
+    def set_playing(self, row: int) -> None:
+        if row == self.playing:
+            return
+        old, self.playing = self.playing, row
+        for r in (old, row):
+            if 0 <= r < self.rowCount():
+                self.dataChanged.emit(self.index(r, 0), self.index(r, 2))
 
     def rowCount(self, parent=_NO_PARENT) -> int:
         return len(self.sub.editor) if self.sub is not None and not parent.isValid() else 0
@@ -80,9 +120,14 @@ class CueModel(QAbstractTableModel):
         if role == Qt.DisplayRole:
             return (hms(c.start), self.speaker_name(c.speaker), c.text.replace("\n", " "))[col]
         if role == Qt.BackgroundRole and c.speaker is not None:
-            return QBrush(QColor(T.blend(T.SPEAKERS[c.speaker % len(T.SPEAKERS)], T.WELL, 0.13)))
-        if role == Qt.ForegroundRole and ed.is_changed(i):
-            return QBrush(QColor(T.PENCIL))
+            return QBrush(QColor(T.blend(T.SPEAKERS[c.speaker % len(T.SPEAKERS)], T.WELL, T.SPEAKER_TINT)))
+        if role == Qt.ForegroundRole:
+            if ed.is_changed(i):
+                return QBrush(QColor(T.PENCIL))
+            if col == 1 and c.speaker is not None:
+                return QBrush(QColor(T.SPEAKERS[c.speaker % len(T.SPEAKERS)]))
+        if role == Qt.UserRole:                                       # 話者の色（表の左端の帯）
+            return T.SPEAKERS[c.speaker % len(T.SPEAKERS)] if c.speaker is not None else None
         if role == Qt.FontRole and col == 0:
             return self._mono
         if role == Qt.ToolTipRole and col == 0:
@@ -93,6 +138,40 @@ class CueModel(QAbstractTableModel):
         if orientation == Qt.Horizontal and role == Qt.DisplayRole:
             return (self.tr_("ed_col_time"), self.tr_("ed_col_speaker"), self.tr_("ed_col_text"))[section]
         return None
+
+
+class CueDelegate(QStyledItemDelegate):
+    """字幕の表の 1 行を描く。選んでいる行は、フォーカスが外れても、同じ濃さの地・太字・左の黄色い線で見える。
+    いま再生している行は、時刻の横に三角を付ける。"""
+
+    def paint(self, painter, option, index):
+        selected = bool(option.state & QStyle.State_Selected)
+        playing = index.row() == getattr(index.model(), "playing", -1)
+        opt = QStyleOptionViewItem(option)
+        self.initStyleOption(opt, index)
+        opt.state &= ~(QStyle.State_Selected | QStyle.State_HasFocus)
+        if selected:
+            painter.fillRect(option.rect, QColor(T.SELECT))
+            opt.backgroundBrush = QBrush(Qt.NoBrush)
+            opt.palette.setColor(QPalette.Text, QColor(T.CHALK))
+            opt.palette.setColor(QPalette.WindowText, QColor(T.CHALK))
+            opt.font.setBold(True)
+        super().paint(painter, opt, index)
+        if index.column() == 0:
+            if selected:
+                painter.fillRect(QRect(option.rect.left(), option.rect.top(), 4, option.rect.height()), QColor(T.PENCIL))
+            else:
+                color = index.data(Qt.UserRole)
+                if color:
+                    painter.fillRect(QRect(option.rect.left(), option.rect.top(), 4, option.rect.height()), QColor(color))
+            if playing:
+                cx, cy = option.rect.right() - 14, option.rect.center().y()
+                painter.save()
+                painter.setRenderHint(QPainter.Antialiasing, True)
+                painter.setPen(Qt.NoPen)
+                painter.setBrush(QColor(T.CHALK if selected else T.PENCIL))
+                painter.drawPolygon(QPolygonF([QPointF(cx - 4, cy - 6), QPointF(cx - 4, cy + 6), QPointF(cx + 6, cy)]))
+                painter.restore()
 
 
 class ReviewPanel(QFrame):
@@ -118,6 +197,8 @@ class ReviewPanel(QFrame):
         ctx.project.currentChanged.connect(lambda _d: self.set_doc(self.project.current))
         ctx.project.docChanged.connect(self._on_doc_changed)
         ctx.saver.message.connect(self.flash)
+        ctx.playback.positionChanged.connect(self._on_play_position)
+        ctx.settings.changed.connect(lambda _n: self._update_stale())
         self.relabel()
         self.set_doc(self.project.current)
 
@@ -158,6 +239,10 @@ class ReviewPanel(QFrame):
         for b in (self.btn_undo, self.btn_redo, self.btn_keys, self.btn_polish):
             head.addWidget(b)
         outer.addLayout(head)
+        self.stale_lbl = label("", "warn")                 # 設定を変えたあとの案内（字幕には、まだ反映されていない）
+        self.stale_lbl.setWordWrap(True)
+        self.stale_lbl.hide()
+        outer.addWidget(self.stale_lbl)
 
         self.stack = QStackedWidget()
         self.stack.addWidget(self._build_edit_page())
@@ -212,6 +297,7 @@ class ReviewPanel(QFrame):
         lay.setSpacing(8)
         self.table = QTableView()
         self.table.setModel(self.model)
+        self.table.setItemDelegate(CueDelegate(self.table))
         self.table.setSelectionBehavior(QTableView.SelectRows)
         self.table.setSelectionMode(QTableView.ExtendedSelection)
         self.table.setEditTriggers(QTableView.NoEditTriggers)
@@ -406,15 +492,45 @@ class ReviewPanel(QFrame):
         self._sels, self._sel = [], None
         has = sub is not None and sub.has_cues
         self.body.setCurrentIndex(1 if has else 0)
-        self.empty_lbl.setText(self.tr_("rv_empty" if doc is None or doc.status in ("idle", "queued", "processing") and sub is None
-                                        else "ed_empty"))
-        if doc is not None and sub is None and doc.status == "idle":
-            self.empty_lbl.setText(self.tr_("rv_empty_file"))
+        self._update_empty()
         if has:
             self.table.selectRow(0)
         self._load_detail()
         self._update_chrome()
         self._show_view()
+
+    def _update_empty(self) -> None:
+        """字幕が無いときの案内。言語を切り替えたときも、これで書き直す。"""
+        doc, sub = self.doc, self.sub
+        if doc is not None and sub is None and doc.status == "idle":
+            key = "rv_empty_file"
+        elif doc is None or doc.status in ("idle", "queued", "processing") and sub is None:
+            key = "rv_empty"
+        else:
+            key = "ed_empty"
+        self.empty_lbl.setText(self.tr_(key))
+
+    def _update_stale(self) -> None:
+        """字幕を作ったときと、字幕の中身を決める設定が違うとき、「作り直さないと、反映されない」と知らせる。"""
+        sub, s = self.sub, self.ctx.settings.to_dict()
+        old = sub.settings if sub is not None else {}
+        changed = [k for k in SUBTITLE_KEYS if k in old and k in s and old[k] != s[k]]
+        if changed and sub is not None and sub.has_cues:
+            names = " / ".join(self.tr_("stale_" + k) for k in changed)
+            self.stale_lbl.setText(self.tr_("rv_stale", names))
+            self.stale_lbl.show()
+        else:
+            self.stale_lbl.hide()
+
+    def _on_play_position(self, source_sec: float, _edited: float) -> None:
+        """再生している字幕の行に、印を付ける。再生中は、見える所へ、表を動かす。"""
+        if self.sub is None or not self.sub.has_cues:
+            return
+        row = self.model.row_at_source(source_sec)
+        if row != self.model.playing:
+            self.model.set_playing(row)
+            if row >= 0 and self.ctx.playback.playing and self.stack.currentIndex() == 0:
+                self.table.scrollTo(self.model.index(row, 0), QTableView.EnsureVisible)
 
     def _on_doc_changed(self, doc, what) -> None:
         if doc is not self.doc:
@@ -468,6 +584,7 @@ class ReviewPanel(QFrame):
         self.act_save_all.setEnabled(bool(unsaved_docs))
         self.sw_sp.setEnabled(bool(has and sub.editor.speakers()))
         self._update_cut_info()
+        self._update_stale()
         if has and sub.paths and not self.status.text():
             self.status.setText(self.tr_("ed_dest", ", ".join(p.name for p in sub.paths.values())))
         self.tabs.setEnabled(True)
@@ -953,8 +1070,6 @@ class ReviewPanel(QFrame):
             sc.setContext(Qt.WidgetWithChildrenShortcut)
             sc.activated.connect(fn)
             return sc
-        add("Ctrl+Return", self.split)
-        add("Ctrl+Enter", self.split)
         add("Ctrl+J", self.merge)
         add("Ctrl+D", self.delete)
         add("Ctrl+R", self.revert)
@@ -1025,6 +1140,7 @@ class ReviewPanel(QFrame):
                        (self.btn_spk_renum, "tip_ed_spk_renumber")):
             w.setToolTip(tr(key))
         self.model.reset() if self.sub is not None else None
+        self._update_empty()
         self._load_detail()
         self._update_chrome()
         self._show_view()
@@ -1059,7 +1175,7 @@ class QAbstractTableModelStub(QAbstractTableModel):
         if role == Qt.TextAlignmentRole and index.column() > 0:
             return int(Qt.AlignRight | Qt.AlignVCenter)
         if role == Qt.BackgroundRole:
-            return QBrush(QColor(T.blend(T.SPEAKERS[row[0] % len(T.SPEAKERS)], T.WELL, 0.13)))
+            return QBrush(QColor(T.blend(T.SPEAKERS[row[0] % len(T.SPEAKERS)], T.WELL, T.SPEAKER_TINT)))
         return None
 
     def headerData(self, section, orientation, role=Qt.DisplayRole):

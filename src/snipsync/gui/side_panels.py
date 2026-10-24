@@ -121,6 +121,7 @@ class FilesPanel(QFrame):
     def relabel(self) -> None:
         self.title.setText(self.tr_("files_title"))
         self.btn_add.setText(self.tr_("files_add"))
+        self.btn_add.setToolTip(self.tr_("tip_files_add"))
         self.btn_remove.setText(self.tr_("files_remove"))
         self.btn_remove.setToolTip(self.tr_("tip_clear"))
         self.hint.setText(self.tr_("files_hint"))
