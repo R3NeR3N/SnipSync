@@ -87,7 +87,7 @@ I18N = {
         "speakers_count": "人数",
         "f_glossary": "用語辞書",
         "f_review": "保存する前に確認する",
-        "cap_review": "ファイルを書く前に止まります。無人の一括処理ではオフに。",
+        "cap_review": "保存するまで、字幕を画面に置きます。オフなら、すぐ書き出します。",
         "glossary_hint": "人名・製品名をカンマ区切りで",
         # ── 書き出し ──
         "f_export": "出力形式",
@@ -454,7 +454,7 @@ I18N = {
         "speakers_count": "People",
         "f_glossary": "Glossary",
         "f_review": "Review before saving",
-        "cap_review": "Pauses before the files are written. Turn off for unattended batches.",
+        "cap_review": "Subtitles stay in the window until saved. Off writes them at once.",
         "glossary_hint": "Names and product terms, comma-separated",
         # ── Export ──
         "f_export": "Output",

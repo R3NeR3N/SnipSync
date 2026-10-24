@@ -129,6 +129,7 @@ def qss() -> str:
 
     QPushButton {{ background: {EDGE}; border: 0; border-radius: {R_CONTROL}px; padding: 6px 12px; font-weight: bold; }}
     QPushButton:hover {{ background: {RAISED}; }}
+    QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; }}
     QPushButton:disabled {{ background: transparent; color: {EDGE}; border: 1px solid {EDGE}; }}
     QPushButton[kind="primary"] {{ background: {PENCIL}; color: {PENCIL_INK}; padding: 9px 28px; }}
     QPushButton[kind="primary"]:hover {{ background: {PENCIL_HOVER}; }}

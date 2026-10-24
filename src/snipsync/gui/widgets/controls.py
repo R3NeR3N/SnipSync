@@ -42,6 +42,7 @@ def label(text: str = "", role: str = "", parent=None) -> QLabel:
 def caption(text: str = "", parent=None) -> QLabel:
     lb = label(text, "caption", parent)
     lb.setWordWrap(True)
+    lb.setContentsMargins(0, 0, 6, 0)          # 文字の描き方の違い（画面の拡大率が 125% など）で、右端が切れないように
     return lb
 
 
@@ -58,6 +59,17 @@ class Switch(QCheckBox):
         s = super().sizeHint()
         text_w = self.fontMetrics().horizontalAdvance(self.text())
         return s.__class__(self.W + (10 + text_w if self.text() else 0) + 2, max(self.H + 4, s.height()))
+
+    def minimumSizeHint(self):                          # noqa: N802  長い文は折り返すので、幅は狭くできる
+        s = super().minimumSizeHint()
+        return s.__class__(self.W + 12 + 80 if self.text() else self.W + 2, max(self.H + 4, s.height()))
+
+    def hasHeightForWidth(self):                        # noqa: N802
+        return bool(self.text())
+
+    def heightForWidth(self, w):                        # noqa: N802
+        box = self.fontMetrics().boundingRect(0, 0, max(40, w - self.W - 12), 10000, Qt.TextWordWrap, self.text())
+        return max(self.H + 4, box.height() + 4)
 
     def hitButton(self, pos):
         return self.rect().contains(pos)
@@ -84,7 +96,7 @@ class Switch(QCheckBox):
             p.drawRoundedRect(track.adjusted(-2, -2, 2, 2), self.H / 2 + 2, self.H / 2 + 2)
         if self.text():
             p.setPen(QColor(T.CHALK if enabled else T.EDGE))
-            p.drawText(QRectF(self.W + 12, 0, self.width() - self.W - 12, self.height()), Qt.AlignVCenter | Qt.AlignLeft, self.text())
+            p.drawText(QRectF(self.W + 12, 0, self.width() - self.W - 12, self.height()), Qt.AlignVCenter | Qt.AlignLeft | Qt.TextWordWrap, self.text())
 
 
 class Segmented(QWidget):

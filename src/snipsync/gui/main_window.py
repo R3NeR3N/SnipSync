@@ -46,7 +46,7 @@ class MainWindow(QMainWindow):
         self.project, self.settings, self.run, self.playback = ctx.project, ctx.settings, ctx.run, ctx.playback
         self.build = get_build()
         self.setAcceptDrops(True)
-        self.resize(1320, 840)
+        self.resize(1360, 940)
         self._build()
         self._connect()
         self.relabel()
@@ -72,23 +72,23 @@ class MainWindow(QMainWindow):
         sl = QVBoxLayout(settings_frame)
         sl.setContentsMargins(12, 10, 12, 10)
         sl.addWidget(self.settings_panel)
-        settings_frame.setMinimumWidth(340)
+        settings_frame.setMinimumWidth(390)
         self.settings_frame = settings_frame
 
         self.center = QSplitter(Qt.Vertical)
         self.center.setChildrenCollapsible(False)
         self.center.addWidget(self.work)
         self.center.addWidget(self.review)
-        self.center.setStretchFactor(0, 3)
-        self.center.setStretchFactor(1, 2)
-        self.center.setSizes([430, 330])
+        self.center.setStretchFactor(0, 2)
+        self.center.setStretchFactor(1, 3)
+        self.center.setSizes([340, 430])
         self.main_split = QSplitter(Qt.Horizontal)
         self.main_split.setChildrenCollapsible(False)
         self.main_split.addWidget(self.files)
         self.main_split.addWidget(self.center)
         self.main_split.addWidget(settings_frame)
         self.main_split.setStretchFactor(1, 1)
-        self.main_split.setSizes([200, 740, 380])
+        self.main_split.setSizes([240, 700, 400])
 
         self.log_panel = LogPanel(self.tr_, version_label(APP_VERSION, self.build), self._output_dir)
         self.outer_split = QSplitter(Qt.Vertical)
@@ -190,8 +190,7 @@ class MainWindow(QMainWindow):
             sc.activated.connect(fn)
         space = QShortcut(QKeySequence("Space"), self)
         space.activated.connect(self.playback.toggle)
-        esc = QShortcut(QKeySequence("Esc"), self)
-        esc.activated.connect(lambda: self.run.stop() if self.run.running else None)
+        QShortcut(QKeySequence("F1"), self).activated.connect(self.review._show_keys)
 
     # ── 開く ──
     def _media_filter(self) -> str:

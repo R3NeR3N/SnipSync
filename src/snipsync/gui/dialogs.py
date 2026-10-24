@@ -43,6 +43,7 @@ class ManualListDialog(QDialog):
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QFrame.NoFrame)
+        self.scroll.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }")
         lay.addWidget(self.scroll, 1)
         foot = QHBoxLayout()
         foot.addStretch(1)

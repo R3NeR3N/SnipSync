@@ -81,6 +81,11 @@ class SettingsPanel(QWidget):
         self.relabel()
 
     # ── 小物 ──
+    @staticmethod
+    def _narrow(combo: QComboBox) -> None:
+        """選択肢の一番長い文字列に、幅を合わせない（欄の幅より広がって、右が切れるため）。"""
+        combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        combo.setMinimumContentsLength(8)
     def _t(self, widget_setter, key: str, *args):
         self._texts.append((widget_setter, key, args))
         widget_setter(self.tr_(key, *args))
@@ -106,6 +111,7 @@ class SettingsPanel(QWidget):
         self.preset_lbl = label("", "dust")
         row.addWidget(self.preset_lbl)
         self.preset_combo = QComboBox()
+        self._narrow(self.preset_combo)
         self.preset_combo.setMinimumWidth(120)
         self.preset_combo.activated.connect(self._on_preset_select)
         row.addWidget(self.preset_combo, 1)
@@ -206,6 +212,7 @@ class SettingsPanel(QWidget):
         rl = QHBoxLayout(row)
         rl.setContentsMargins(0, 0, 0, 0)
         self.model_combo = QComboBox()
+        self._narrow(self.model_combo)
         self.model_combo.activated.connect(self._on_model)
         rl.addWidget(self.model_combo, 1)
         self.btn_model_folder = button("", "")
@@ -256,6 +263,7 @@ class SettingsPanel(QWidget):
         self.speakers_lbl = label("", "dust")
         rl.addWidget(self.speakers_lbl)
         self.speakers_combo = QComboBox()
+        self._narrow(self.speakers_combo)
         self.speakers_combo.activated.connect(self._on_speakers)
         rl.addWidget(self.speakers_combo)
         rl.addStretch(1)
