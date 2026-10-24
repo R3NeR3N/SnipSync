@@ -126,6 +126,9 @@ class Btn(ctk.CTkButton):
             Btn.on_blocked(self)
 
     def enable(self, on: bool = True) -> None:
+        if getattr(self, "_enabled", None) is on and str(self.cget("state")) == ("normal" if on else "disabled"):
+            return                          # すでに、その状態。描き直さない（毎回の更新で呼ばれても、重くならないように）
+        self._enabled = on
         fg, hover, text, border, off_fg, off_text, off_border = self._STYLE[self.kind]
         if on:
             self.configure(state="normal", fg_color=fg, hover_color=hover, text_color=text,
@@ -420,6 +423,9 @@ class CutMap(ctk.CTkFrame):
         vs = min(max(0.0, source_sec - self._vl / 2), self._duration - self._vl)
         if abs(vs - a) < 1e-9:
             return
+        width = self.canvas.winfo_width()
+        if a <= source_sec <= b and width > 1 and abs(vs - a) / (b - a) * width < 1.0:
+            return                          # 1 ピクセルに満たない動きでは、描き直さない（動きが 1 ピクセルに届くまで、ためる）
         self._vs = vs
         self._auto_scroll = True
         try:
@@ -470,6 +476,11 @@ class CutMap(ctk.CTkFrame):
         if self._state == "ready" and stale != self._stale:
             self._stale = stale
             self.redraw()
+
+    @property
+    def following(self) -> bool:
+        """再生位置を追いかけて、自動で動かしている最中か（利用者の操作ではない）。"""
+        return self._auto_scroll
 
     @property
     def has_data(self) -> bool:
@@ -659,6 +670,60 @@ class CutMap(ctk.CTkFrame):
             x0, y0, x1, y1 = c.bbox(item)
             r = c.create_rectangle(x0 - 5, y0 - 2, x1 + 5, y1 + 2, fill=T.PANEL, outline=T.EDGE)
             c.tag_raise(item, r)
+
+
+class LogView(ctk.CTkFrame):
+    """ログの表示。CTkTextbox の代わり（高さを変えるたびに、1 コマ 40 ミリ秒かかり、ドラッグがカクつくため）。
+    素の Text と CTkScrollbar を、角の丸い枠に入れる。CTkTextbox と同じ呼び方（insert / get / delete / see / configure）ができる。"""
+
+    def __init__(self, parent, *, font, tags: dict | None = None, height: int = 120, **kw):
+        super().__init__(parent, corner_radius=T.R_PANEL, fg_color=T.WELL, height=height, **kw)
+        self._font = font
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(0, weight=1)
+        scale = ctk.ScalingTracker.get_widget_scaling(self)
+        self._textbox = tk.Text(self, bg=T.WELL, fg=T.CHALK, wrap="word", state="disabled", bd=0, highlightthickness=0,
+                                relief="flat", padx=T.S3, pady=T.S2, insertwidth=0, takefocus=0, cursor="arrow",
+                                font=font.create_scaled_tuple(scale), height=7, width=1)
+        self._textbox.grid(row=0, column=0, sticky="nsew", padx=(T.S1, 0), pady=T.S1)
+        self._bar = ctk.CTkScrollbar(self, command=self._textbox.yview, fg_color=T.WELL, button_color=T.EDGE,
+                                     button_hover_color=T.RAISED, height=40)      # 高さの既定（200）が、枠の最小の高さを押し上げないように
+        self._bar.grid(row=0, column=1, sticky="ns", padx=(0, T.S1), pady=T.S2)
+        self._textbox.configure(yscrollcommand=self._bar.set)
+        for tag, color in (tags or {}).items():
+            self._textbox.tag_config(tag, foreground=color)
+
+    def hold(self, on: bool) -> None:
+        """大きさを変えている間（ドラッグ中）は、文字を描かず、空の枠だけを動かす。文字（日本語）の描き直しが、1 コマ 40 ミリ秒かかり、
+        ドラッグがカクつくため。離したら、文字を元に戻して、末尾を見せる。"""
+        if on:
+            self._textbox.grid_remove()
+            self._bar.grid_remove()
+        else:
+            self._textbox.grid()
+            self._bar.grid()
+            self._textbox.see("end")
+
+    def insert(self, index, text, *tags):
+        self._textbox.insert(index, text, *tags)
+
+    def get(self, a, b=None):
+        return self._textbox.get(a, b)
+
+    def delete(self, a, b=None):
+        self._textbox.delete(a, b)
+
+    def see(self, index):
+        self._textbox.see(index)
+
+    def configure(self, **kw):
+        if "state" in kw:
+            self._textbox.configure(state=kw.pop("state"))
+        if kw:
+            super().configure(**kw)
+
+    def cget(self, key):
+        return self._font if key == "font" else super().cget(key)
 
 
 class Legend(ctk.CTkFrame):

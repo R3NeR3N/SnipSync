@@ -295,18 +295,22 @@ class CueEditor:
         self._cuts.append((round(float(source_range[0]), 3), round(float(source_range[1]), 3)))
         self._break()
 
-    def retime(self, fn) -> None:
+    def retime(self, fn, keep_cuts: bool = False, end_fn=None) -> None:
         """すべての字幕の時刻を、fn(秒) -> 秒 で付け直す（カットを反映して、時間軸が変わったとき）。
-        短くなりすぎた字幕は、消える。カットの印は、反映したので空になる。元に戻す・やり直すの履歴は、捨てる。"""
-        self._cuts = []
+        短くなりすぎた字幕は、消える。カットの印は、反映したので空になる（keep_cuts=True なら、残す。印は、元の動画の秒なので、
+        時間軸が変わっても、そのまま使える）。元に戻す・やり直すの履歴は、捨てる。
+        end_fn: 字幕の「終わり」の時刻に使う関数（省略すると、fn）。"""
+        end_fn = end_fn or fn
+        if not keep_cuts:
+            self._cuts = []
         kept = []
         for item in self._items:
             old_length = item.cue.end - item.cue.start
-            item.cue.start, item.cue.end = round(fn(item.cue.start), 3), round(fn(item.cue.end), 3)
+            item.cue.start, item.cue.end = round(fn(item.cue.start), 3), round(end_fn(item.cue.end), 3)
             if survives_retime(old_length, item.cue.end - item.cue.start):
                 kept.append(item)
         self._items = kept
-        self._orig = [Cue(round(fn(c.start), 3), round(fn(c.end), 3), c.text, c.speaker) for c in self._orig]
+        self._orig = [Cue(round(fn(c.start), 3), round(end_fn(c.end), 3), c.text, c.speaker) for c in self._orig]
         self._undo.clear()
         self._redo.clear()
         self._break()

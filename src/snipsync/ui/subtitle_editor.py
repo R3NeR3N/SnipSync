@@ -27,7 +27,13 @@ from snipsync.core.session import (
 )
 from snipsync.core.speaker_cleanup import count_after, plan_sandwiched, plan_small_speakers
 from snipsync.core.subtitle_edit import CueEditor, format_for_path, render, save
-from snipsync.core.timemap import TimeMap, edited_range_to_source, srt_placement_lines
+from snipsync.core.timemap import (
+    Retimer,
+    TimeMap,
+    edited_range_to_source,
+    manual_retime,
+    srt_placement_lines,
+)
 from snipsync.core.transcript import parse_srt
 from snipsync.ui import theme as T
 from snipsync.ui import widgets as W
@@ -68,6 +74,8 @@ class SubtitleEditor(ctk.CTkToplevel):
         self.settings = dict(settings or {})                # そのときのカットの設定
         self.timeline = dict(timeline or {})                # 書き出したタイムライン（字幕を消すと同時にカットするのに使う）
         self._tm: TimeMap | None = None
+        self._retimed = False                               # 本体の手動のカット・倍速に合わせて、字幕の時刻を付け直した（タイムラインは、まだ、書き直していない）
+        self._warned_manual: set = set()                    # 反映できない理由を、すでに知らせた（同じ案内を、続けて出さない）
         self._synced_cuts = None                            # 本体のカットマップへ知らせた、カットの印
         self._placement_logged = None                       # 直前に、ログへ出した、字幕の置き場所（最初の字幕の時刻, fps）
         self.batch_label = batch_label        # 処理中の確認画面で、いま何件目のファイルかを、上に出す（複数のファイルを処理しているとき）
@@ -219,6 +227,9 @@ class SubtitleEditor(ctk.CTkToplevel):
         self.timeline = dict(entry.get("timeline") or {})
         self._tm, self._synced_cuts, self._placement_logged = None, None, None
         self.pending, self.saved, self.saved_cues, self.saved_names = False, False, None, {}
+        self._retimed = bool(entry.get("retimed"))
+        if self._retimed:                                # 時刻を付け直したまま、まだ保存していない
+            self.editor.dirty = True
 
     def _stash_file(self):
         """いま開いているファイルの、編集内容（話者名・変更の印・保存先など）を、ファイルの情報へ戻す。切り替えたり、閉じたりしても、残る。"""
@@ -226,7 +237,7 @@ class SubtitleEditor(ctk.CTkToplevel):
             return
         self.files[self.file_index].update(
             state=self.editor.export_state(), cues=self.editor.cues, paths=dict(self.paths),
-            settings=dict(self.settings), timeline=dict(self.timeline))
+            settings=dict(self.settings), timeline=dict(self.timeline), retimed=False)
 
     def _on_file_pick(self, shown: str):
         labels = self._file_labels()
@@ -673,7 +684,8 @@ class SubtitleEditor(ctk.CTkToplevel):
             self._play_cue(self._sel)
 
     def _play_cue(self, i: int):
-        key = self.app.play_from(self.editor.cue(i).start, self.source)
+        start = self.editor.cue(i).start
+        key = self.app.play_from(start, self.source, self._source_of(start))
         if key:
             self.flash(self.t(key))
 
@@ -938,6 +950,92 @@ class SubtitleEditor(ctk.CTkToplevel):
         return bool(tl.get("chunks") and tl.get("tb") and tl.get("path") and tl.get("source")
                     and tl.get("export") != "media" and not self.pending)
 
+    # ── 本体で、手動のカット・倍速が変わったとき ──────────────────────────────────────────────────
+    # 字幕の時刻は、カットしたあとの時間。手動の区間が変われば、同じ台詞でも、時刻が動く。この画面が開いている間は、
+    # 本体の手動の区間と、字幕の時刻（と、タイムライン）が、ずれないようにする。
+    @staticmethod
+    def _same_file(a: str, b: str) -> bool:
+        try:
+            return bool(a) and bool(b) and Path(a).resolve() == Path(b).resolve()
+        except OSError:
+            return False
+
+    def manual_changed(self, source: str, edits) -> None:
+        """本体で、source の動画の手動のカット・倍速が、edits になった。その動画の字幕を、新しい区間に、付け直す。"""
+        edits = list(edits)
+        if not self.files:
+            if self._same_file(self.source, source):
+                self._retime_active(edits)
+            return
+        for i, entry in enumerate(self.files):
+            if not self._same_file(entry.get("source", ""), source):
+                continue
+            if i == self.file_index:
+                self._retime_active(edits)
+            else:
+                self._retime_entry(entry, edits)
+
+    def _manual_unsupported(self, tl: dict) -> str | None:
+        """手動の区間を、字幕の時刻に反映できないとき、その理由の文言のキー。"""
+        if tl.get("export") == "media":
+            return "ed_manual_media"                 # 切ったあとの動画・音声そのものは、もう書き出してある
+        if not (tl.get("base_chunks") and tl.get("tb") and tl.get("chunks")):
+            return "ed_manual_old"                   # 区間の情報が無い（古いセッション・タイムラインなし）
+        return None
+
+    def _retime_active(self, edits: list) -> None:
+        tl = self.timeline
+        if not tl.get("chunks"):
+            return                                   # タイムラインを書き出していない（字幕だけ）: 付け直す、もとが無い
+        why = self._manual_unsupported(tl)
+        if why:
+            if why not in self._warned_manual:
+                self._warned_manual.add(why)
+                self.flash(self.t(why))
+            return
+        plan = manual_retime(tl, edits)
+        if plan is None:
+            return
+        new_chunks, fn = plan
+        before = len(self.editor)
+        self.editor.retime(fn, keep_cuts=True, end_fn=fn.end)
+        dropped = before - len(self.editor)
+        self.editor.dirty = True
+        self.timeline = {**tl, "chunks": new_chunks}
+        if not self.pending:
+            self.timeline["export_pending"] = True    # 保存するときに、タイムラインも書き直す
+        self._retimed = True
+        self.settings = {**self.settings, "manual": manual_to_json(edits)}
+        self._tm, self._synced_cuts = None, None
+        self._refresh_all(select=self._sel)
+        text = self.t("ed_retimed_pending" if self.pending else "ed_retimed")
+        self.flash(text + (" " + self.t("ed_retimed_dropped", dropped) if dropped else ""))
+
+    def _retime_entry(self, entry: dict, edits: list) -> None:
+        """いま開いていないファイル（一覧の、ほかのファイル）の字幕を、新しい区間に付け直す。開いたときに、未保存の変更として出る。"""
+        tl = dict(entry.get("timeline") or {})
+        if not tl.get("chunks") or self._manual_unsupported(tl):
+            return
+        plan = manual_retime(tl, edits)
+        if plan is None:
+            return
+        new_chunks, fn = plan
+        state = entry.get("state")
+        ed = CueEditor.from_state(state) if state else CueEditor(entry.get("cues", ()))
+        if not state and entry.get("names"):
+            ed.names = {int(k): v for k, v in entry["names"].items()}
+        ed.retime(fn, keep_cuts=True, end_fn=fn.end)
+        entry.update(state=ed.export_state(), cues=ed.cues, retimed=True,
+                     timeline={**tl, "chunks": new_chunks, "export_pending": True},
+                     settings={**(entry.get("settings") or {}), "manual": manual_to_json(edits)})
+
+    def _source_of(self, edited: float) -> float | None:
+        """字幕の時刻（カットしたあとの時間）を、元の動画の時刻にする。タイムラインの情報が無ければ None。"""
+        tl = self.timeline
+        if not (tl.get("chunks") and tl.get("tb")):
+            return None
+        return TimeMap([tuple(c) for c in tl["chunks"]], tl["tb"]).edited_to_source(edited)
+
     def _timemap(self) -> TimeMap | None:
         if not self._can_cut():
             return None
@@ -991,7 +1089,8 @@ class SubtitleEditor(ctk.CTkToplevel):
         if not messagebox.askyesno(self.t("ed_cut_confirm_title"), self.t(key, len(cuts), f"{max(saved, 0.0):.1f}", name), parent=self):
             return False
         clone = CueEditor.from_state(self.editor.export_state())
-        clone.retime(lambda t: new_tm.source_to_edited(tm.edited_to_source(t)))
+        retimer = Retimer(tm, new_tm)
+        clone.retime(retimer, end_fn=retimer.end)
         return {"editor": clone, "chunks": [list(c) for c in new_chunks], "edits": edits}
 
     def _commit_cuts(self, plan: dict, new_path: Path | None):
@@ -1088,6 +1187,8 @@ class SubtitleEditor(ctk.CTkToplevel):
                 self.app._log(line, "info")
 
     def _mark_saved(self):
+        if self.files:
+            self.files[self.file_index]["retimed"] = False
         self.editor.mark_saved()
         self.saved_cues, self.saved_names = self.editor.cues, dict(self.editor.names)
         self.pending = False
@@ -1110,6 +1211,7 @@ class SubtitleEditor(ctk.CTkToplevel):
         cues = plan["editor"].cues if plan else self.editor.cues
         if self._save_files(cues, [path]) is None:
             return
+        retry = bool(self.timeline.get("export_pending")) and self._can_cut()
         self.paths = {format_for_path(path): Path(path)}
         self.stem = Path(path).stem
         if plan:
@@ -1118,7 +1220,7 @@ class SubtitleEditor(ctk.CTkToplevel):
         self.flash(self.t("ed_saved", Path(path).name))
         self._log_srt_placement(self.editor.cues, [Path(path).name])
         self._write_session()
-        if plan:
+        if plan or retry:
             self._start_reexport(new_path=Path(path))
 
     def copy(self):
@@ -1229,7 +1331,8 @@ class SubtitleEditor(ctk.CTkToplevel):
             callback, self._on_closed = self._on_closed, None
             if callback:
                 callback(self.editor.cues, self.saved, dict(self.paths),
-                         {"saved_cues": self.saved_cues, "names": dict(self.saved_names)})
+                         {"saved_cues": self.saved_cues, "names": dict(self.saved_names),
+                          "retimed": self._retimed, "timeline": dict(self.timeline), "settings": dict(self.settings)})
             self.destroy()
 
     # ── 言語の切り替え ──────────────────────────────────────────────────────────────

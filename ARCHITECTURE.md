@@ -27,7 +27,7 @@ SnipSync/
 │       │   ├── subtitle_edit.py  # 字幕の編集ロジック（CueEditor・話者の統合・状態の保存と復元・書き出し文字列の生成）
 │       │   ├── session.py        # 編集セッション（<名前>.snipsync.json）の保存・復元。壊れたファイルは SessionError
 │       │   ├── manualcuts.py     # 手動のカット・倍速を、自動の区間（chunks）に重ねる。プレビューと処理で同じものを使う
-│       │   ├── timemap.py        # 編集後の時刻 ⇔ 元の動画の時刻の対応と、カット後の字幕の付け直し（字幕を消すと同時にカットする機能の土台）
+│       │   ├── timemap.py        # 編集後の時刻 ⇔ 元の動画の時刻の対応と、カット後の字幕の付け直し（Retimer・manual_retime。字幕を消すと同時にカットする機能と、本体の手動の区間の反映の土台）
 │       │   ├── polish.py         # 文字起こしの清書（PC 上の LLM〔127.0.0.1 のみ〕／貼り付け用ファイル）。返事は検査して、合わない行は元のまま
 │       │   ├── punctuation.py    # 句読点（見本文・語の時刻からの補い・字幕 .srt から除く）。日本語のみ
 │       │   ├── speaker_cleanup.py  # 話者ラベルの自動整理の計画（小さな話者・挟まれた短い発言）
@@ -40,16 +40,16 @@ SnipSync/
 │       │   ├── safexml.py        # XML を defusedxml で読む（DOCTYPE・エンティティを拒否）
 │       │   ├── waveform.py       # 波形ピーク・カット統計（描画は ui/widgets.CutMap）
 │       │   ├── preview.py        # カットマップ用の計算（auto-editor の区間を取得）
-│       │   ├── player.py         # 編集後の音の再生（EditedAudio・倍速変換・Player）
+│       │   ├── player.py         # 編集後の音の再生（EditedAudio・倍速変換・Player。位置は、デバイスの時計から推定する）
 │       │   ├── cudalibs.py       # GPU 用の NVIDIA ライブラリ（cuBLAS・cuDNN）の取得（版・SHA-256 固定）
 │       │   └── updater.py        # 本体の更新（GitHub の最新版の確認・SHA-256 照合つき取得・動作中の exe の差し替え）。モデルの更新確認は models.py
 │       └── ui/                   # 画面（core を使う）
-│           ├── app.py            # メインウィンドウ（モニター・設定タブ・実行・ログ）+ バッチ実行
+│           ├── app.py            # メインウィンドウ（上の欄 upper = 見出し・波形・設定、下の欄 dock = ボタン・進み具合・ログ。dock を upper に重ねる）+ バッチ実行
 │           ├── subtitle_editor.py  # 字幕の確認・編集ウィンドウ（表 + 編集欄 + txt/md/srt タブ）。時刻を押すと本体のプレビューを再生
 │           ├── manual_dialog.py  # 手動のカット・倍速の一覧（確かめる・外す）
 │           ├── polish_dialog.py  # 清書の画面（PC 上の LLM／貼り付け用ファイル）
 │           ├── update_dialog.py  # 更新の確認画面（本体・AI モデル。許可されたものだけ更新）
-│           ├── widgets.py        # 部品（Btn / Choice / CutMap / Legend ほか）。色・書体は theme から
+│           ├── widgets.py        # 部品（Btn / Choice / CutMap / LogView / Legend ほか）。色・書体は theme から
 │           └── theme.py          # デザイントークン（色・書体・角丸・間隔。理由は DESIGN.md）
 ├── tests/                  # pytest（subprocess / transcribe はモック）
 ├── build/app.spec          # PyInstaller（budoux / sherpa_onnx を collect_all、auto-editor は build/vendor、フォントは src/snipsync/assets から同梱）

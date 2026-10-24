@@ -304,6 +304,7 @@ class PipelineResult:
     marker_cuts: list = field(default_factory=list)   # 同: カット点のマーカー（話者交代を足して、EDL を書き直すため）
     chunks: list = field(default_factory=list)        # タイムラインの元になった区間 [[開始フレーム, 終了フレーム, 速度]]（手動のカット・倍速を重ねたあと）
     chunks_tb: float = 0.0                            # chunks のフレームレート
+    base_chunks: list = field(default_factory=list)   # 同じ形式で、手動のカット・倍速を重ねる前（自動の判定だけ）。手動の区間を、あとから足し引きして、時刻を付け直すのに使う
     speaker_markers_pending: bool = False   # hold_subtitles のとき: 話者交代のマーカーは、確認・編集後の字幕で入れる
 
 
@@ -476,13 +477,17 @@ def run_pipeline(
                 pass
         return chunks_cache, chunks_tb
 
+    base_chunks: list = []                       # 手動の区間を重ねる前の chunks（重ねなかったときは、空 = 結果の chunks と同じ）
+
     def apply_manual() -> None:
         """手動のカット・倍速を、自動の判定（音量・声）の区間に重ねて、v1 JSON に書き、以降の全処理で共有する。"""
         nonlocal vad_json, cut_tb, chunks_cache, chunks_tb
+        nonlocal base_chunks
         chunks, tb = get_chunks()
         if not chunks or not tb:
             on_log(tr("log_manual_skipped"), "warn")
             return
+        base_chunks = [list(c) for c in chunks]
         merged = apply_manual_edits(chunks, tb, params.manual_edits)
         if merged == [tuple(c) for c in chunks]:
             on_log(tr("log_manual_nochange"), "muted")
@@ -936,6 +941,7 @@ def run_pipeline(
                 kept, kept_tb = get_chunks()
                 if kept and kept_tb:
                     result.chunks, result.chunks_tb = [list(c) for c in kept], float(kept_tb)
+                    result.base_chunks = [list(c) for c in (base_chunks or kept)]
             except Exception:
                 on_log(tr("log_unexpected", traceback.format_exc()), "error")
 

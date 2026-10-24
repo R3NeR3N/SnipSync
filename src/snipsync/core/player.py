@@ -141,8 +141,8 @@ def stretch(samples, sr: int, rate: float):
 def _default_stream_factory(sr, callback, finished):
     import sounddevice as sd
 
-    def wrapped(outdata, frames, _time, _status):
-        if callback(outdata, frames) is False:
+    def wrapped(outdata, frames, time_info, _status):
+        if callback(outdata, frames, getattr(time_info, "outputBufferDacTime", None)) is False:
             raise sd.CallbackStop
 
     try:
@@ -153,7 +153,12 @@ def _default_stream_factory(sr, callback, finished):
 
 
 class Player:
-    """EditedAudio を鳴らす。位置は、実際にデバイスへ渡したサンプル数で数える。"""
+    """EditedAudio を鳴らす。
+
+    位置は、デバイスへ渡したサンプル数（_pos）を土台にする。ただし、デバイスへは、数十〜百数十ミリ秒ぶんを、まとめて先に渡すので、
+    そのまま見せると、画面の再生位置が、(1) その単位で、階段状に進み、(2) 実際に聞こえている音より、先へ進んで見える。
+    そこで、音声デバイスの時計（コールバックで渡される、各ブロックの再生予定時刻と、いまのストリームの時刻）から、
+    いま聞こえている位置を、サンプル単位でなめらかに推定する（時計が使えないときは、_pos のまま）。"""
 
     def __init__(self, stream_factory=None):
         self._factory = stream_factory or _default_stream_factory
@@ -165,6 +170,9 @@ class Player:
         self._lock = threading.Lock()
         self._stream = None
         self.playing = False
+        self._block: tuple[int, float] | None = None   # 最後に渡したブロックの、(先頭のサンプル位置, デバイスで鳴り始める時刻)
+        self._origin = 0                               # 再生・移動を始めた位置（これより前は、見せない）
+        self._reported = 0                             # 見せた位置（戻らないようにする）
 
     # ── 読み込み ──
     @property
@@ -176,11 +184,14 @@ class Player:
         self.audio, self.rate = audio, rate
         self._cache = {1.0: audio.samples}
         self._buf = self._buffer_for(rate)
-        self._pos = 0
+        self._pos = self._origin = self._reported = 0
+        self._block = None
 
     def unload(self):
         self.close()
         self.audio, self._buf, self._cache, self._pos = None, None, {}, 0
+        self._origin = self._reported = 0
+        self._block = None
 
     def _buffer_for(self, rate: float):
         if rate not in self._cache:
@@ -196,7 +207,22 @@ class Player:
         """編集後の時刻（速度 1 倍で数えた秒）。"""
         if not self.loaded:
             return 0.0
-        return min(self._pos / self.audio.sr * self.rate, self.audio.duration)
+        return min(self._audible() / self.audio.sr * self.rate, self.audio.duration)
+
+    def _audible(self) -> int:
+        """いま聞こえている位置（_buf 上のサンプル）。再生中は、デバイスの時計から推定し、渡した位置を超えず、戻らない。"""
+        pos = self._pos
+        block, stream = self._block, self._stream
+        if not self.playing or block is None or block[1] is None or stream is None:
+            return pos
+        try:
+            now = float(stream.time)
+        except Exception:
+            return pos
+        est = block[0] + int(round((now - block[1]) * self.audio.sr))
+        est = min(max(est, self._origin, self._reported), pos)
+        self._reported = est
+        return est
 
     @property
     def source_position(self) -> float:
@@ -212,6 +238,7 @@ class Player:
         with self._lock:
             n = len(self._buf)
             self._pos = min(n, max(0, int(round(edited_sec / self.rate * self.audio.sr))))
+            self._origin = self._reported = self._pos      # 先に渡してある音は、聞こえ終わるが、位置は、すぐ、ここへ
 
     def seek_source(self, source_sec: float):
         if self.loaded:
@@ -248,6 +275,7 @@ class Player:
             edited = self._pos / self.audio.sr * self.rate
             self.rate, self._buf = rate, buf
             self._pos = min(len(buf), int(round(edited / rate * self.audio.sr)))
+            self._origin = self._reported = self._pos
 
     # ── 再生・停止 ──
     def play(self):
@@ -257,6 +285,8 @@ class Player:
         with self._lock:
             if self._pos >= len(self._buf):
                 self._pos = 0
+            self._origin = self._reported = self._pos
+            self._block = None
         self._stream = self._factory(self.audio.sr, self._callback, self._finished)
         self.playing = True
         try:
@@ -285,7 +315,7 @@ class Player:
             except Exception:
                 pass
 
-    def _callback(self, outdata, frames):
+    def _callback(self, outdata, frames, dac_time=None):
         with self._lock:
             buf, a = self._buf, self._pos
             b = min(a + frames, len(buf))
@@ -293,6 +323,7 @@ class Player:
             outdata[:n, 0] = buf[a:b]
             outdata[n:, 0] = 0
             self._pos = b
+            self._block = (a, dac_time)
             if b >= len(buf):
                 self.playing = False
                 return False          # 末尾まで来た: ストリームを止める

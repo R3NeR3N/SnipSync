@@ -16,6 +16,7 @@ from snipsync.core.timemap import (  # noqa: E402
     MIN_CUE_LENGTH,
     TimeMap,
     edited_range_to_source,
+    manual_retime,
     retime_cues,
 )
 
@@ -211,3 +212,43 @@ def test_the_subtitle_head_marker_sits_at_the_first_cue_and_merges_with_a_marker
     alone = resolve_marks([(10.0, "カット 1")], [], head)
     assert [(t, n, c) for t, n, c in alone] == [(10.0, "カット 1", "ResolveColorBlue"), (23.2, "字幕の先頭", "ResolveColorGreen")]
     assert merge_head_marker([(5.0, "x")], head) == [(5.0, "x"), (23.2, "字幕の先頭")]
+
+
+# ── 手動の区間の足し引きで、字幕の時刻を付け直す ────────────────────────────────────────────────
+def _timeline(chunks=None, base=True):
+    tl = {"chunks": chunks or CHUNKS, "tb": TB}
+    if base:
+        tl["base_chunks"] = CHUNKS
+    return tl
+
+
+def test_manual_retime_overlays_the_edits_on_the_auto_sections_and_maps_times_through_the_source():
+    edits = [ManualEdit(2.0, 4.0, CUT)]
+    new_chunks, fn = manual_retime(_timeline(), edits)
+    assert new_chunks == [list(c) for c in apply_manual_edits(CHUNKS, TB, edits)]
+    assert fn(1.0) == pytest.approx(1.0)                         # 切った所より前は、そのまま
+    assert fn(5.0) == pytest.approx(3.0)                         # あとは、切った 2 秒ぶん早くなる
+    assert fn(3.0) == pytest.approx(2.0)                         # 切った所の中は、切った所の頭へ寄る
+
+
+def test_manual_retime_can_take_an_edit_away_again_and_returns_to_the_auto_sections():
+    edits = [ManualEdit(2.0, 4.0, CUT)]
+    cut_chunks, _ = manual_retime(_timeline(), edits)
+    back, fn = manual_retime(_timeline(chunks=cut_chunks), [])
+    assert back == [list(c) for c in CHUNKS]
+    assert fn(3.0) == pytest.approx(5.0)
+
+
+def test_manual_retime_does_nothing_when_nothing_changes_or_the_information_is_missing():
+    assert manual_retime(_timeline(), []) is None
+    assert manual_retime(_timeline(base=False), [ManualEdit(2.0, 4.0, CUT)]) is None
+    assert manual_retime({"base_chunks": CHUNKS, "chunks": CHUNKS}, [ManualEdit(2.0, 4.0, CUT)]) is None    # tb が無い
+
+
+def test_retime_can_keep_the_pending_cut_marks_because_they_are_in_source_seconds():
+    ed = CueEditor([Cue(0.0, 2.0, "a", 0), Cue(5.0, 8.0, "b", 0)])
+    ed._cuts = [(1.0, 2.0)]
+    ed.retime(lambda t: t - 1.0, keep_cuts=True)
+    assert ed.cuts == [(1.0, 2.0)] and ed.cues[1].start == 4.0
+    ed.retime(lambda t: t)
+    assert ed.cuts == []

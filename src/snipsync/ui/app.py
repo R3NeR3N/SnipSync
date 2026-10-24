@@ -133,6 +133,9 @@ class SnipSyncApp(_Base):
         self._play_cache: dict = {}          # 再生用に読み込んだ元の音（ファイルごと）
         self._audio_loading = False
         self._tick_job = None
+        self._zoom_synced = 0.0              # 拡大の表示を最後に写した時刻
+        self._zoom_state = None              # 最後に写した拡大の表示（変わっていなければ、部品を描き直さない）
+        self._clock_text = ""                # 再生位置の時計の、いまの文字
         self._dl_samples: list = []          # モデル取得の速さを出すための直近の記録
 
         # 設定（プリセットに保存される）
@@ -197,11 +200,24 @@ class SnipSyncApp(_Base):
 
     # ── 画面の構築 ───────────────────────────────────────────────────────────────────
     def _build(self):
+        # 骨組み: 上の欄 upper（見出し・波形・設定）の上に、下の欄 dock（ボタン・進み具合・ログ）を重ねる。
+        # ログ欄を広げるときは、dock の上の端を上へ動かすだけにして、upper は、動かさず、描き直さない
+        # （いまの方式で、upper の中身ごと 1 コマ 110 ミリ秒かかっていたのを、17 ミリ秒にする）。
+        # 窓の大きさの下限は、place で置いた枠からは決まらないので、sizer（大きさだけを持つ枠）が持つ。
         self.columnconfigure(0, weight=1)
-        self.rowconfigure(5, weight=1)
-        self.upper = tk.Frame(self, bg=T.BENCH)           # 波形の欄と設定の欄を入れる枠。ログ欄を広げたときは、この枠の下側が隠れる
-        self.upper.grid(row=1, column=0, sticky="ew")
+        self.rowconfigure(0, weight=1)
+        self.sizer = tk.Frame(self, bg=T.BENCH, width=1, height=1)
+        self.sizer.grid(row=0, column=0)
+        self.upper = tk.Frame(self, bg=T.BENCH)
         self.upper.columnconfigure(0, weight=1)
+        self.dock = tk.Frame(self, bg=T.BENCH)
+        self.dock.columnconfigure(0, weight=1)
+        self.dock.rowconfigure(2, weight=1)
+        self.upper.place(x=0, y=0, relwidth=1.0)
+        self.dock.place(x=0, y=0, relwidth=1.0, height=1)
+        self._log_extra = 0                    # ログ欄を、標準より何ピクセル広げているか
+        self._layout_job = None
+        self.bind("<Configure>", self._on_root_configure, add="+")
         self._build_header()
         self._build_monitor()
         self._build_settings()
@@ -227,9 +243,10 @@ class SnipSyncApp(_Base):
             self._tip(widget, key)
 
     def _build_header(self):
-        bar = ctk.CTkFrame(self, fg_color="transparent")
+        bar = ctk.CTkFrame(self.upper, fg_color="transparent")
         bar.grid(row=0, column=0, sticky="ew", padx=T.S6, pady=(T.S4, T.S3))
         bar.columnconfigure(2, weight=1)
+        self.header_bar = bar
         W.Logo(bar).grid(row=0, column=0, padx=(0, T.S2))
         W.label(bar, "SnipSync", "wordmark").grid(row=0, column=1, sticky="w")
         self.build = get_build()           # 開発用の印（配布版には無い）
@@ -255,7 +272,7 @@ class SnipSyncApp(_Base):
 
     def _build_monitor(self):
         self.monitor = ctk.CTkFrame(self.upper, fg_color=T.WELL, corner_radius=T.R_PANEL)
-        self.monitor.grid(row=0, column=0, sticky="ew", padx=T.S6)
+        self.monitor.grid(row=1, column=0, sticky="ew", padx=T.S6)
         self.monitor.columnconfigure(0, weight=1)
 
         top = ctk.CTkFrame(self.monitor, fg_color="transparent")
@@ -333,17 +350,25 @@ class SnipSyncApp(_Base):
     def _sync_zoom(self):
         """拡大の状態を、スクロールバーと表示に写す。"""
         cm = self.cutmap
+        now = time.perf_counter()
+        if cm.following and now - self._zoom_synced < 0.1:
+            return                                   # 再生を追いかけて動いている間は、10 回/秒までに（毎回だと、部品の描き直しで、動きがカクつく）
+        self._zoom_synced = now
         first, last = cm.view_fraction()
-        self.zoom_scroll.set(first, last)
         a, b = cm.view()
         parts = []
         if cm.zoomed:
             parts.append(f"{W.fmt_time_step(a, 0.1)}–{W.fmt_time_step(b, 0.1)}")
         if cm.gain != 1.0:
             parts.append(self.t("zoom_gain", f"{cm.gain:g}"))
-        self.zoom_info.configure(text="  ".join(parts))
-        self.btn_zoom_in.enable(cm.has_data and (b - a) > cm.MIN_VIEW * 1.01)
-        self.btn_zoom_out.enable(cm.zoomed)
+        state = (round(first, 4), round(last, 4), "  ".join(parts), cm.has_data and (b - a) > cm.MIN_VIEW * 1.01, cm.zoomed)
+        if state == self._zoom_state:
+            return
+        self._zoom_state = state
+        self.zoom_scroll.set(first, last)
+        self.zoom_info.configure(text=state[2])
+        self.btn_zoom_in.enable(state[3])
+        self.btn_zoom_out.enable(state[4])
         self.btn_zoom_all.enable(cm.zoomed)
         self.btn_amp_up.enable(cm.has_data and cm.gain < cm.GAINS[-1])
         self.btn_amp_down.enable(cm.has_data and cm.gain > cm.GAINS[0])
@@ -484,6 +509,14 @@ class SnipSyncApp(_Base):
         self._update_manual()
         self._mark_stale()                      # 手動の区間を重ねて、カットマップと再生を、少し待って自動で更新する
         self._log(self.t("log_manual_changed", len(self.manual_edits)), "muted")
+        self._sync_editors_manual()
+
+    def _sync_editors_manual(self):
+        """字幕の画面が開いている間は、その動画の字幕の時刻（カットしたあとの時間）を、手動の区間に合わせて付け直す。"""
+        if not self.current_file:
+            return
+        for win in self._open_editors():
+            win.manual_changed(self.current_file, self.manual_edits)
 
     def open_manual_list(self):
         if self.manual_win is not None and self.manual_win.alive():
@@ -521,7 +554,7 @@ class SnipSyncApp(_Base):
 
     def _build_settings(self):
         self.panel = ctk.CTkFrame(self.upper, fg_color=T.PANEL, corner_radius=T.R_PANEL)
-        self.panel.grid(row=1, column=0, sticky="ew", padx=T.S6, pady=(T.S3, 0))
+        self.panel.grid(row=2, column=0, sticky="ew", padx=T.S6, pady=(T.S3, 0))
         self.panel.columnconfigure(0, weight=1)
 
         bar = ctk.CTkFrame(self.panel, fg_color="transparent")
@@ -717,8 +750,8 @@ class SnipSyncApp(_Base):
         self._field(right, "f_extra", extra).pack(anchor="w", fill="x")
 
     def _build_actions(self):
-        row = ctk.CTkFrame(self, fg_color="transparent")
-        row.grid(row=3, column=0, sticky="ew", padx=T.S6, pady=(T.S4, T.S2))
+        row = ctk.CTkFrame(self.dock, fg_color="transparent")
+        row.grid(row=0, column=0, sticky="ew", padx=T.S6, pady=(T.S4, T.S2))
         row.columnconfigure(2, weight=1)
         self.btn_start = self.reg(W.Btn(row, "", self._start_process, kind="primary", height=44, width=200), "btn_start")
         self.btn_start.grid(row=0, column=0)
@@ -733,14 +766,14 @@ class SnipSyncApp(_Base):
         self.btn_review = self.reg(W.Btn(row, "", self._open_editor, height=44), "btn_review")
         self.btn_review.grid(row=0, column=5)
         self.btn_review.enable(False)        # 字幕ができるまで押せない（空の編集画面を開かせない）
-        self.progress = ctk.CTkProgressBar(self, mode="determinate", height=3, corner_radius=0, fg_color=T.EDGE,
+        self.progress = ctk.CTkProgressBar(self.dock, mode="determinate", height=3, corner_radius=0, fg_color=T.EDGE,
                                            progress_color=T.PENCIL)
-        self.progress.grid(row=4, column=0, sticky="ew", padx=T.S6)
+        self.progress.grid(row=1, column=0, sticky="ew", padx=T.S6)
         self.progress.set(0)
 
     def _build_log(self):
-        box = ctk.CTkFrame(self, fg_color="transparent")
-        box.grid(row=5, column=0, sticky="nsew", padx=T.S6, pady=(T.S3, T.S4))
+        box = tk.Frame(self.dock, bg=T.BENCH)           # 大きさが変わるたびに描き直す CTkFrame は、使わない（ドラッグが重くなる）
+        box.grid(row=2, column=0, sticky="nsew", padx=T.S6, pady=(T.S3, T.S4))
         box.columnconfigure(0, weight=1)
         box.rowconfigure(2, weight=1)
         self.log_grip = tk.Frame(box, height=10, bg=T.BENCH, cursor="sb_v_double_arrow")    # つかんで、上下にドラッグすると、ログ欄の高さが変わる
@@ -750,6 +783,7 @@ class SnipSyncApp(_Base):
         for grip in (self.log_grip, self._grip_mark):
             grip.bind("<ButtonPress-1>", self._grip_press)
             grip.bind("<B1-Motion>", self._grip_drag)
+            grip.bind("<ButtonRelease-1>", self._grip_release)
             grip.bind("<Double-Button-1>", self._grip_reset)
         self._tip(self.log_grip, "tip_log_grip")
         head = ctk.CTkFrame(box, fg_color="transparent")
@@ -768,51 +802,67 @@ class SnipSyncApp(_Base):
         self.btn_log_save.grid(row=0, column=3, padx=(0, T.S1))
         self.btn_log_clear = self.reg(W.Btn(head, "", self._clear_log, kind="ghost", height=26), "btn_log_clear")
         self.btn_log_clear.grid(row=0, column=4)
-        self.console = ctk.CTkTextbox(box, height=120, corner_radius=T.R_PANEL, fg_color=T.WELL, text_color=T.CHALK,
-                                      font=T.font(ctk, "literal"), wrap="word", state="disabled", border_width=0,
-                                      scrollbar_button_color=T.EDGE, scrollbar_button_hover_color=T.RAISED)
+        self.console = W.LogView(box, font=T.font(ctk, "literal"),
+                                 tags={"info": T.SPEED, "success": T.OK, "error": T.CUT, "warn": T.WARN, "muted": T.DUST})
         self.console.grid(row=2, column=0, sticky="nsew", pady=(T.S1, 0))
-        tb = self.console._textbox
-        for tag, color in (("info", T.SPEED), ("success", T.OK), ("error", T.CUT), ("warn", T.WARN), ("muted", T.DUST)):
-            tb.tag_config(tag, foreground=color)
 
-    UPPER_MIN = 60                        # ログ欄を広げても、上の枠（波形・設定）を、これより小さくはしない（ピクセル）
+    # ── 画面の配置: 下の欄を、上の欄に重ねる ─────────────────────────────────────────────
+    def _on_root_configure(self, event):
+        if event.widget is self:                 # 子の部品の大きさの変化では、配置し直さない
+            self._schedule_layout()
 
-    def _upper_fits(self) -> bool:
-        """上の枠が、中身の高さに合わせて伸びているか（ログ欄を広げていない状態か）。tkinter の grid_propagate() は、False のとき None を返すので、直接たずねる。"""
-        return bool(int(self.tk.call("grid", "propagate", self.upper)))
+    def _schedule_layout(self):
+        """配置し直しを、ひとまとめにする（ドラッグ中に、動きのたびに配置し直さない）。"""
+        if self._layout_job is None:
+            self._layout_job = self.after_idle(self._layout)
 
-    def _upper_natural(self) -> int:
-        """上の枠が、中身をすべて見せるのに必要な高さ（ピクセル）。"""
-        fixed = not self._upper_fits()
-        self.upper.grid_propagate(True)
-        self.upper.update_idletasks()
-        height = self.upper.winfo_reqheight()
-        self.upper.grid_propagate(not fixed)
-        return height
+    def _upper_floor(self) -> int:
+        """ログ欄をどれだけ広げても、上の欄を、これ（見出し）より低くはしない（ピクセル）。"""
+        return self.header_bar.winfo_reqheight() + 2 * T.S4
+
+    def _layout(self, height: int | None = None):
+        """下の欄 dock の上端と高さを決める。標準では、上の欄の下に、ちょうど続ける。広げているときは、その分だけ上へ（上の欄に重なる）。
+        height: 窓の高さ（省略すると、いまの窓の高さ）。"""
+        self._layout_job = None
+        wh = height if height is not None else self.winfo_height()
+        if wh < 100:
+            return
+        natural, need, floor = self.upper.winfo_reqheight(), self.dock.winfo_reqheight(), self._upper_floor()
+        self._log_extra = max(0, min(self._log_extra, natural - floor))
+        top = max(min(natural - self._log_extra, wh - need), floor)
+        self.dock.place_configure(y=top, height=max(wh - top, 1))
+        self.dock.lift()
+
+    def _refit_sizer(self):
+        """窓の大きさの下限のもとになる大きさ（上の欄と下の欄を、重ねずに並べた大きさ）を、sizer に持たせる。"""
+        self.update_idletasks()
+        self.sizer.configure(width=max(self.upper.winfo_reqwidth(), self.dock.winfo_reqwidth()),
+                             height=self.upper.winfo_reqheight() + self.dock.winfo_reqheight())
 
     def _grip_press(self, event):
-        self._grip_start = (event.y_root, self.upper.winfo_height())
+        self._grip_start = (event.y_root, int(self.dock.place_info().get("y", 0)))
+        self.console.hold(True)                  # ドラッグ中は、ログの文字を描かない（描き直しが重く、カクつくため）
+
+    def _grip_release(self, _event=None):
+        self._grip_start = None
+        self.console.hold(False)
 
     def _grip_drag(self, event):
         """ログ欄の上の取っ手を、上へドラッグすると、ログ欄が高くなり、下へドラッグすると、低くなる。
         ウィンドウの大きさは、変わらない。ログ欄が高くなった分、上の波形・設定の欄の下側が、隠れる。"""
         start = getattr(self, "_grip_start", None)
         if start is not None:
-            self._set_upper_height(start[1] + (event.y_root - start[0]))
+            self._set_log_extra(self.upper.winfo_reqheight() - (start[1] + event.y_root - start[0]))
 
     def _grip_reset(self, _event=None):
-        self.upper.grid_propagate(True)
-        self.upper.configure(height=1)
+        self._set_log_extra(0)
 
-    def _set_upper_height(self, height: int):
-        """上の枠の高さを決める。中身がすべて見える高さより大きくはしない（それ以上は、ログ欄が標準より小さくなる意味がない）。"""
-        natural = self._upper_natural()
-        if height >= natural:
-            self._grip_reset()
-            return
-        self.upper.grid_propagate(False)
-        self.upper.configure(height=max(int(height), self.UPPER_MIN))
+    def _set_log_extra(self, extra: int):
+        """ログ欄を、標準より何ピクセル広げるか（0 = 標準）。"""
+        extra = max(0, int(extra))
+        if extra != self._log_extra:
+            self._log_extra = extra
+            self._schedule_layout()
 
     # ── 言語 ────────────────────────────────────────────────────────────────────────
     def _on_lang_change(self, key):
@@ -855,7 +905,9 @@ class SnipSyncApp(_Base):
         """中身が切れない大きさにする（画面に収まる範囲で）。最初の 1 回は、最初の大きさも決める。"""
         first = not getattr(self, "_fitted", False)
         self._fitted = True
+        self._refit_sizer()
         W.fit_window(self, default=(1020, 990), floor=(940, 860), slack_h=80, first=first)
+        self._schedule_layout()
 
     # ── 設定の収集・反映 ──────────────────────────────────────────────────────────────
     def line_chars(self) -> int:
@@ -1236,13 +1288,16 @@ class SnipSyncApp(_Base):
         if self.player is None:
             return
         if not self._transport_ready() or not self._stats:
+            self._clock_text = ""
             self.play_time.configure(text="")
             return
         pos = self.player.position if self.player.loaded else 0.0
         text = f"{W.fmt_time(pos)} / {W.fmt_time(self._stats['result'])}"
         if self.player.loaded:                                   # 字幕の時刻は、カット後の時間。上の波形の目盛りは、元の動画の時間。両方を見せる
             text += "   " + self.t("tr_source_time", W.fmt_time(self.player.source_position))
-        self.play_time.configure(text=text)
+        if text != self._clock_text:                             # 表示は 1 秒単位。変わったときだけ、部品を描き直す
+            self._clock_text = text
+            self.play_time.configure(text=text)
 
     def _reset_player(self):
         if self.player is not None:
@@ -1306,7 +1361,7 @@ class SnipSyncApp(_Base):
 
     def _start_tick(self):
         if self._tick_job is None:
-            self._tick_job = self.after(40, self._tick)
+            self._tick_job = self.after(16, self._tick)
 
     def _tick(self):
         self._tick_job = None
@@ -1333,10 +1388,12 @@ class SnipSyncApp(_Base):
         self.cutmap.resume_follow()
         self._with_player(lambda: self.player.seek_source(source_sec))
 
-    def play_from(self, edited_sec: float, source: str | None = None) -> str | None:
+    def play_from(self, edited_sec: float, source: str | None = None, source_sec: float | None = None) -> str | None:
         """編集後の時刻 edited_sec へ再生位置を移し、そこから再生する（字幕編集ウィンドウから呼ぶ）。
         source: その字幕の動画。メイン画面が、別の動画の波形を出しているときは、その時刻へ再生すると、音と字幕が合わない。
         一覧にあれば、波形をその動画に切り替えて（計算が終わってから、もう一度押してもらう）、無ければ、再生しない。
+        source_sec: 字幕のタイムラインで、edited_sec を、元の動画の時刻にしたもの。分かっていれば、こちらで移る
+        （本体のプレビューの区間が、字幕の区間と違っていても、同じ音の所へ移る）。無ければ、edited_sec を、プレビューの時間で見る。
         できないときは、利用者に見せる文言のキーを返す。"""
         if self.player is None:
             return "tr_unavailable"
@@ -1352,7 +1409,10 @@ class SnipSyncApp(_Base):
             return "ed_play_not_ready"
 
         def go():
-            self.player.seek(edited_sec)
+            if source_sec is not None:
+                self.player.seek_source(source_sec)
+            else:
+                self.player.seek(edited_sec)
             self.player.play()
 
         self.cutmap.resume_follow()
@@ -1459,7 +1519,7 @@ class SnipSyncApp(_Base):
     def _log(self, msg, tag=""):
         def _ins():
             self.console.configure(state="normal")
-            self.console._textbox.insert("end", msg + "\n", tag) if tag else self.console.insert("end", msg + "\n")
+            self.console.insert("end", msg + "\n", tag) if tag else self.console.insert("end", msg + "\n")
             self.console.configure(state="disabled")
             self.console.see("end")
         self.after(0, _ins)
@@ -1643,7 +1703,10 @@ class SnipSyncApp(_Base):
                                   model_cache=model_cache, on_progress=self._progress_threadsafe)
             timeline = self._timeline_info(result, inp, params)
             if result.pending_paths and not result.stopped:
-                self._review_and_wait(result, inp.stem if stem is None else stem, str(inp), timeline, (idx, total))
+                info = self._review_and_wait(result, inp.stem if stem is None else stem, str(inp), timeline, (idx, total))
+                if info and info.get("retimed"):          # 確認中に、手動の区間を変えた: 区間も、設定も、新しいものにする
+                    self._run_settings = {**self._run_settings, "manual": (info.get("settings") or {}).get("manual", [])}
+                    timeline = self._timeline_info(result, inp, params)
             elif result.ok and not result.stopped and result.srt_path and result.cues:
                 for line in srt_placement_lines(min(c.start for c in result.cues), timeline.get("tb"), self.t):
                     self._log(line, "info")
@@ -1737,7 +1800,35 @@ class SnipSyncApp(_Base):
             self._log(self.t("log_review_saved", ", ".join(p.name for p in written.values())), "success")
         else:
             self._log(self.t("log_review_discarded"), "warn")
-        self._add_speaker_markers(result, outcome)
+        info = outcome["info"]
+        if info.get("retimed") and result.timeline_path:
+            self._rewrite_after_review(result, outcome)       # 確認中に、手動の区間を変えた: タイムラインを、新しい区間で書き直す
+        else:
+            self._add_speaker_markers(result, outcome)
+        return info
+
+    def _rewrite_after_review(self, result, outcome):
+        """確認中に、手動のカット・倍速を変えた。字幕の時刻は付け直してあるので、タイムライン（と、マーカー）も、同じ区間で書き直す。"""
+        info = outcome["info"]
+        tl, settings = dict(info["timeline"]), info["settings"]
+        tl_path = Path(result.timeline_path)
+        stem = tl_path.name[:-len(tl_path.suffix)] if tl_path.suffix else tl_path.name
+        stem = stem[:-len("_snipsynced")] if stem.endswith("_snipsynced") else stem
+        self._log(self.t("log_retimed_rewrite"), "info")
+        try:
+            ok, detail, rerun = self._rewrite_timeline(
+                timeline=tl, settings=settings, out_dir=tl_path.parent, stem=stem,
+                cues=info["saved_cues"] or [], names=info["names"], saved=bool(outcome["saved"]))
+        except Exception as exc:
+            ok, detail, rerun = False, str(exc) or type(exc).__name__, None
+        result.speaker_markers_pending = False
+        if not ok:
+            self._log(self.t("log_retimed_rewrite_failed", detail), "error")
+            return
+        result.chunks, result.chunks_tb = [list(c) for c in tl["chunks"]], float(tl["tb"])
+        if rerun is not None:
+            result.markers_added = rerun.markers_added
+            result.marker_cuts, result.marker_edl_path = rerun.marker_cuts, rerun.marker_edl_path
 
     def _add_speaker_markers(self, result, outcome):
         """保存した字幕（編集後）から、話者交代のマーカーをタイムラインへ入れる。"""
@@ -1944,17 +2035,15 @@ class SnipSyncApp(_Base):
         if not (result.ok and chunks and tb and result.timeline_path):
             return {}
         return {"path": str(result.timeline_path), "source": str(source), "tb": tb,
-                "chunks": chunks, "export": params.export_key, "markers": bool(params.markers)}
+                "chunks": chunks, "base_chunks": getattr(result, "base_chunks", None) or chunks,
+                "export": params.export_key, "markers": bool(params.markers)}
 
-    def reexport_timeline(self, *, timeline, settings, out_dir, stem, cues, names, on_done) -> bool:
-        """タイムラインを、いまの区間（手動の区間を含む）で書き直す（別のスレッドで）。字幕の保存は、呼ぶ側で済ませておく。
-        ほかの処理の最中なら、始めず False。終わったら、on_done(成功か, 名前または理由) を、画面のスレッドで呼ぶ。"""
-        if self.running:
-            return False
+    def _rewrite_timeline(self, *, timeline, settings, out_dir, stem, cues, names, saved: bool = True):
+        """タイムライン（と、マーカー）を、settings の手動の区間で書き直す。呼んだスレッドで、最後まで行う。
+        返す: (成功か, 名前または理由, 書き直した処理の結果)。"""
         source = Path(timeline.get("source", ""))
         if not source.exists():
-            self.after(0, lambda: on_done(False, self.t("ed_reexport_nosource")))
-            return True
+            return False, self.t("ed_reexport_nosource"), None
         params = PipelineParams(
             margin=float(settings.get("margin", 0.2)), threshold=float(settings.get("threshold", 4.0)),
             export_key=timeline.get("export", "resolve"), do_srt=False, model_size="small",
@@ -1962,27 +2051,37 @@ class SnipSyncApp(_Base):
             silent_speed=float(settings.get("speed", 8.0)) if settings.get("silence") == "speed" else None,
             markers=bool(timeline.get("markers")), keep_chunks=True, punctuate=False,
             manual_edits=tuple(manual_from_json(settings.get("manual"))), out_stem=stem, ui_lang=self.lang)
+        ae = get_auto_editor_path(self._log)
+        result = run_pipeline(ae, source.resolve(), Path(out_dir), params, on_log=self._log,
+                              should_stop=lambda: False, tr=self.t)
+        if not result.ok:
+            return False, self.t("ed_reexport_failed_run"), result
+        if params.markers:                              # 話者交代のマーカーを、いまの字幕で足す
+            result.speaker_markers_pending = True
+            self._add_speaker_markers(result, {"saved": saved, "info": {"saved_cues": cues, "names": names}})
+        expected = timeline.get("chunks")
+        if expected and [list(c) for c in result.chunks] != [list(c) for c in expected]:
+            self._log(self.t("log_reexport_mismatch"), "warn")
+        return True, Path(result.timeline_path).name, result
+
+    def reexport_timeline(self, *, timeline, settings, out_dir, stem, cues, names, on_done) -> bool:
+        """タイムラインを、いまの区間（手動の区間を含む）で書き直す（別のスレッドで）。字幕の保存は、呼ぶ側で済ませておく。
+        ほかの処理の最中なら、始めず False。終わったら、on_done(成功か, 名前または理由) を、画面のスレッドで呼ぶ。"""
+        if self.running:
+            return False
+        if not Path(timeline.get("source", "")).exists():
+            self.after(0, lambda: on_done(False, self.t("ed_reexport_nosource")))
+            return True
         self.running, self.stop_requested = True, False
         self.btn_start.enable(False)
         self.progress.configure(mode="indeterminate")
         self.progress.start()
-        expected = timeline.get("chunks")
 
         def work():
             ok, detail = False, ""
             try:
-                ae = get_auto_editor_path(self._log)
-                result = run_pipeline(ae, source.resolve(), Path(out_dir), params, on_log=self._log,
-                                      should_stop=lambda: False, tr=self.t)
-                if result.ok:
-                    if params.markers:                              # 話者交代のマーカーを、いまの字幕で足す
-                        result.speaker_markers_pending = True
-                        self._add_speaker_markers(result, {"saved": True, "info": {"saved_cues": cues, "names": names}})
-                    if expected and [list(c) for c in result.chunks] != [list(c) for c in expected]:
-                        self._log(self.t("log_reexport_mismatch"), "warn")
-                    ok, detail = True, Path(result.timeline_path).name
-                else:
-                    detail = self.t("ed_reexport_failed_run")
+                ok, detail, _ = self._rewrite_timeline(timeline=timeline, settings=settings, out_dir=out_dir,
+                                                       stem=stem, cues=cues, names=names)
             except Exception as exc:
                 detail = str(exc) or type(exc).__name__
             finally:

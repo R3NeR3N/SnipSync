@@ -2530,24 +2530,73 @@ def test_a_single_file_review_window_shows_no_file_label(app, monkeypatch, tmp_p
 def test_the_log_area_can_be_resized_by_dragging_its_grip(app):
     import types
     app._grip_reset()
-    app.update_idletasks()
-    natural = app._upper_natural()
-    size = app.geometry().split("+")[0]
+    app._layout(1300)
+    natural = app.upper.winfo_reqheight()
+    top0 = int(app.dock.place_info()["y"])
+    assert top0 == natural                                                              # 標準: 上の欄の、すぐ下から、下の欄が始まる
     try:
-        assert app._upper_fits()                                                       # 初めは、中身がすべて見える高さ
-        app._grip_start = (500, natural)
-        app._grip_drag(types.SimpleNamespace(y_root=500 - 100))                       # 取っ手を上へ 100 ドラッグ: ログ欄が高くなる = 上の枠が低くなる
-        assert not app._upper_fits() and int(app.upper.cget("height")) == natural - 100
-        app._grip_drag(types.SimpleNamespace(y_root=500 - 40))                        # 少し下へ戻す: ログ欄が低くなる = 上の枠が高くなる
-        assert int(app.upper.cget("height")) == natural - 40
-        app._grip_drag(types.SimpleNamespace(y_root=500 - 10_000))                    # 上へ引きすぎても、上の枠は、下限で止まる
-        assert int(app.upper.cget("height")) == app.UPPER_MIN
-        app._grip_drag(types.SimpleNamespace(y_root=500 + 10_000))                    # 下へ引ききると、元の状態（中身がすべて見える）に戻る
-        assert app._upper_fits()
-        assert app.geometry().split("+")[0] == size                                   # この間、ウィンドウの大きさは、変わらない
+        app._grip_press(types.SimpleNamespace(y_root=500))
+        assert app.console._textbox.winfo_manager() == ""                               # ドラッグ中は、ログの文字を描かない（描き直しが重いため）
+        app._grip_drag(types.SimpleNamespace(y_root=500 - 100))                         # 取っ手を上へ 100: ログ欄が高くなる = 下の欄の上端が上がる
+        app._layout(1300)
+        assert int(app.dock.place_info()["y"]) == natural - 100 and app._log_extra == 100
+        app._grip_drag(types.SimpleNamespace(y_root=500 - 40))                          # 少し下へ戻す: ログ欄が低くなる
+        app._layout(1300)
+        assert int(app.dock.place_info()["y"]) == natural - 40
+        app._grip_drag(types.SimpleNamespace(y_root=500 - 10_000))                      # 上へ引きすぎても、見出しの下で止まる
+        app._layout(1300)
+        assert int(app.dock.place_info()["y"]) == app._upper_floor()
+        app._grip_drag(types.SimpleNamespace(y_root=500 + 10_000))                      # 下へ引ききると、標準に戻る
+        app._layout(1300)
+        assert int(app.dock.place_info()["y"]) == natural and app._log_extra == 0
+        app._grip_release()
+        assert app.console._textbox.winfo_manager() == "grid"                           # 離したら、ログの文字が戻る
     finally:
+        app._grip_release()
         app._grip_reset()
-    assert app._upper_fits()                                                          # ダブルクリックで、元に戻る
+        app._layout(1300)
+    assert int(app.dock.place_info()["y"]) == natural                                   # ダブルクリックで、標準に戻る
+
+
+def test_a_short_window_keeps_the_lower_area_whole_and_clips_the_upper_one(app):
+    app._grip_reset()
+    need = app.dock.winfo_reqheight()
+    app._layout(app.upper.winfo_reqheight() + need - 150)                               # 窓が低い: 下の欄は、欠けさせず、上の欄の下側が隠れる
+    assert int(app.dock.place_info()["y"]) == app.upper.winfo_reqheight() - 150
+    assert int(app.dock.place_info()["height"]) == need
+    app._layout(1300)
+
+
+def test_the_log_view_behaves_like_the_text_box_it_replaced(app):
+    log = app.console
+    pump(app)                                                                           # 前の試験のログの書き込みを、先に終わらせる
+    log.configure(state="normal")
+    log.delete("1.0", "end")
+    log.insert("end", "一行目\n")
+    log.insert("end", "二行目\n", "error")
+    log.configure(state="disabled")
+    assert log.get("1.0", "end").strip() == "一行目\n二行目"
+    assert "error" in log._textbox.tag_names("2.0")
+    log.configure(state="normal")
+    log.delete("1.0", "end")
+    log.configure(state="disabled")
+    assert log.get("1.0", "end").strip() == ""
+
+
+def test_a_button_is_not_redrawn_when_it_already_has_the_requested_state(app, monkeypatch):
+    btn = app.btn_start
+    btn.enable(True)
+    calls = []
+    real = btn.configure
+    monkeypatch.setattr(btn, "configure", lambda *a, **k: (calls.append(k), real(*a, **k))[1])
+    btn.enable(True)                                                                    # すでに、押せる状態: 何もしない
+    assert calls == []
+    btn.enable(False)
+    changed = len(calls)
+    btn.enable(False)
+    assert changed >= 1 and len(calls) == changed                                      # 2 回目は、何も変えない
+    btn.enable(True)
+    assert str(btn.cget("state")) == "normal"
 
 
 def test_the_clock_shows_both_the_cut_time_and_the_source_time(app, monkeypatch):
@@ -2560,3 +2609,175 @@ def test_the_clock_shows_both_the_cut_time_and_the_source_time(app, monkeypatch)
     monkeypatch.setattr(app, "_stats", {"result": 40.0}, raising=False)
     app._update_clock()
     assert app.play_time.cget("text") == "0:39 / 0:40   " + app.t("tr_source_time", "1:02")
+
+
+# ── 本体の手動のカット・倍速が、開いている字幕の画面の時刻に届く ───────────────────────────────────
+def _tl(tmp_path, chunks=None, export="resolve", base=True):
+    base_chunks = [[0, 300, 1.0]]                                                       # 30fps で 10 秒、ぜんぶ残す
+    tl = {"path": str(tmp_path / "talk_snipsynced.fcpxml"), "source": str(tmp_path / "talk.mp4"), "tb": 30.0,
+          "chunks": chunks or base_chunks, "export": export, "markers": False}
+    if base:
+        tl["base_chunks"] = base_chunks
+    return tl
+
+
+def _review(app, monkeypatch, tmp_path, **kw):
+    from snipsync.ui import subtitle_editor as se
+    monkeypatch.setenv("APPDATA", str(tmp_path / "cfg"))
+    cues = [Cue(0.0, 2.0, "最初", 0), Cue(5.0, 8.0, "あとの字幕", 1)]
+    monkeypatch.setattr(app, "show_source", lambda source: None)
+    return se.SubtitleEditor(app, cues, "talk", {"srt": tmp_path / "talk.srt"}, pending=True,
+                             source=str(tmp_path / "talk.mp4"), settings={"manual": []},
+                             timeline=kw.pop("timeline", _tl(tmp_path)), **kw)
+
+
+def _close_review(ed):
+    ed.editor.dirty = False
+    ed.destroy()
+
+
+def test_a_manual_cut_in_the_main_window_retimes_the_subtitles_of_an_open_review_window(app, monkeypatch, tmp_path):
+    from snipsync.core.manualcuts import CUT, ManualEdit
+    ed = _review(app, monkeypatch, tmp_path)
+    try:
+        ed.manual_changed(str(tmp_path / "talk.mp4"), [ManualEdit(2.0, 4.0, CUT)])     # 2〜4 秒を切る: そのあとの字幕は、2 秒ぶん早くなる
+        assert [(c.start, c.end) for c in ed.editor.cues] == [(0.0, 2.0), (3.0, 6.0)]
+        assert ed.editor.dirty and ed._retimed
+        assert ed.timeline["chunks"] != [[0, 300, 1.0]] and not ed.timeline.get("export_pending")   # 処理の途中: 書き直しは、閉じたあと
+        assert ed.settings["manual"] and ed.settings["manual"][0][2] == "cut"
+        assert app.t("ed_retimed_pending") in ed.status.cget("text")
+        ed.manual_changed(str(tmp_path / "talk.mp4"), [])                                # 切るのをやめる: もとの時刻に戻る
+        assert [(c.start, c.end) for c in ed.editor.cues] == [(0.0, 2.0), (5.0, 8.0)]
+        assert ed.timeline["chunks"] == [[0, 300, 1.0]] and ed.settings["manual"] == []
+    finally:
+        _close_review(ed)
+
+
+def test_a_manual_cut_over_a_subtitle_removes_it_and_says_so(app, monkeypatch, tmp_path):
+    from snipsync.core.manualcuts import CUT, ManualEdit
+    ed = _review(app, monkeypatch, tmp_path)
+    try:
+        ed.manual_changed(str(tmp_path / "talk.mp4"), [ManualEdit(4.5, 8.5, CUT)])
+        assert [c.text for c in ed.editor.cues] == ["最初"]
+        assert app.t("ed_retimed_dropped", 1) in ed.status.cget("text")
+    finally:
+        _close_review(ed)
+
+
+def test_a_manual_change_for_another_video_or_with_no_change_leaves_the_subtitles_alone(app, monkeypatch, tmp_path):
+    from snipsync.core.manualcuts import CUT, ManualEdit
+    ed = _review(app, monkeypatch, tmp_path)
+    try:
+        ed.manual_changed(str(tmp_path / "other.mp4"), [ManualEdit(2.0, 4.0, CUT)])
+        ed.manual_changed(str(tmp_path / "talk.mp4"), [])                                # 区間は、いまと同じ
+        assert [(c.start, c.end) for c in ed.editor.cues] == [(0.0, 2.0), (5.0, 8.0)]
+        assert not ed.editor.dirty and not ed._retimed
+    finally:
+        _close_review(ed)
+
+
+def test_manual_changes_cannot_be_applied_to_cut_media_or_old_sessions_and_the_window_says_why(app, monkeypatch, tmp_path):
+    from snipsync.core.manualcuts import CUT, ManualEdit
+    for kw, key in (({"timeline": _tl(tmp_path, export="media")}, "ed_manual_media"),
+                    ({"timeline": _tl(tmp_path, base=False)}, "ed_manual_old")):
+        ed = _review(app, monkeypatch, tmp_path, **kw)
+        try:
+            ed.manual_changed(str(tmp_path / "talk.mp4"), [ManualEdit(2.0, 4.0, CUT)])
+            assert [(c.start, c.end) for c in ed.editor.cues] == [(0.0, 2.0), (5.0, 8.0)]
+            assert ed.status.cget("text") == app.t(key)
+        finally:
+            _close_review(ed)
+
+
+def test_an_edit_after_the_run_marks_the_timeline_for_rewriting_on_save(app, monkeypatch, tmp_path):
+    from snipsync.core.manualcuts import CUT, ManualEdit
+    from snipsync.ui import subtitle_editor as se
+    monkeypatch.setenv("APPDATA", str(tmp_path / "cfg"))
+    monkeypatch.setattr(app, "show_source", lambda source: None)
+    entries = _entries(tmp_path, 2)
+    for e in entries:
+        e["timeline"] = _tl(tmp_path)
+        e["timeline"]["source"] = e["source"]
+        e["settings"] = {"manual": []}
+        e["cues"] = [Cue(0.0, 2.0, "最初", 0), Cue(5.0, 8.0, "あとの字幕", 1)]
+    ed = se.SubtitleEditor(app, files=entries, file_index=0)
+    try:
+        ed.manual_changed(entries[1]["source"], [ManualEdit(2.0, 4.0, CUT)])            # 開いていない 2 件目: 裏で付け直す
+        assert ed.editor.cue(1).start == 5.0                                            # 開いている 1 件目は、そのまま
+        assert entries[1]["retimed"] and entries[1]["timeline"]["export_pending"]
+        ed.manual_changed(entries[0]["source"], [ManualEdit(2.0, 4.0, CUT)])            # 開いている 1 件目
+        assert ed.editor.cue(1).start == 3.0 and ed.editor.dirty and ed.timeline["export_pending"]
+        monkeypatch.setattr(se.messagebox, "askyesnocancel", lambda *a, **k: False)
+        ed.switch_file(1)                                                               # 2 件目を開くと、付け直した時刻が、未保存の変更として出る
+        assert ed.editor.cue(1).start == 3.0 and ed.editor.dirty
+    finally:
+        ed.editor.dirty = False
+        ed.destroy()
+
+
+def test_the_closing_report_tells_the_run_that_the_timeline_needs_rewriting(app, monkeypatch, tmp_path):
+    from snipsync.core.manualcuts import CUT, ManualEdit
+    from snipsync.ui import subtitle_editor as se
+    got = {}
+    ed = _review(app, monkeypatch, tmp_path, on_closed=lambda cues, saved, paths, info: got.update(info=info, saved=saved))
+    ed.manual_changed(str(tmp_path / "talk.mp4"), [ManualEdit(2.0, 4.0, CUT)])
+    monkeypatch.setattr(se.messagebox, "askyesnocancel", lambda *a, **k: False)          # 保存せずに閉じる
+    ed._close()
+    assert got["info"]["retimed"] and got["info"]["timeline"]["chunks"] and got["info"]["settings"]["manual"]
+
+
+def test_clicking_a_time_plays_from_the_cue_position_in_the_source_not_the_previews_time(app, monkeypatch, tmp_path):
+    from snipsync.core.manualcuts import CUT, ManualEdit
+    ed = _review(app, monkeypatch, tmp_path)
+    calls = []
+    monkeypatch.setattr(app, "play_from", lambda *a, **k: calls.append(a) or None)
+    try:
+        ed.manual_changed(str(tmp_path / "talk.mp4"), [ManualEdit(2.0, 4.0, CUT)])
+        ed._play_cue(1)                                                                  # 字幕の頭は、編集後 3.0 秒 = 元の動画の 5.0 秒
+        edited, source, source_sec = calls[-1]
+        assert edited == 3.0 and source == str(tmp_path / "talk.mp4") and source_sec == pytest.approx(5.0)
+    finally:
+        _close_review(ed)
+
+
+def test_a_manual_change_in_the_main_window_is_passed_to_the_open_editors(app, monkeypatch, tmp_path):
+    from snipsync.core.manualcuts import CUT, ManualEdit
+
+    class Spy:
+        calls: list = []
+
+        def manual_changed(self, source, edits):
+            Spy.calls.append((source, list(edits)))
+
+    monkeypatch.setattr(app, "_open_editors", lambda: [Spy()])
+    monkeypatch.setattr(app, "_mark_stale", lambda: None)
+    monkeypatch.setattr(app, "_update_manual", lambda: None)
+    monkeypatch.setattr(type(app), "current_file", property(lambda self: str(tmp_path / "talk.mp4")))
+    app.manual_edits = [ManualEdit(2.0, 4.0, CUT)]
+    try:
+        app._manual_changed()
+    finally:
+        app.manual_edits = []
+    assert Spy.calls == [(str(tmp_path / "talk.mp4"), [ManualEdit(2.0, 4.0, CUT)])]
+
+
+def test_after_a_review_with_manual_changes_the_timeline_is_rewritten_with_the_new_sections(app, monkeypatch, tmp_path):
+    import types
+    seen = {}
+
+    def fake_rewrite(**kw):
+        seen.update(kw)
+        return True, "talk_snipsynced.fcpxml", types.SimpleNamespace(markers_added=3, marker_cuts=["m"], marker_edl_path=None)
+
+    monkeypatch.setattr(app, "_rewrite_timeline", fake_rewrite)
+    monkeypatch.setattr(app, "_log", lambda *a, **k: None)
+    result = types.SimpleNamespace(timeline_path=tmp_path / "talk_snipsynced.fcpxml", speaker_markers_pending=True, chunks=[],
+                                   chunks_tb=0.0, markers_added=0, marker_cuts=[], marker_edl_path=None)
+    new_chunks = [[0, 60, 1.0], [120, 300, 1.0]]
+    outcome = {"saved": True, "info": {"saved_cues": [Cue(0.0, 1.0, "a", 0)], "names": {},
+                                       "timeline": {**_tl(tmp_path), "chunks": new_chunks},
+                                       "settings": {"manual": [{"start": 2.0}]}}}
+    app._rewrite_after_review(result, outcome)
+    assert seen["stem"] == "talk" and seen["out_dir"] == tmp_path and seen["settings"] == {"manual": [{"start": 2.0}]}
+    assert result.chunks == new_chunks and result.chunks_tb == 30.0 and result.markers_added == 3
+    assert result.marker_cuts == ["m"] and result.speaker_markers_pending is False

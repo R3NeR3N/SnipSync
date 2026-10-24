@@ -106,7 +106,7 @@ def test_text_with_underscores_is_not_set_in_biz_ud():
     assert not any("BIZ" in n for n in T._LITERAL_NAMES)
     src = (SRC / "snipsync" / "ui" / "app.py").read_text(encoding="utf-8")
     assert re.search(r'self\.folder_lbl = W\.label\(row, "", "literal"', src)
-    assert re.search(r'self\.console = ctk\.CTkTextbox\([^)]*font=T\.font\(ctk, "literal"\)', src, re.S)
+    assert re.search(r'self\.console = W\.LogView\([^)]*font=T\.font\(ctk, "literal"\)', src, re.S)
 
 
 # ── 文言 ─────────────────────────────────────────────────────────────────────────────
