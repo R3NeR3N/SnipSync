@@ -1,0 +1,171 @@
+"""編集後の音を聞く（再生・一時停止・前後のカットへ・速度）。音の中身は snipsync.core.player。
+
+位置は、音声デバイスの時計から、なめらかに推定している（Player.position）。画面への知らせは、約 60 回/秒。
+"""
+from __future__ import annotations
+
+from PySide6.QtCore import QObject, QTimer, Signal
+
+from snipsync.core.player import PLAY_SR, EditedAudio, Player, PlayerError, sounddevice_available
+from snipsync.core.vad import decode_mix
+from snipsync.gui.tasks import GuiCall, run_background
+
+TICK_MS = 16
+
+
+class PlaybackController(QObject):
+    stateChanged = Signal()                # 再生・停止・読み込み中・準備できた/できない
+    positionChanged = Signal(float, float)   # (元の時刻, 編集後の時刻)
+    errorOccurred = Signal(str)
+
+    def __init__(self, project, preview, gui: GuiCall):
+        super().__init__()
+        self.project, self.preview, self.gui = project, preview, gui
+        self.player = Player() if sounddevice_available() else None
+        self.rate = 1.0
+        self.loading = False
+        self._timer = QTimer(self)
+        self._timer.setInterval(TICK_MS)
+        self._timer.timeout.connect(self._tick)
+        project.currentChanged.connect(lambda _d: self.reset())
+        preview.updated.connect(lambda _d: self.reset())          # 新しい結果の区間で、次の再生時に組み立て直す
+        preview.stateChanged.connect(self._on_preview_state)
+
+    # ── 状態 ──
+    @property
+    def available(self) -> bool:
+        return self.player is not None
+
+    @property
+    def ready(self) -> bool:
+        """いま、再生の操作ができるか（結果が出ていて、古くなく、音を準備している最中でもない）。"""
+        doc = self.project.current
+        return (self.player is not None and doc is not None and doc.preview is not None
+                and not self.preview.stale and not self.preview.busy and not self.loading)
+
+    @property
+    def playing(self) -> bool:
+        return bool(self.player and self.player.playing)
+
+    @property
+    def loaded(self) -> bool:
+        return bool(self.player and self.player.loaded)
+
+    @property
+    def position(self) -> float:
+        return self.player.position if self.loaded else 0.0
+
+    @property
+    def source_position(self) -> float | None:
+        return self.player.source_position if self.loaded else None
+
+    def _on_preview_state(self) -> None:
+        if self.player is not None and self.player.playing and (self.preview.stale or self.preview.busy):
+            self.player.pause()            # 設定が変わった: 古い設定の音を流し続けない
+            self._timer.stop()
+        self.stateChanged.emit()
+
+    def reset(self) -> None:
+        if self.player is not None:
+            self.player.unload()
+        self._timer.stop()
+        self.stateChanged.emit()
+
+    def close(self) -> None:
+        if self.player is not None:
+            self.player.close()
+        self._timer.stop()
+
+    # ── 操作 ──
+    def _with_player(self, action) -> None:
+        """音の準備ができていれば action を実行する。まだなら、元の音を読み込み、編集後の音を組み立ててから実行する。"""
+        if not self.ready:
+            return
+        if self.player.loaded:
+            self._run(action)
+            return
+        doc = self.project.current
+        result = doc.preview
+        self.loading = True
+        self.stateChanged.emit()
+
+        def work():
+            if doc.play_samples is None:
+                doc.play_samples = decode_mix(doc.path, PLAY_SR)
+            return EditedAudio.build(doc.play_samples, result.chunks, result.fps, PLAY_SR)
+
+        def done(audio, error):
+            self.loading = False
+            if error is not None:
+                self.errorOccurred.emit(error)
+            elif doc is self.project.current and result is doc.preview:     # 準備中に設定が変わっていなければ
+                self.player.load(audio, self.rate)
+                self._run(action)
+                return
+            self.stateChanged.emit()
+
+        run_background(self.gui, work, done)
+
+    def _run(self, action) -> None:
+        try:
+            action()
+        except PlayerError as exc:
+            self.errorOccurred.emit(str(exc))
+        if self.player.playing:
+            self._timer.start()
+        self.stateChanged.emit()
+        self._emit_position()
+
+    def _emit_position(self) -> None:
+        if self.loaded:
+            self.positionChanged.emit(self.player.source_position, self.player.position)
+
+    def _tick(self) -> None:
+        self._emit_position()
+        if not self.player.playing:                    # 末尾まで再生した
+            self._timer.stop()
+            self.stateChanged.emit()
+
+    def toggle(self) -> None:
+        self._with_player(self.player.toggle)
+
+    def next_cut(self) -> None:
+        self._with_player(self.player.next_cut)
+
+    def prev_cut(self) -> None:
+        self._with_player(self.player.prev_cut)
+
+    def seek_source(self, source_sec: float) -> None:
+        """元の時刻へ移る（再生は始めない）。"""
+        self._with_player(lambda: self.player.seek_source(source_sec))
+
+    def play_from_source(self, source_sec: float) -> None:
+        """元の時刻から、再生を始める（字幕の時刻を押したとき）。"""
+        def go():
+            self.player.seek_source(source_sec)
+            self.player.play()
+        self._with_player(go)
+
+    def play_from_edited(self, edited_sec: float) -> None:
+        """編集後（カットしたあと）の時刻から、再生を始める（字幕のタイムラインが無いとき）。"""
+        def go():
+            self.player.seek(edited_sec)
+            self.player.play()
+        self._with_player(go)
+
+    def set_rate(self, rate: float) -> None:
+        self.rate = float(rate)
+        if self.player is None or not self.player.loaded:
+            return
+        self.loading = True                # 変換中は操作を止める（長い音声では数秒かかる）
+        self.stateChanged.emit()
+
+        def work():
+            self.player.set_rate(self.rate)
+
+        def done(_result, _error):
+            self.loading = False
+            self.stateChanged.emit()
+            self._emit_position()
+
+        run_background(self.gui, work, done)

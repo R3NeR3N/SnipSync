@@ -1,0 +1,601 @@
+"""Qt 版の画面（波形・作業の欄・字幕の欄・メイン画面・補助の画面）。画面なし（offscreen）で動かす。"""
+import os
+import sys
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+pytest.importorskip("PySide6")
+
+from PySide6.QtCore import QPoint, QPointF, Qt  # noqa: E402
+from PySide6.QtGui import QWheelEvent  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
+
+from snipsync.core.manualcuts import CUT, SPEED, ManualEdit  # noqa: E402
+from snipsync.core.subtitles import Cue  # noqa: E402
+from snipsync.gui.document import SubtitleDoc  # noqa: E402
+from snipsync.gui.project import FileDoc  # noqa: E402
+
+BASE = [[0, 300, 1.0]]
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    return QApplication.instance() or QApplication([])
+
+
+@pytest.fixture
+def win(qapp, tmp_path, monkeypatch):
+    monkeypatch.setenv("APPDATA", str(tmp_path / "cfg"))          # 設定ファイルは一時フォルダへ
+    from snipsync.gui import preview as pv
+    from snipsync.gui.app import create_window
+
+    def fake_compute(path, cfg, ae, cache):
+        cache["path"], cache["samples"] = path, None
+        peaks = np.abs(np.sin(np.linspace(0, 40, 600)))
+        return SimpleNamespace(peaks=peaks, regions=[(2.0, 3.0, "cut"), (6.0, 7.0, "speed")], duration=10.0, fps=30.0,
+                               stats={"original": 10.0, "result": 8.0, "saved_pct": 20, "cuts": 2}, chunks=[(0, 300, 1.0)])
+
+    monkeypatch.setattr(pv, "compute_preview", fake_compute)
+    monkeypatch.setattr(pv, "get_auto_editor_path", lambda log: Path("ae.exe"))
+    w = create_window(qapp, "ja")
+    w.show()
+    pump(qapp)
+    yield w
+    w.ctx.playback.close()
+    w._forced_close = True
+    w.close()
+    w.deleteLater()
+    pump(qapp, 20)
+
+
+def pump(app, ms: int = 80):
+    end = time.time() + ms / 1000
+    while time.time() < end:
+        app.processEvents()
+        time.sleep(0.005)
+
+
+def load_media(win, qapp, tmp_path, name="talk.wav"):
+    f = tmp_path / name
+    f.write_bytes(b"")
+    assert win.set_files([str(f)])
+    for _ in range(100):
+        pump(qapp, 30)
+        if win.project.current.preview is not None:
+            break
+    return win.project.current
+
+
+def timeline(tmp_path, chunks=None, export="resolve"):
+    return {"path": str(tmp_path / "talk_snipsynced.fcpxml"), "source": str(tmp_path / "talk.wav"), "tb": 30.0,
+            "chunks": chunks or BASE, "base_chunks": BASE, "export": export, "markers": False}
+
+
+def attach_subs(win, qapp, doc, tmp_path, n=3):
+    cues = [Cue(0.0, 2.0, "最初の字幕", 0), Cue(2.0, 4.0, "二つ目", 1), Cue(5.0, 8.0, "あとの字幕", 1)][:n]
+    doc.sub = SubtitleDoc(cues=cues, stem="talk", paths={"srt": tmp_path / "talk.srt"}, source=doc.path,
+                          settings={"manual": []}, timeline=timeline(tmp_path), pending=True)
+    doc.set_status("review")
+    doc.changed.emit("subs")
+    pump(qapp)
+    return doc.sub
+
+
+# ── 波形 ──────────────────────────────────────────────────────────────────────────────────
+def test_the_waveform_zooms_pans_and_follows_the_playhead(win, qapp, tmp_path):
+    load_media(win, qapp, tmp_path)
+    w = win.work.wave
+    assert w.has_data and w.view() == (0.0, 10.0) and not w.zoomed
+    w.zoom_time(0.5, 5.0)
+    a, b = w.view()
+    assert w.zoomed and b - a == pytest.approx(5.0) and a <= 5.0 <= b
+    w.pan(1.0)
+    assert w.view()[0] == pytest.approx(a + 1.0)
+    w.center_on(8.0)
+    assert w.view()[1] == pytest.approx(10.0)
+    w.zoom_all()
+    assert not w.zoomed
+    w.zoom_gain(1)
+    assert w.gain == 1.5
+    w.reset_gain()
+    assert w.gain == 1.0
+    w.zoom_time(0.5, 2.0)
+    w.resume_follow()
+    w.follow(9.0)                                                      # 再生位置が外にある: 真ん中に出す
+    assert w.view()[0] <= 9.0 <= w.view()[1]
+    w.pan(-1.0)                                                         # 利用者が動かした: 次の再生まで、追いかけない
+    before = w.view()
+    w.follow(9.5)
+    assert w.view() == before
+    w.resume_follow()
+    w.follow(9.5)
+    assert w.view() != before
+
+
+def test_clicking_the_waveform_seeks_and_dragging_selects_a_section(win, qapp, tmp_path):
+    load_media(win, qapp, tmp_path)
+    w = win.work.wave
+    seeks, sels = [], []
+    w.seekRequested.connect(seeks.append)
+    w.selectionChanged.connect(sels.append)
+    y = w.height() // 2
+    QTest.mouseClick(w, Qt.LeftButton, Qt.NoModifier, QPoint(w.width() // 2, y))
+    assert seeks and seeks[0] == pytest.approx(5.0, abs=0.1)
+    QTest.mousePress(w, Qt.LeftButton, Qt.NoModifier, QPoint(int(w.width() * 0.2), y))
+    QTest.mouseMove(w, QPoint(int(w.width() * 0.5), y))
+    QTest.mouseRelease(w, Qt.LeftButton, Qt.NoModifier, QPoint(int(w.width() * 0.5), y))
+    assert sels and sels[-1][0] == pytest.approx(2.0, abs=0.1) and sels[-1][1] == pytest.approx(5.0, abs=0.1)
+    assert len(seeks) == 1                                              # ドラッグは、移動ではない
+
+
+def test_the_wheel_zooms_time_and_ctrl_wheel_changes_the_waveform_size(win, qapp, tmp_path):
+    load_media(win, qapp, tmp_path)
+    w = win.work.wave
+
+    def wheel(mods, delta=120):
+        w.wheelEvent(QWheelEvent(QPointF(w.width() / 2, 50), QPointF(0, 0), QPoint(0, 0), QPoint(0, delta), Qt.NoButton, mods,
+                                 Qt.NoScrollPhase, False))
+
+    wheel(Qt.NoModifier)
+    assert w.zoomed
+    gain = w.gain
+    wheel(Qt.ControlModifier)
+    assert w.gain > gain
+
+
+def test_subtitle_bands_on_the_waveform_select_the_row_when_clicked(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    attach_subs(win, qapp, doc, tmp_path)
+    w = win.work.wave
+    assert len(w._cues) == 3
+    y0, y1 = w._cue_band_y()
+    x = w._x_of(6.0)
+    QTest.mouseClick(w, Qt.LeftButton, Qt.NoModifier, QPoint(x, (y0 + y1) // 2))
+    pump(qapp)
+    assert win.review._sels == [2]
+
+
+# ── 作業の欄: 手動のカット・倍速 ─────────────────────────────────────────────────────────
+def test_a_selected_section_becomes_a_manual_cut_or_speed_up(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    work = win.work
+    work.wave.set_selection((1.0, 2.5))
+    work._update_manual()
+    assert work.btn_man_cut.isVisibleTo(work) and not work.manual_hint.isVisibleTo(work)
+    work.add_manual(CUT)
+    assert [(e.start, e.end, e.action) for e in doc.manual] == [(1.0, 2.5, CUT)]
+    assert work.wave.selection is None and work.btn_man_list.isVisibleTo(work)
+    assert win.ctx.preview.stale                                        # 古い: 少し待って、計算し直す
+    work.wave.set_selection((6.0, 7.0))
+    work.add_manual(SPEED)
+    assert len(doc.manual) == 2 and doc.manual[1].action == SPEED
+    work.remove_manual(doc.manual[0])
+    assert len(doc.manual) == 1
+    work.clear_manual()
+    assert doc.manual == [] and not work.btn_man_list.isVisibleTo(work)
+
+
+def test_numeric_entries_are_checked_and_a_bad_value_goes_back(win, qapp, tmp_path):
+    load_media(win, qapp, tmp_path)
+    work = win.work
+    work._numeric_start()
+    assert work.wave.selection is not None
+    work.man_start.setText("1:00")
+    work.man_end.setText("1:05")
+    work._commit_entries()
+    assert work.wave.selection[0] == pytest.approx(0.0, abs=5.1)          # 動画の長さ（10 秒）をこえる開始: 直前の区間に戻る
+    work.man_start.setText("2")
+    work.man_end.setText("4.5")
+    work._commit_entries()
+    assert work.wave.selection == (2.0, 4.5)
+    work._clear_selection()
+    assert work.wave.selection is None
+
+
+def test_a_manual_cut_in_the_work_panel_moves_the_subtitle_times_in_the_same_window(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    sub = attach_subs(win, qapp, doc, tmp_path)
+    assert (sub.editor.cue(2).start, sub.editor.cue(2).end) == (5.0, 8.0)
+    win.work.wave.set_selection((2.0, 4.0))
+    win.work.add_manual(CUT)
+    pump(qapp)
+    assert (sub.editor.cue(len(sub.editor) - 1).start, sub.editor.cue(len(sub.editor) - 1).end) == (3.0, 6.0)
+    assert sub.retimed and win.review.dirty_lbl.text()                   # 未保存の印
+    assert "付け直し" in win.review.status.text()
+    first_band = win.work.wave._cues[-1]
+    assert (round(first_band[0], 1), round(first_band[1], 1)) == (5.0, 8.0)       # 波形の帯は、元の動画の時刻で、動かない
+    win.work.clear_manual()
+    pump(qapp)
+    assert (sub.editor.cue(len(sub.editor) - 1).start) == 5.0
+
+
+# ── 字幕の欄 ──────────────────────────────────────────────────────────────────────────────
+def test_the_review_panel_lists_the_subtitles_and_edits_the_selected_one(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    sub = attach_subs(win, qapp, doc, tmp_path)
+    rv = win.review
+    assert rv.model.rowCount() == 3 and rv.model.data(rv.model.index(1, 2)) == "二つ目"
+    assert rv.model.data(rv.model.index(0, 1)) == "話者1"
+    rv.select_row(1)
+    assert rv._sel == 1 and rv.text.toPlainText() == "二つ目"
+    rv.text.setPlainText("直した字幕")
+    assert sub.editor.cue(1).text == "直した字幕" and sub.editor.is_changed(1)
+    assert rv.model.data(rv.model.index(1, 2), Qt.ForegroundRole) is not None     # 直した行に、黄色の印
+    assert rv.dirty_lbl.text()
+    rv.undo()
+    assert sub.editor.cue(1).text == "二つ目"
+    rv.redo()
+    assert sub.editor.cue(1).text == "直した字幕"
+
+
+def test_split_merge_delete_and_revert(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    sub = attach_subs(win, qapp, doc, tmp_path)
+    rv = win.review
+    rv.select_row(0)
+    cur = rv.text.textCursor()
+    cur.setPosition(2)
+    rv.text.setTextCursor(cur)
+    rv.split()
+    assert len(sub.editor) == 4 and rv._sel == 1
+    rv.select_row(0)
+    rv.merge()
+    assert len(sub.editor) == 3 and sub.editor.cue(0).text == "最初の字幕"
+    rv.select_row(1)
+    rv.delete()
+    assert len(sub.editor) == 2
+    rv.select_row(0)
+    rv.text.setPlainText("x")
+    rv.revert()
+    assert sub.editor.cue(0).text == "最初の字幕"
+
+
+def test_speakers_can_be_changed_for_many_rows_and_renamed(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    sub = attach_subs(win, qapp, doc, tmp_path)
+    rv = win.review
+    rv.table.selectAll()
+    pump(qapp)
+    assert rv._sels == [0, 1, 2] and rv.speaker_combo.currentIndex() == -1          # 混在
+    rv._set_speaker_key(2)                                                          # Ctrl+2: 話者 2 に
+    assert {c.speaker for c in sub.editor.cues} == {1}
+    rv.select_row(0)
+    rv.name_edit.setText("山田")
+    rv._on_rename()
+    assert sub.editor.names == {1: "山田"} and rv.model.data(rv.model.index(0, 1)) == "山田"
+    rv._set_speaker_key(0)
+    assert sub.editor.cue(0).speaker is None
+
+
+def test_the_speakers_tab_lists_merges_and_renumbers(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    sub = attach_subs(win, qapp, doc, tmp_path)
+    rv = win.review
+    rv.tabs.set_key("speakers")
+    rv._on_tab("speakers")
+    assert rv.spk_model.rowCount() == 2 and rv.stack.currentIndex() == 1
+    assert rv.spk_target.count() == 2
+    rv.spk_table.selectRow(1)
+    pump(qapp)
+    assert rv.btn_spk_merge.isEnabled()
+    rv._spk_merge()
+    assert len(sub.editor.speakers()) == 1
+    rv.spk_table.selectRow(0)
+    rv.spk_name.setText("佐藤")
+    rv._spk_rename()
+    assert list(sub.editor.names.values()) == ["佐藤"]
+
+
+def test_the_export_preview_shows_what_will_be_written(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    attach_subs(win, qapp, doc, tmp_path)
+    rv = win.review
+    rv.tabs.set_key("text")
+    rv._on_tab("text")
+    rv.fmt.set_key("srt")
+    rv._show_text_view()
+    assert "最初の字幕" in rv.preview_text.toPlainText() and "-->" in rv.preview_text.toPlainText()
+    rv.sw_sp.setChecked(False)
+    pump(qapp, 150)
+    assert "話者" not in rv.preview_text.toPlainText()
+    rv.fmt.set_key("md")
+    rv._show_text_view()
+    assert "最初の字幕" in rv.preview_text.toPlainText()
+
+
+def test_save_writes_the_files_and_the_panel_shows_it_is_saved(win, qapp, tmp_path, monkeypatch):
+    from snipsync.gui import saver as sv
+    monkeypatch.setattr(sv, "rewrite_timeline", lambda **kw: (True, "x", None))
+    doc = load_media(win, qapp, tmp_path)
+    sub = attach_subs(win, qapp, doc, tmp_path)
+    rv = win.review
+    assert rv.btn_save.isEnabled() and rv.dirty_lbl.text()
+    assert rv.save() is True
+    pump(qapp)
+    assert (tmp_path / "talk.srt").exists() and not sub.unsaved and not rv.dirty_lbl.text() and doc.status == "saved"
+    assert win.files.model.item(0).data(Qt.UserRole) == "saved"
+
+
+def test_save_as_asks_for_a_place(win, qapp, tmp_path, monkeypatch):
+    from snipsync.gui import review_panel as rp
+    from snipsync.gui import saver as sv
+    monkeypatch.setattr(sv, "rewrite_timeline", lambda **kw: (True, "x", None))
+    doc = load_media(win, qapp, tmp_path)
+    attach_subs(win, qapp, doc, tmp_path).paths.clear()
+    monkeypatch.setattr(rp.QFileDialog, "getSaveFileName", staticmethod(lambda *a, **k: (str(tmp_path / "chosen.srt"), "")))
+    assert win.review.save() is True                                    # 宛先が無い: 「名前を付けて保存」になる
+    assert (tmp_path / "chosen.srt").exists()
+    monkeypatch.setattr(rp.QFileDialog, "getSaveFileName", staticmethod(lambda *a, **k: ("", "")))
+    assert win.review.save_as() is False
+
+
+def test_clicking_a_time_plays_from_the_cue_in_the_source_not_the_previews_time(win, qapp, tmp_path, monkeypatch):
+    doc = load_media(win, qapp, tmp_path)
+    attach_subs(win, qapp, doc, tmp_path)
+    win.work.wave.set_selection((2.0, 4.0))
+    win.work.add_manual(CUT)                                             # 字幕の時刻は、付け直される
+    pump(qapp)
+    calls, notes = [], []
+    pb = win.ctx.playback
+    monkeypatch.setattr(type(pb), "available", property(lambda s: True))
+    monkeypatch.setattr(type(pb), "ready", property(lambda s: True))
+    monkeypatch.setattr(pb, "play_from_source", lambda sec: calls.append(sec))
+    monkeypatch.setattr(win.review, "flash", notes.append)
+    n = len(win.review.sub.editor)
+    win.review._play_cue(n - 1)                                          # あとの字幕: 編集後 3.0 秒 = 元の 5.0 秒
+    assert calls == [pytest.approx(5.0)]
+    monkeypatch.setattr(type(pb), "ready", property(lambda s: False))
+    win.review._play_cue(0)
+    assert notes and notes[-1] == win.tr_("ed_play_not_ready")
+
+
+def test_deleting_with_the_cut_switch_marks_the_cut_on_the_waveform_preview(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    sub = attach_subs(win, qapp, doc, tmp_path)
+    rv = win.review
+    rv.cut_switch.setChecked(True)
+    rv.select_row(2)
+    rv.delete()
+    assert sub.editor.cuts and doc.subtitle_cuts == [pytest.approx(sub.editor.cuts[0], abs=1e-6)] or doc.subtitle_cuts
+    assert win.ctx.preview.stale
+    assert "1" in rv.cut_info.text()
+    rv.undo()
+    assert not sub.editor.cuts and doc.subtitle_cuts == []
+
+
+# ── メイン画面 ───────────────────────────────────────────────────────────────────────────
+def test_the_main_window_shows_everything_in_one_window_and_switches_language(win, qapp):
+    assert win.windowTitle() == win.tr_("title") and win.btn_start.text() == win.tr_("btn_start")
+    assert not win.btn_start.isEnabled()                                  # ファイルが無いうちは、始められない
+    win.tr_.set_lang("en")
+    pump(qapp)
+    assert win.btn_start.text() == win.tr_("btn_start") and win.windowTitle() == win.tr_("title")
+    assert win.review.tabs._buttons["edit"].text() == win.tr_("rv_tab_subs")
+    assert win.settings_panel.tabs._buttons["cut"].text() == win.tr_("tab_cut")
+
+
+def test_the_start_button_follows_the_files_and_the_run_state(win, qapp, tmp_path):
+    load_media(win, qapp, tmp_path)
+    assert win.btn_start.isEnabled() and not win.btn_stop.isEnabled()
+    win.run.running = True
+    win._update_state()
+    assert not win.btn_start.isEnabled() and win.btn_stop.isEnabled() and win.state_lbl.text() == win.tr_("state_running", 1, 0)
+    win.run.stop_requested = True
+    win._update_state()
+    assert win.state_lbl.text() == win.tr_("state_stopping")
+    win.run.running = win.run.stop_requested = False
+    win._update_state()
+
+
+def test_starting_without_files_or_with_missing_files_explains(win, qapp, tmp_path):
+    assert win.run.start() == "warn_no_file"
+    win.project.files = [FileDoc(str(tmp_path / "gone.wav"))]
+    assert win.run.start() == "err_not_found"
+
+
+def test_dropping_files_replaces_the_list_and_dropping_a_subtitle_opens_it(win, qapp, tmp_path, monkeypatch):
+    f = tmp_path / "talk.wav"
+    f.write_bytes(b"")
+    srt = tmp_path / "x.srt"
+    srt.write_text("1\n00:00:00,000 --> 00:00:01,000\nこんにちは\n", encoding="utf-8")
+    from PySide6.QtCore import QMimeData, QUrl
+
+    def drop(paths):
+        mime = QMimeData()
+        mime.setUrls([QUrl.fromLocalFile(str(p)) for p in paths])
+        win.dropEvent(SimpleNamespace(mimeData=lambda: mime))
+
+    drop([f])
+    assert [d.name for d in win.project.files] == ["talk.wav"]
+    drop([srt])
+    pump(qapp)
+    assert win.project.current.sub is not None and win.project.current.sub.editor.cue(0).text == "こんにちは"
+
+
+def test_opening_a_session_restores_the_source_the_manual_cuts_and_the_subtitles(win, qapp, tmp_path):
+    media = tmp_path / "talk.wav"
+    media.write_bytes(b"")
+    sub = SubtitleDoc(cues=[Cue(0.0, 2.0, "a", 0), Cue(5.0, 8.0, "b", 1)], stem="talk", paths={"srt": tmp_path / "talk.srt"},
+                      source=str(media), settings={"margin": 0.7, "manual": [[2.0, 4.0, "cut", 8.0]]},
+                      timeline=timeline(tmp_path, chunks=[[0, 60, 1.0], [120, 300, 1.0]]))
+    (tmp_path / "talk.srt").write_text("x", encoding="utf-8")
+    sub.write_session(lambda *a: None, lambda *a: "")
+    assert win.open_subtitle_path(tmp_path / "talk.snipsync.json")
+    pump(qapp)
+    doc = win.project.current
+    assert doc.name == "talk.wav" and doc.sub.editor.cue(1).text == "b"
+    assert [(e.start, e.end) for e in doc.manual] == [(2.0, 4.0)] and win.settings.margin == 0.7
+    assert doc.status == "saved"
+
+
+def test_closing_with_unsaved_subtitles_asks_and_can_be_cancelled(win, qapp, tmp_path, monkeypatch):
+    doc = load_media(win, qapp, tmp_path)
+    attach_subs(win, qapp, doc, tmp_path)
+
+    class FakeBox:
+        answer = "cancel"
+
+        def __init__(self, *a):
+            self._btn = {}
+
+        def setWindowTitle(self, *_): ...
+        def setText(self, *_): ...
+
+        def addButton(self, text, role):
+            self._btn[role] = object()
+            return self._btn[role]
+
+        def exec(self):
+            return 0
+
+        def clickedButton(self):
+            return {"cancel": self._btn[QMessageBox.RejectRole], "discard": self._btn[QMessageBox.DestructiveRole]}[self.answer]
+
+    from snipsync.gui import main_window as mw
+    monkeypatch.setattr(mw, "QMessageBox", type("Q", (FakeBox,), {"AcceptRole": QMessageBox.AcceptRole,
+                                                                 "DestructiveRole": QMessageBox.DestructiveRole,
+                                                                 "RejectRole": QMessageBox.RejectRole}))
+    assert win.confirm_unsaved() is False
+    mw.QMessageBox.answer = "discard"
+    assert win.confirm_unsaved() is True
+
+
+def test_the_log_panel_colors_counts_saves_and_clears(win, qapp, tmp_path, monkeypatch):
+    lp = win.log_panel
+    win.ctx.log("hello", "info")
+    win.ctx.log("oops", "error")
+    pump(qapp)
+    assert "hello" in lp.plain() and "oops" in lp.plain() and lp.error_count == 1
+    from snipsync.gui import side_panels as sp
+    monkeypatch.setattr(sp.QFileDialog, "getSaveFileName", staticmethod(lambda *a, **k: (str(tmp_path / "log.txt"), "")))
+    lp.save()
+    text = (tmp_path / "log.txt").read_text(encoding="utf-8-sig")
+    assert text.startswith("SnipSync") and "hello" in text
+    lp.clear()
+    assert lp.plain() == "" and lp.error_count == 0
+
+
+def test_the_log_can_be_hidden_and_shows_the_number_of_warnings_while_hidden(win, qapp):
+    win.outer_split.setSizes([600, 100])
+    win.toggle_log()
+    assert win.outer_split.sizes()[1] == 0
+    win.ctx.log("warn!", "warn")
+    pump(qapp)
+    assert "(" in win.btn_log.text()
+    win.toggle_log()
+    assert win.outer_split.sizes()[1] > 0
+
+
+# ── 設定の欄 ──────────────────────────────────────────────────────────────────────────────
+def test_settings_widgets_and_the_model_follow_each_other(win, qapp):
+    sp, m = win.settings_panel, win.settings
+    sp.threshold.slider.setValue(30)                                      # 0〜50 を 100 等分: 15.0
+    assert m.threshold == pytest.approx(15.0)
+    m.set(margin=1.0)
+    assert sp.margin.value() == pytest.approx(1.0)
+    sp.method.set_key("vad")
+    sp.method.changed.emit("vad")
+    assert m.cut_mode == "vad" and not sp.threshold.isEnabled()           # 声で判定: しきい値は使わない
+    sp.speed_edit.setText("12")
+    sp._commit_speed()
+    assert m.speed == 12.0
+    sp.silence.changed.emit("speed")
+    assert m.silence == "speed" and sp.speed_edit.isEnabled()
+    sp.export.changed.emit("media")
+    assert m.export == "media" and not sp.extras["markers"].isEnabled()
+    sp.srt.setChecked(False)
+    assert not m.srt and not sp.model_combo.isEnabled() and not sp.extras["txt"].isEnabled()
+    sp.hotwords.setText("山田, 佐藤")
+    sp.hotwords.editingFinished.emit()
+    assert m.hotwords == "山田, 佐藤"
+
+
+def test_settings_changes_that_affect_the_cuts_make_the_preview_stale(win, qapp, tmp_path):
+    load_media(win, qapp, tmp_path)
+    assert not win.ctx.preview.stale
+    win.settings.set(txt=True)
+    assert not win.ctx.preview.stale
+    win.settings.set(threshold=12.0)
+    assert win.ctx.preview.stale
+
+
+def test_presets_are_saved_applied_and_deleted(win, qapp, monkeypatch):
+    from snipsync.gui import settings_panel as sp_mod
+    sp = win.settings_panel
+    monkeypatch.setattr(sp_mod.QInputDialog, "getText", staticmethod(lambda *a, **k: ("速い設定", True)))
+    win.settings.set(threshold=20.0, model="tiny")
+    sp._on_preset_save()
+    assert sp.preset_combo.findText("速い設定") >= 0
+    win.settings.set(threshold=3.0, model="small")
+    sp._on_preset_select(sp.preset_combo.findText("速い設定"))
+    assert win.settings.threshold == 20.0 and win.settings.model == "tiny"
+    sp._on_preset_delete()
+    assert sp.preset_combo.findText("速い設定") < 0
+
+
+def test_settings_are_remembered_at_exit(win, qapp):
+    from snipsync.presets import load_store
+    win.settings.set(margin=1.3)
+    win.exit_now()
+    assert load_store()["last_used"]["margin"] == 1.3
+
+
+# ── 補助の画面 ────────────────────────────────────────────────────────────────────────────
+def test_the_manual_list_dialog_lists_and_removes_sections(win, qapp, tmp_path):
+    from snipsync.gui.dialogs import open_manual_list
+    doc = load_media(win, qapp, tmp_path)
+    doc.manual = [ManualEdit(1.0, 2.0, CUT), ManualEdit(3.0, 5.0, SPEED, 4.0)]
+    open_manual_list(win)
+    dlg = win._manual_dlg
+    assert dlg.btn_all.isEnabled() and "×" in dlg.describe(doc.manual[1]) or "4" in dlg.describe(doc.manual[1])
+    win.work.remove_manual(doc.manual[0])
+    pump(qapp)
+    assert len(doc.manual) == 1
+    dlg.close()
+
+
+def test_the_polish_dialog_makes_the_paste_files(win, qapp, tmp_path):
+    from snipsync.gui.dialogs import PolishDialog
+    doc = load_media(win, qapp, tmp_path)
+    sub = attach_subs(win, qapp, doc, tmp_path)
+    dlg = PolishDialog(win, sub)
+    dlg.mode.set_key("paste")
+    dlg._show_mode()
+    dlg._run()
+    pump(qapp)
+    assert dlg.out_dir is not None and dlg.out_dir.exists() and any(dlg.out_dir.iterdir())
+    dlg.close()
+
+
+def test_the_update_dialog_shows_findings_and_lets_one_skip(win, qapp, monkeypatch):
+    from snipsync.core import updater
+    from snipsync.gui import dialogs
+    from snipsync.gui.update_logic import Findings
+    monkeypatch.setattr(updater, "save_state", lambda s: None)
+    monkeypatch.setattr(updater, "load_state", lambda: {"check_enabled": True, "skip_version": "", "skip_models": {}, "last_check": 0})
+    release = updater.Release("9.9.9", "v9.9.9", "## 日本語\n新機能", "https://example.com", "", 0, "")
+    dlg = dialogs.UpdateDialog(win, Findings(release=release, latest="9.9.9"))
+    assert dlg.findings.release.version == "9.9.9" and dlg.btn_check.isEnabled()
+    dlg._skip_app()
+    assert dlg.prefs["skip_version"] == "9.9.9"
+    dlg2 = dialogs.UpdateDialog(win, Findings(app_error="boom"))
+    assert dlg2.findings.app_error == "boom"
+    dlg2.close()
+
+
+def test_files_panel_cannot_remove_while_running(win, qapp, tmp_path):
+    load_media(win, qapp, tmp_path)
+    win.run.running = True
+    win.files.btn_remove.click()
+    assert len(win.project.files) == 1
+    win.run.running = False
+    win.files.btn_remove.click()
+    assert win.project.files == []
