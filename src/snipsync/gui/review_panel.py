@@ -25,7 +25,6 @@ from PySide6.QtWidgets import (
 )
 
 from snipsync.core.speaker_cleanup import count_after, plan_sandwiched, plan_small_speakers
-from snipsync.gui import strings  # noqa: F401  新しい文言を、I18N に足す
 from snipsync.gui import theme as T
 from snipsync.gui.document import DEFAULT_CUT_MARGIN
 from snipsync.gui.fmt import hms
@@ -191,6 +190,7 @@ class ReviewPanel(QFrame):
         self.btn_more = button("⋯", "")
         self.btn_more.setFixedWidth(40)
         menu = QMenu(self)
+        menu.setToolTipsVisible(True)
         self.act_copy, self.act_save_as, self.act_save_all = QAction(self), QAction(self), QAction(self)
         self.act_copy.triggered.connect(self.copy)
         self.act_save_as.triggered.connect(self.save_as)
@@ -989,6 +989,8 @@ class ReviewPanel(QFrame):
         self.act_copy.setText(tr("rv_copy"))
         self.act_save_as.setText(tr("rv_save_as"))
         self.act_save_all.setText(tr("rv_save_all"))
+        self.act_copy.setToolTip(tr("tip_ed_copy"))
+        self.act_save_as.setToolTip(tr("tip_ed_save_as"))
         self.btn_save.setText(tr("rv_save"))
         self.sw_ts.setText(tr("ed_timestamps"))
         self.sw_sp.setText(tr("ed_speaker_names"))
@@ -1011,7 +1013,15 @@ class ReviewPanel(QFrame):
                        (self.spk_sand_b, "ed_spk_sand_b"), (self.btn_spk_sand, "ed_spk_apply"), (self.btn_spk_renum, "ed_spk_renumber")):
             w.setText(tr(key))
         for w, key in ((self.btn_undo, "tip_ed_undo"), (self.btn_redo, "tip_ed_redo"), (self.btn_keys, "tip_ed_keys"),
-                       (self.text, "tip_ed_text"), (self.speaker_combo, "tip_ed_speaker")):
+                       (self.text, "tip_ed_text"), (self.speaker_combo, "tip_ed_speaker"),
+                       (self.btn_revert, "tip_ed_revert"), (self.btn_merge, "tip_ed_merge"), (self.btn_delete, "tip_ed_delete"),
+                       (self.cut_switch, "tip_ed_cut"), (self.btn_polish, "tip_ed_polish"), (self.tabs, "tip_ed_view"),
+                       (self.sw_ts, "tip_ed_timestamps"), (self.sw_sp, "tip_ed_speaker_names"), (self.sw_rd, "tip_ed_reading"),
+                       (self.btn_save, "tip_ed_save"), (self.detail_time, "tip_ed_time"),
+                       (self.name_edit, "tip_ed_name"), (self.spk_name, "tip_ed_name"),
+                       (self.btn_spk_listen, "tip_ed_spk_listen"), (self.btn_spk_merge, "tip_ed_spk_merge"),
+                       (self.btn_spk_small, "tip_ed_spk_small"), (self.btn_spk_sand, "tip_ed_spk_sand"),
+                       (self.btn_spk_renum, "tip_ed_spk_renumber")):
             w.setToolTip(tr(key))
         self.model.reset() if self.sub is not None else None
         self._load_detail()

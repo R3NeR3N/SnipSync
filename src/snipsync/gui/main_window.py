@@ -24,7 +24,6 @@ from snipsync.buildinfo import get_build, version_label
 from snipsync.core.autoeditor import MEDIA_EXTS
 from snipsync.core.manualcuts import from_json as manual_from_json
 from snipsync.core.session import SessionError
-from snipsync.gui import strings  # noqa: F401  新しい文言を、I18N に足す
 from snipsync.gui import theme as T
 from snipsync.gui.context import Context
 from snipsync.gui.document import SubtitleDoc
@@ -119,6 +118,7 @@ class MainWindow(QMainWindow):
         row.addSpacing(16)
         self.btn_open = button("", "")
         menu = QMenu(self)
+        menu.setToolTipsVisible(True)
         self.act_media = QAction(self)
         self.act_folder = QAction(self)
         self.act_session = QAction(self)
@@ -411,6 +411,7 @@ class MainWindow(QMainWindow):
         self.act_media.setText(tr("menu_open_media"))
         self.act_folder.setText(tr("menu_open_folder"))
         self.act_session.setText(tr("menu_open_session"))
+        self.act_session.setToolTip(tr("tip_open_saved"))
         self.btn_start.setText(tr("btn_start"))
         self.btn_stop.setText(tr("btn_stop"))
         self.btn_updates.setText(tr("upd_btn"))

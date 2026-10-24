@@ -268,6 +268,7 @@ class WorkPanel(QFrame):
         n = len(doc.manual) if doc else 0
         self.btn_man_list.setVisible(n > 0)
         self.btn_man_list.setText(self.tr_("manual_list", n))
+        self.btn_man_list.setToolTip(self.tr_("tip_manual_list"))
 
     def add_manual(self, action: str) -> None:
         sel, doc = self.wave.selection, self.doc
@@ -345,6 +346,7 @@ class WorkPanel(QFrame):
         has_data = self.wave.has_data
         self.btn_preview.setEnabled(has and not self.preview.busy)
         self.btn_preview.setText(self.tr_("btn_preview_again" if has_data else "btn_preview"))
+        self.btn_preview.setToolTip(self.tr_("tip_preview"))
         self.legend.setVisible(has_data)
         stats = doc.preview.stats if has and doc.preview is not None else None
         if has_data and stats:

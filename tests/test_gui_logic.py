@@ -19,7 +19,6 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from snipsync.core.autoeditor import CUT_SPEED  # noqa: E402
 from snipsync.core.manualcuts import CUT, ManualEdit  # noqa: E402
 from snipsync.core.subtitles import Cue  # noqa: E402
-from snipsync.gui import strings  # noqa: E402,F401
 from snipsync.gui.document import SubtitleDoc, ViewOptions  # noqa: E402
 from snipsync.gui.export import add_speaker_markers, stem_of_timeline, timeline_info  # noqa: E402
 from snipsync.gui.project import FileDoc, Project  # noqa: E402

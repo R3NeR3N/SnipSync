@@ -1,9 +1,6 @@
-"""新しい画面で足した文言。i18n.py の文言と合わせて使う（import するだけで、I18N に足される）。日本語と英語を、同じキーで。"""
-from __future__ import annotations
+"""新しい画面（Qt）で足した文言。i18n.py が、読み込んで、足す。日本語と英語を、同じキーで。"""
 
-from snipsync.i18n import I18N
-
-JA = {
+GUI_JA = {
     # ファイル一覧
     "files_title": "ファイル",
     "files_add": "追加…",
@@ -37,19 +34,14 @@ JA = {
     "rv_save_all": "すべて保存",
     "rv_save_as": "名前を付けて保存…",
     "rv_copy": "コピー",
-    "rv_unsaved": "未保存",
-    "rv_saved": "保存済み",
-    "rv_dest": "保存先: {0}",
-    "rv_no_dest": "保存先は、まだ決まっていません",
     "rv_confirm_title": "字幕を保存していません",
     "rv_confirm_ask": "保存していない字幕があります。保存してから続けますか。",
     "rv_confirm_discard": "保存しない",
     "rv_confirm_cancel": "キャンセル",
     "rv_confirm_save": "保存する",
-    "rv_close_ask": "字幕に、保存していない変更があります。保存しますか。",
 }
 
-EN = {
+GUI_EN = {
     "files_title": "Files",
     "files_add": "Add…",
     "files_remove": "Remove",
@@ -80,24 +72,12 @@ EN = {
     "rv_save_all": "Save all",
     "rv_save_as": "Save as…",
     "rv_copy": "Copy",
-    "rv_unsaved": "Unsaved",
-    "rv_saved": "Saved",
-    "rv_dest": "Saves to: {0}",
-    "rv_no_dest": "No save location yet",
     "rv_confirm_title": "Subtitles not saved",
     "rv_confirm_ask": "Some subtitles are not saved. Save them before continuing?",
     "rv_confirm_discard": "Don't save",
     "rv_confirm_cancel": "Cancel",
     "rv_confirm_save": "Save",
-    "rv_close_ask": "The subtitles have unsaved changes. Save them?",
 }
 
-I18N["ja"].update(JA)
-I18N["en"].update(EN)
 
-
-def add(ja: dict, en: dict) -> None:
-    """文言を足す（日本語と英語で、同じキーを）。"""
-    assert set(ja) == set(en), set(ja) ^ set(en)
-    I18N["ja"].update(ja)
-    I18N["en"].update(en)
+GUI = {"ja": GUI_JA, "en": GUI_EN}

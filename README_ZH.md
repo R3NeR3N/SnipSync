@@ -413,7 +413,7 @@ Subtitles 和 Export 标签页如下。
 | `budoux` | 日语词组换行 |
 | `defusedxml` | 安全读取 XML |
 | `av` · `numpy` | 音频解码与处理 |
-| `customtkinter` · `tkinterdnd2` | 界面与拖放 |
+| `PySide6`（Qt） | 界面与拖放 |
 | `pyinstaller` | *（仅构建时）* 打包为单个 `.exe` |
 
 ---

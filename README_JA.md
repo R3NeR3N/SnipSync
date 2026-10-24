@@ -413,7 +413,7 @@ flowchart LR
 | `budoux` | 日本語の文節改行 |
 | `defusedxml` | XML の安全な読み込み |
 | `av` ・ `numpy` | 音声のデコードと処理 |
-| `customtkinter` ・ `tkinterdnd2` | GUI とドラッグ＆ドロップ |
+| `PySide6`（Qt） | GUI とドラッグ＆ドロップ |
 | `pyinstaller` | *（ビルド時のみ）* 単一の `.exe` にまとめる |
 
 ---

@@ -413,7 +413,7 @@ Subtitles 탭과 Export 탭은 다음과 같습니다.
 | `budoux` | 일본어 문절 줄바꿈 |
 | `defusedxml` | XML 안전하게 읽기 |
 | `av` · `numpy` | 오디오 디코딩·처리 |
-| `customtkinter` · `tkinterdnd2` | GUI 와 드래그 앤 드롭 |
+| `PySide6` (Qt) | GUI 와 드래그 앤 드롭 |
 | `pyinstaller` | *(빌드 전용)* 단일 `.exe` 로 패키징 |
 
 ---

@@ -24,7 +24,6 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from snipsync.gui import strings  # noqa: F401  新しい文言を、I18N に足す
 from snipsync.gui import theme as T
 from snipsync.gui.project import FAILED, IDLE, PROCESSING, REVIEW, SAVED
 from snipsync.gui.widgets.controls import button, caption, label
@@ -123,6 +122,7 @@ class FilesPanel(QFrame):
         self.title.setText(self.tr_("files_title"))
         self.btn_add.setText(self.tr_("files_add"))
         self.btn_remove.setText(self.tr_("files_remove"))
+        self.btn_remove.setToolTip(self.tr_("tip_clear"))
         self.hint.setText(self.tr_("files_hint"))
         self.refresh()
 
@@ -181,6 +181,7 @@ class LogPanel(QFrame):
         self.title.setText(self.tr_("log_header"))
         self.btn_save.setText(self.tr_("btn_log_save"))
         self.btn_clear.setText(self.tr_("btn_log_clear"))
+        self.btn_clear.setToolTip(self.tr_("tip_log_clear"))
 
     def append(self, msg: str, tag: str = "") -> None:
         cur = self.text.textCursor()

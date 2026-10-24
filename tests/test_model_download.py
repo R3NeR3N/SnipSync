@@ -183,7 +183,7 @@ def test_prepare_model_downloads_only_when_missing(monkeypatch):
 
 def test_xet_is_disabled_before_hugging_face_is_imported():
     root = Path(__file__).parent.parent / "src"
-    app = (root / "snipsync" / "ui" / "app.py").read_text(encoding="utf-8")
+    app = (root / "snipsync" / "gui" / "app.py").read_text(encoding="utf-8")
     assert app.index("HF_HUB_DISABLE_XET") < app.index("from faster_whisper import")
     assert "HF_HUB_DISABLE_XET" in (root / "snipsync" / "core" / "models.py").read_text(encoding="utf-8")
 

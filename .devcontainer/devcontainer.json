@@ -3,15 +3,15 @@
   // Isolates the toolchain from the host; one config works locally AND in
   // GitHub Codespaces. Scope: tests, ruff, and AI-agent work.
   //
-  // NOTE: SnipSync is a CustomTkinter GUI. The window itself cannot render in a
+  // NOTE: SnipSync is a Qt (PySide6) GUI. The window itself cannot render in a
   // headless container -> final 目視確認 (AGENTS.md §8 DoD #1) still runs on the
-  // Windows host. python3-tk is installed so the modules still *import* and the
+  // Windows host. The Qt system libraries are installed so the GUI modules still *import* and the
   // full pytest suite passes inside the container.
   //
   // Host vs container split (AGENTS.md §3): the Windows host uses a .venv with the
   // FULL deps (auto-editor + faster-whisper) for GUI 目視確認 and the real pipeline.
   // This container stays deliberately LEAN -- the test suite mocks subprocess and
-  // transcribe, so it installs only ruff/pytest/customtkinter below. It does NOT
+  // transcribe, so it installs only ruff/pytest/PySide6-Essentials below. It does NOT
   // run `pip install -e .[dev]`, which would pull the heavy runtime deps and slow
   // the build for zero test benefit. The .venv is the pollution boundary; this
   // container is for tests / lint / AI-agent work.
@@ -22,9 +22,9 @@
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
 
-  // ffmpeg = auto-editor runtime prerequisite (CONTEXT.md §7); python3-tk = Tk
-  // backend so customtkinter imports under test.
-  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg python3-tk && python -m pip install --upgrade pip ruff pytest customtkinter numpy budoux defusedxml",
+  // ffmpeg = auto-editor runtime prerequisite (CONTEXT.md §7); libegl1 / libgl1 /
+  // libxkbcommon0 / libfontconfig1 / libdbus-1-3 = what Qt needs to start its offscreen platform under test.
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 && python -m pip install --upgrade pip ruff pytest PySide6-Essentials numpy budoux defusedxml",
 
   "customizations": {
     "vscode": {

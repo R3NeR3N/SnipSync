@@ -102,6 +102,6 @@ def test_auto_threshold_is_the_default_and_a_given_number_of_speakers_skips_tidy
 
 @pytest.mark.parametrize("num", ["2", "8", "12", "20"])
 def test_people_menu_offers_up_to_twenty(num):
-    from snipsync.ui.app import SPEAKER_COUNTS
+    from snipsync.gui.settings import SPEAKER_COUNTS
     assert num in SPEAKER_COUNTS and SPEAKER_COUNTS[0] == "auto" and SPEAKER_COUNTS[-1] == "20"
     assert "21" not in SPEAKER_COUNTS and "1" not in SPEAKER_COUNTS

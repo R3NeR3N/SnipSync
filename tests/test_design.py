@@ -10,8 +10,8 @@ ROOT = Path(__file__).parent.parent
 SRC = ROOT / "src"
 sys.path.insert(0, str(SRC))
 
+from snipsync.gui import theme as T  # noqa: E402
 from snipsync.i18n import I18N  # noqa: E402
-from snipsync.ui import theme as T  # noqa: E402
 
 PY_FILES = sorted((SRC / "snipsync").rglob("*.py"))
 assert PY_FILES, "src/snipsync に Python ファイルが無い（検査が空振りになる）"
@@ -86,7 +86,7 @@ def test_radius_and_spacing_tokens_follow_the_stated_scale():
 # ── 同梱フォント ─────────────────────────────────────────────────────────────────────
 def test_bundled_fonts_and_their_licence_are_present():
     d = SRC / "snipsync" / "assets" / "fonts"
-    for name in T._FONT_FILES:
+    for name in T.FONT_FILES:
         f = d / name
         assert f.exists() and f.stat().st_size > 1_000_000, name
         assert f.read_bytes()[:4] in (b"\x00\x01\x00\x00", b"true", b"OTTO")      # TrueType / OpenType
@@ -98,15 +98,14 @@ def test_bundled_fonts_and_their_licence_are_present():
 def test_font_roles_are_defined_and_use_the_resolved_families():
     sizes = [T.SIZE_CAPTION, T.SIZE_BODY, T.SIZE_TITLE, T.SIZE_WORDMARK]
     assert sizes == sorted(set(sizes)) and T.SIZE_CAPTION >= 12     # 最小でも 12px
-    assert "BIZ" in " ".join(T._UI_NAMES + T._MONO_NAMES)
+    assert "BIZ" in " ".join(T.UI_NAMES + T.MONO_NAMES)
 
 
 def test_text_with_underscores_is_not_set_in_biz_ud():
-    """BIZ UD は下線「_」が行の高さの外に出て、Tk に切り取られる（ファイル名が空白に見える）。DESIGN.md §4。"""
-    assert not any("BIZ" in n for n in T._LITERAL_NAMES)
-    src = (SRC / "snipsync" / "ui" / "app.py").read_text(encoding="utf-8")
-    assert re.search(r'self\.folder_lbl = W\.label\(row, "", "literal"', src)
-    assert re.search(r'self\.console = W\.LogView\([^)]*font=T\.font\(ctk, "literal"\)', src, re.S)
+    """BIZ UD は下線「_」が行の高さの外に出て切れることがある（ファイル名が空白に見える）。DESIGN.md §4。"""
+    assert not any("BIZ" in n for n in T.LITERAL_NAMES)
+    src = (SRC / "snipsync" / "gui" / "settings_panel.py").read_text(encoding="utf-8")
+    assert re.search(r'self\.folder_lbl = label\("", "literal"\)', src)
 
 
 # ── 文言 ─────────────────────────────────────────────────────────────────────────────
@@ -116,7 +115,7 @@ def width(text: str) -> int:
 
 @pytest.mark.parametrize("lang", ["ja", "en"])
 def test_captions_fit_on_one_line(lang):
-    """補足文は1行（約 460px）に収める。Tk のラベルは行間を調整できず、折り返すと詰まって読みにくい。"""
+    """補足文は1行（約 460px）に収める。設定欄は幅が狭く、折り返すと詰まって読みにくい。"""
     too_long = {k: width(v) for k, v in I18N[lang].items() if k.startswith("cap_") and width(v) > 72}
     assert not too_long, too_long
 
@@ -131,14 +130,14 @@ def test_ui_copy_has_no_emoji_and_no_trailing_decoration(lang):
 
 
 def test_i18n_has_no_dead_keys_and_no_missing_keys():
-    sources = {p.name: p.read_text(encoding="utf-8") for p in PY_FILES if p.name not in ("i18n.py", "i18n_tips.py")}
+    sources = {p.name: p.read_text(encoding="utf-8") for p in PY_FILES if p.name not in ("i18n.py", "i18n_tips.py", "i18n_gui.py")}
     blob = "\n".join(sources.values())
-    dynamic = ("cap_export_", "hover_")          # f"cap_export_{key}" / "hover_" + kind
+    dynamic = ("cap_export_", "hover_", "status_")          # f"cap_export_{key}" / "hover_" + kind / "status_" + 状態
     dead = [k for k in I18N["ja"] if f'"{k}"' not in blob and f"'{k}'" not in blob and not k.startswith(dynamic)]
     assert not dead, f"keys that nothing uses: {dead}"
-    used = set(re.findall(r'(?:\bt|\btr|\.t)\(\s*"(\w+)"', blob)) | set(re.findall(r'reg\([^,]+,\s*"(\w+)"\)', blob))
+    used = set(re.findall(r'(?:\bt|\btr|\btr_|\.t|\.tr_)\(\s*"(\w+)"', blob)) | set(re.findall(r'reg\([^,]+,\s*"(\w+)"\)', blob))
     used |= set(re.findall(r'self\._field\([^,]+,\s*"(\w+)"', blob)) | set(re.findall(r'"(f_\w+|cap_\w+)"\)', blob))
-    missing = sorted(k for k in used if k not in I18N["ja"])
+    missing = sorted(k for k in used if k not in I18N["ja"] and not k.endswith("_"))   # 末尾が _ のものは動的キーの前半
     assert not missing, f"keys used but not defined: {missing}"
 
 
@@ -147,9 +146,9 @@ def test_buttons_use_the_same_word_in_the_flow():
     ja = I18N["ja"]
     assert "開始" in ja["btn_start"] and "開始" in ja["log_start"]
     assert "停止" in ja["btn_stop"] and "停止" in ja["log_stopped"]
-    assert "保存" in ja["ed_save"] and "保存" in ja["ed_saved"]
+    assert "保存" in ja["rv_save"] and "保存" in ja["ed_saved"]
     en = I18N["en"]
-    assert "Start" in en["btn_start"] and "Stop" in en["btn_stop"] and "Save" in en["ed_save"] and "Saved" in en["ed_saved"]
+    assert "Start" in en["btn_start"] and "Stop" in en["btn_stop"] and "Save" in en["rv_save"] and "Saved" in en["ed_saved"]
 
 
 # ── アプリアイコン ───────────────────────────────────────────────────────────────────
@@ -162,38 +161,9 @@ def test_app_icon_is_bundled_with_all_standard_sizes():
     assert (SRC / "snipsync" / "assets" / "icon" / "snipsync.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
 
 
-def test_icon_and_header_logo_are_drawn_from_the_same_shapes():
-    """アイコン（scripts/make_icon.py）とヘッダーのロゴ（widgets.Logo）は、同じ座標を使う。片方だけ直すと食い違う。"""
-    shapes = ("3, 9, 15, 9, 11, 21, 3, 21", "19, 9, 27, 9, 27, 21, 15, 21", "18, 5, 9, 25")
-    icon = (ROOT / "scripts" / "make_icon.py").read_text(encoding="utf-8")
-    logo = (SRC / "snipsync" / "ui" / "widgets.py").read_text(encoding="utf-8")
-    for s in shapes:
-        assert s in icon and s in logo, s
-
-
-def test_apply_icon_sets_the_bundled_ico_after_customtkinter_has_set_its_own():
-    """CustomTkinter は約 200 ms 後に既定アイコンを入れる。それより後（350 ms）に自分のアイコンで上書きする。"""
-    calls = {}
-
-    class Win:
-        def after(self, ms, fn):
-            calls["delay"] = ms
-            fn()
-
-        def iconbitmap(self, path):
-            calls["icon"] = Path(path)
-
-    T.apply_icon(Win())
-    assert calls["delay"] > 200
-    assert calls["icon"].name == "snipsync.ico" and calls["icon"].exists()
-
-
-def test_apply_icon_survives_a_platform_that_rejects_ico():
-    class Win:
-        def after(self, ms, fn):
-            fn()
-
-        def iconbitmap(self, path):
-            raise RuntimeError("bitmap not defined")
-
-    T.apply_icon(Win())          # 例外を外へ出さない
+def test_window_and_header_use_the_bundled_icon():
+    """窓のアイコンとヘッダーのロゴは、同梱の画像（assets/icon）から読む。描き直さないので食い違わない。"""
+    app = (SRC / "snipsync" / "gui" / "app.py").read_text(encoding="utf-8")
+    head = (SRC / "snipsync" / "gui" / "main_window.py").read_text(encoding="utf-8")
+    assert "setWindowIcon" in app and "snipsync.ico" in app
+    assert "snipsync.png" in head

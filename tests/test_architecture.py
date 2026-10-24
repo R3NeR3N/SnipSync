@@ -22,10 +22,10 @@ def _imported_modules(path):
                 yield f"{mod}.{alias.name}"
 
 
-def test_core_never_imports_the_ui():
+def test_core_never_imports_the_gui():
     files = sorted((PKG / "core").glob("*.py"))
     assert files, "src/snipsync/core に Python ファイルが無い（検査が空振りになる）"
-    bad = [(f.name, m) for f in files for m in _imported_modules(f) if m == "snipsync.ui" or m.startswith("snipsync.ui.")]
+    bad = [(f.name, m) for f in files for m in _imported_modules(f) if m == "snipsync.gui" or m.startswith("snipsync.gui.")]
     assert not bad, bad
 
 

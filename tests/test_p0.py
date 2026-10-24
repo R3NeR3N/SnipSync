@@ -5,7 +5,9 @@ from pathlib import Path
 # Add src to sys.path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from snipsync.ui.app import APP_VERSION, I18N, format_timestamp
+from snipsync.core.subtitles import format_timestamp
+from snipsync.i18n import I18N
+from snipsync.version import APP_VERSION
 
 
 def test_format_timestamp():

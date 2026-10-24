@@ -16,8 +16,6 @@ WORK_DIR = Path(SPECPATH).parent.resolve()
 SITE     = Path(sysconfig.get_paths()['purelib'])
 # auto-editor は PyPI の版が古い（29.3.1 止まり）ため、公式リリースを固定版で取得して同梱する。
 AE_BIN   = WORK_DIR / 'build' / 'vendor' / 'auto-editor.exe'
-CTK_DIR  = SITE / 'customtkinter'
-DND_DIR  = SITE / 'tkinterdnd2'
 
 if not AE_BIN.exists():
     raise SystemExit(f"auto-editor が見つかりません: {AE_BIN}\n先に `python scripts/fetch_auto_editor.py` を実行してください。")
@@ -40,9 +38,7 @@ sd_datas, sd_binaries, sd_hiddenimports = collect_all('sounddevice')
 sdd_datas, sdd_binaries, sdd_hiddenimports = collect_all('_sounddevice_data')
 
 all_datas = [
-    (str(CTK_DIR), 'customtkinter'),
-    (str(DND_DIR), 'tkinterdnd2'),
-    # 同梱フォント（BIZ UD ゴシック, SIL OFL）。theme.asset_path() が sys._MEIPASS/assets/fonts から読む。
+    # 同梱フォント（BIZ UD ゴシック, SIL OFL）とアイコン。gui.theme.asset_path() が sys._MEIPASS/assets/fonts から読む。
     (str(WORK_DIR / 'src' / 'snipsync' / 'assets'), 'assets'),
 ] + fw_datas + ct_datas + tk_datas + av_datas + tr_datas + bx_datas + sh_datas + sd_datas + sdd_datas
 
@@ -50,10 +46,15 @@ all_binaries = [
     (str(AE_BIN), '.'),
 ] + fw_binaries + ct_binaries + tk_binaries + av_binaries + tr_binaries + bx_binaries + sh_binaries + sd_binaries + sdd_binaries
 
+# src/snipsync の全モジュールを、ソースの置き場から作る（追加しても、ここを直さずに済む）
+_PKG = WORK_DIR / 'src'
+SNIPSYNC_MODULES = sorted(
+    '.'.join(p.relative_to(_PKG).with_suffix('').parts).removesuffix('.__init__')
+    for p in (_PKG / 'snipsync').rglob('*.py')
+    if p.stem not in ('build_info', '__main__')
+)
+
 all_hiddenimports = [
-    'customtkinter',
-    'darkdetect',
-    'tkinterdnd2',
     'packaging',
     'packaging.version',
     'packaging.specifiers',
@@ -64,13 +65,7 @@ all_hiddenimports = [
     'tqdm',
     'numpy',
     # 起動時に静的には見つからない（関数内で読み込む）ものを含め、パッケージの全モジュールを明示する
-    'snipsync', 'snipsync.i18n', 'snipsync.i18n_tips', 'snipsync.presets', 'snipsync.version',
-    'snipsync.core.vad', 'snipsync.core.audiocut', 'snipsync.core.diarize', 'snipsync.core.models',
-    'snipsync.core.markers', 'snipsync.core.transcript', 'snipsync.core.waveform', 'snipsync.core.aebin',
-    'snipsync.core.preview', 'snipsync.core.subtitle_edit', 'snipsync.core.player', 'snipsync.core.cudalibs',
-    'snipsync.core.updater', 'snipsync.core.session', 'snipsync.core.polish', 'snipsync.core.punctuation', 'snipsync.core.speaker_cleanup', 'snipsync.ui.theme', 'snipsync.ui.widgets', 'snipsync.ui.subtitle_editor',
-    'snipsync.buildinfo', 'snipsync.ui.update_dialog', 'snipsync.ui.polish_dialog', 'snipsync.ui.manual_dialog', 'snipsync.core.manualcuts',
-] + (['snipsync.build_info'] if STAMP.exists() and not os.environ.get('GITHUB_ACTIONS') else []) + (fw_hiddenimports + ct_hiddenimports + tk_hiddenimports + av_hiddenimports + tr_hiddenimports
+] + SNIPSYNC_MODULES + (['snipsync.build_info'] if STAMP.exists() and not os.environ.get('GITHUB_ACTIONS') else []) + (fw_hiddenimports + ct_hiddenimports + tk_hiddenimports + av_hiddenimports + tr_hiddenimports
       + bx_hiddenimports + sh_hiddenimports + sd_hiddenimports + sdd_hiddenimports)
 
 a = Analysis(
@@ -82,7 +77,10 @@ a = Analysis(
     hookspath=[str(WORK_DIR / 'build' / 'build_hooks')],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    # 画面は Qt（QtCore / QtGui / QtWidgets）だけを使う。Tk と、使わない Qt の部品は入れない（大きさと起動時間のため）
+    excludes=['tkinter', '_tkinter', 'customtkinter', 'tkinterdnd2',
+              'PySide6.QtNetwork', 'PySide6.QtQml', 'PySide6.QtQuick', 'PySide6.QtPdf', 'PySide6.QtSvg',
+              'PySide6.QtOpenGL', 'PySide6.QtDBus', 'PySide6.QtConcurrent', 'PySide6.QtTest'],
     noarchive=False,
     optimize=0,
 )

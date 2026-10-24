@@ -413,7 +413,7 @@ Menu names can differ slightly between versions.
 | `budoux` | Japanese phrase-aware line breaks |
 | `defusedxml` | Safe XML parsing |
 | `av` · `numpy` | Audio decoding and processing |
-| `customtkinter` · `tkinterdnd2` | GUI and drag-and-drop |
+| `PySide6` (Qt) | GUI and drag-and-drop |
 | `pyinstaller` | *(Build only)* Packages the app into a single `.exe` |
 
 ---

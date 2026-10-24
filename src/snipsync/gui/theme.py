@@ -1,42 +1,106 @@
-"""Qt 用のテーマ。色・寸法の値は、snipsync.ui.theme（DESIGN.md の根拠つき）から使う。ここは、Qt の書き方（スタイルシート・書体）にするだけ。"""
+"""SnipSync のデザイン値。どの値にも、DESIGN.md §2〜§5 に、理由が書いてある。
+
+値を変えるときは、DESIGN.md も同時に直す。tests/test_design.py が、コントラスト比などの主張を、機械的に確かめる。
+"""
 from __future__ import annotations
+
+import sys
+from pathlib import Path
 
 from PySide6.QtGui import QFont, QFontDatabase
 
-from snipsync.ui import theme as T
+# ── 面: 無彩色のグレー。編集ソフトと同じ系統で、素材の色味を、画面の色が邪魔しない ──
+BENCH = "#2a2c30"       # 窓の地
+PANEL = "#33363b"       # 設定の欄
+WELL = "#1b1c1f"        # 素材やログを見せる、凹んだ面（波形・ログ・字幕の表）
+EDGE = "#474b52"        # 1px の区切り線と、静止しているときの縁
+RAISED = "#3d4147"      # 中立の操作部品の、マウスを重ねたとき
 
-# 色・寸法は、そのまま使う
-BENCH, PANEL, WELL, EDGE, RAISED = T.BENCH, T.PANEL, T.WELL, T.EDGE, T.RAISED
-CHALK, DUST = T.CHALK, T.DUST
-PENCIL, PENCIL_HOVER, PENCIL_INK = T.PENCIL, T.PENCIL_HOVER, T.PENCIL_INK
-CUT, SPEED, KEEP, OK, WARN = T.CUT, T.SPEED, T.KEEP, T.OK, T.WARN
-SPEAKERS = T.SPEAKERS
-R_PANEL, R_CONTROL = T.R_PANEL, T.R_CONTROL
-blend = T.blend
-asset_path = T.asset_path
+# ── 文字 ──
+CHALK = "#efede8"       # 本文（暗い部屋で、純白より目に優しい、暖かい白）
+DUST = "#a6abb3"        # 補助の文字・補足
 
-FONT_FILES = ("BIZUDPGothic-Regular.ttf", "BIZUDPGothic-Bold.ttf", "BIZUDGothic-Regular.ttf")
+# ── 信号の色。規則: 黄色 = 押せる・変えられるもの。ほかは、素材の意味 ──
+PENCIL = "#f2c230"      # グリースペンシルの黄色: 主な操作・選んだもの・フォーカス
+PENCIL_HOVER = "#ffd44f"
+PENCIL_INK = "#1b1600"  # 黄色の上の文字
+CUT = "#ef5a4f"         # 削除
+SPEED = "#5aa9f2"       # 倍速
+KEEP = "#c9ced6"        # 残る（波形）
+OK = "#62cf8c"
+WARN = "#f0a23a"
+
+# 字幕の表の話者の色: 淡い色相。CUT / SPEED / PENCIL から離す
+SPEAKERS = ("#7fd1b9", "#d7a6ea", "#f4b183", "#b9c98a")
+
+# ── 形: 半径は、役割を表す。大きいものは入れ物、小さいものは操作部品、素材の帯は、角なし ──
+R_PANEL = 10
+R_CONTROL = 6
+R_STRIP = 0
+
+# ── 余白: 4px の格子 ──
+S1, S2, S3, S4, S6 = 4, 8, 12, 16, 24
+
+# ── 文字の大きさ（px） ──
+SIZE_WORDMARK = 20
+SIZE_TITLE = 15
+SIZE_BODY = 13
+SIZE_CAPTION = 12
+SIZE_MONO = 13
+
+# Windows は、同じフォントを、日本語の環境では「BIZ UDPゴシック」、英語の環境では「BIZ UDPGothic」と数えるので、両方の綴りで探す。
 UI_NAMES = ("BIZ UDPGothic", "BIZ UDPゴシック")
 MONO_NAMES = ("BIZ UDGothic", "BIZ UDゴシック")
+# BIZ UD の下線「_」は、行の高さの外に描かれ、切れて空白に見える。ファイル名・保存先・ログは、下線が命なので、
+# その表示だけ、OS 標準で下線が出る等幅体にする。
 LITERAL_NAMES = ("Consolas", "Cascadia Mono")
-SIZE_BODY, SIZE_CAPTION, SIZE_TITLE = 13, 12, 15
+FALLBACK_UI = "Segoe UI"
+FALLBACK_MONO = "Consolas"
+FONT_FILES = ("BIZUDPGothic-Regular.ttf", "BIZUDPGothic-Bold.ttf", "BIZUDGothic-Regular.ttf")
+
+
+def asset_path(rel: str) -> Path:
+    """同梱のファイルの場所（ソースからも、PyInstaller の EXE の中からも）。"""
+    try:
+        base = Path(sys._MEIPASS)  # type: ignore[attr-defined]
+    except AttributeError:
+        base = Path(__file__).resolve().parent.parent   # snipsync/（assets/ がある）
+    return base / rel
+
+
+def contrast(fg: str, bg: str) -> float:
+    """WCAG 2.x のコントラスト比（#rrggbb 同士）。"""
+    def lum(c: str) -> float:
+        rgb = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        lin = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in rgb]
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+    a, b = lum(fg), lum(bg)
+    hi, lo = max(a, b), min(a, b)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def blend(fg: str, bg: str, alpha: float) -> str:
+    """bg の上に、fg を、alpha の濃さで重ねた色（#rrggbb）。"""
+    f = [int(fg[i:i + 2], 16) for i in (1, 3, 5)]
+    b = [int(bg[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x * alpha + y * (1 - alpha)):02x}" for x, y in zip(f, b, strict=True))
 
 
 class Fonts:
-    ui = "Segoe UI"
-    mono = "Consolas"
-    literal = "Consolas"
+    ui = FALLBACK_UI
+    mono = FALLBACK_MONO
+    literal = FALLBACK_MONO
 
 
-def load_fonts() -> Fonts:
+def load_fonts() -> type[Fonts]:
     """同梱のフォントを、このプロセスだけに登録して、使える書体名を決める。見つからなければ、OS の書体。"""
     for name in FONT_FILES:
-        path = T.asset_path(f"assets/fonts/{name}")
+        path = asset_path(f"assets/fonts/{name}")
         if path.exists():
             QFontDatabase.addApplicationFont(str(path))
     families = set(QFontDatabase.families())
-    Fonts.ui = next((n for n in UI_NAMES if n in families), "Segoe UI")
-    Fonts.mono = next((n for n in MONO_NAMES if n in families), "Consolas")
+    Fonts.ui = next((n for n in UI_NAMES if n in families), FALLBACK_UI)
+    Fonts.mono = next((n for n in MONO_NAMES if n in families), FALLBACK_MONO)
     Fonts.literal = next((n for n in LITERAL_NAMES if n in families), Fonts.mono)
     return Fonts
 
@@ -48,7 +112,7 @@ def app_font() -> QFont:
 
 
 def qss() -> str:
-    ui, mono = Fonts.ui, Fonts.literal
+    ui, mono, literal = Fonts.ui, Fonts.mono, Fonts.literal
     return f"""
     QWidget {{ color: {CHALK}; font-family: "{ui}", "Yu Gothic UI", "Segoe UI"; font-size: {SIZE_BODY}px; }}
     #root, QMainWindow {{ background: {BENCH}; }}
@@ -57,7 +121,8 @@ def qss() -> str:
     QLabel[role="dust"], QLabel[role="caption"] {{ color: {DUST}; font-size: {SIZE_CAPTION}px; }}
     QLabel[role="title"] {{ font-size: {SIZE_TITLE}px; font-weight: bold; }}
     QLabel[role="warn"] {{ color: {WARN}; font-weight: bold; }}
-    QLabel[role="mono"] {{ font-family: "{Fonts.mono}", "{mono}"; }}
+    QLabel[role="mono"] {{ font-family: "{mono}", "{FALLBACK_MONO}"; }}
+    QLabel[role="literal"] {{ font-family: "{literal}", "{FALLBACK_MONO}"; }}
     #well {{ background: {WELL}; border-radius: {R_PANEL}px; }}
     #panel {{ background: {PANEL}; border-radius: {R_PANEL}px; }}
     #sidebar {{ background: {PANEL}; border-radius: {R_PANEL}px; }}
@@ -81,10 +146,6 @@ def qss() -> str:
     QPushButton[kind="seg"]:hover {{ background: {RAISED}; }}
     QPushButton[kind="seg"]:checked {{ background: {PENCIL}; color: {PENCIL_INK}; }}
     QPushButton[kind="seg"]:disabled {{ background: {WELL}; color: {EDGE}; border: 0; }}
-    QPushButton[kind="tab"] {{ background: transparent; color: {DUST}; border-radius: 0; padding: 7px 14px;
-                               border-bottom: 2px solid transparent; }}
-    QPushButton[kind="tab"]:hover {{ color: {CHALK}; }}
-    QPushButton[kind="tab"]:checked {{ color: {CHALK}; border-bottom: 2px solid {PENCIL}; }}
 
     QLineEdit, QSpinBox, QDoubleSpinBox {{ background: {WELL}; border: 1px solid {EDGE}; border-radius: {R_CONTROL}px;
                                            padding: 4px 8px; selection-background-color: {PENCIL}; selection-color: {PENCIL_INK}; }}
@@ -93,7 +154,7 @@ def qss() -> str:
     QPlainTextEdit, QTextEdit {{ background: {WELL}; border: 1px solid {EDGE}; border-radius: {R_CONTROL}px; padding: 6px;
                                  selection-background-color: {PENCIL}; selection-color: {PENCIL_INK}; }}
     QPlainTextEdit:focus, QTextEdit:focus {{ border-color: {PENCIL}; }}
-    #log {{ background: {WELL}; border: 0; border-radius: {R_PANEL}px; padding: 8px; font-family: "{mono}", "{Fonts.mono}"; font-size: {SIZE_CAPTION}px; }}
+    #log {{ background: {WELL}; border: 0; border-radius: {R_PANEL}px; padding: 8px; font-family: "{literal}", "{FALLBACK_MONO}"; font-size: {SIZE_CAPTION}px; }}
 
     QComboBox {{ background: {WELL}; border: 1px solid {EDGE}; border-radius: {R_CONTROL}px; padding: 4px 10px; min-height: 20px; }}
     QComboBox:hover {{ border-color: {DUST}; }}
@@ -145,5 +206,4 @@ def qss() -> str:
     QMenu::item:disabled {{ color: {EDGE}; }}
     QMenu::separator {{ height: 1px; background: {EDGE}; margin: 4px 8px; }}
     QMessageBox {{ background: {PANEL}; }}
-    QStatusBar {{ background: {BENCH}; }}
     """

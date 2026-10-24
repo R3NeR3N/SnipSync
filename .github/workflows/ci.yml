@@ -2,7 +2,7 @@ name: CI
 
 # Quality gate for every push / PR.
 # Heavy runtime deps (auto-editor / faster-whisper) are NOT installed: the test
-# suite mocks subprocess and transcribe, so CI only needs customtkinter + pytest.
+# suite mocks subprocess and transcribe, so CI only needs PySide6 + pytest (the GUI tests run with the offscreen Qt platform).
 on:
   push:
     branches: ["**"]
@@ -45,6 +45,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install test deps (no heavy ASR/auto-editor stack)
         # numpy / budoux は軽量。VAD・音声組み立て・日本語改行のテストに必要。
-        run: python -m pip install --upgrade pip pytest customtkinter numpy budoux defusedxml
+        run: python -m pip install --upgrade pip pytest PySide6-Essentials numpy budoux defusedxml
       - name: Run tests
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: python -m pytest -q

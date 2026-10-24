@@ -278,7 +278,7 @@ class SettingsPanel(QWidget):
         cl = QVBoxLayout(col)
         cl.setContentsMargins(0, 0, 0, 0)
         row = QHBoxLayout()
-        self.folder_lbl = label("", "mono")
+        self.folder_lbl = label("", "literal")
         self.folder_lbl.setWordWrap(True)
         row.addWidget(self.folder_lbl, 1)
         self.btn_change = button("", "")
@@ -380,6 +380,7 @@ class SettingsPanel(QWidget):
         tr = self.tr_
         for setter, key, args in self._texts:
             setter(tr(key, *args))
+        self.tabs.setToolTip(tr("tip_tabs"))
         for f, title_key, cap_key in self._fields:
             f.retitle(tr(title_key) if title_key else "", tr(cap_key) if cap_key else None)
         self.tabs.relabel(self._tab_options())

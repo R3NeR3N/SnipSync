@@ -20,8 +20,6 @@ dependencies = [
     "defusedxml>=0.7.1,<1",
     # 画面（Qt）。必要な部品だけの Essentials を使う（WebEngine などの大きな部品は要らない）
     "PySide6-Essentials>=6.7,<7",
-    "customtkinter>=5,<6",
-    "tkinterdnd2",
     # 日本語字幕の文節改行（Google BudouX・純Python）
     "budoux>=0.7,<1",
     # 話者分離（onnxruntime のみで動く。PyTorch/トークン不要）
@@ -46,7 +44,7 @@ gpu = [
 ]
 
 [project.gui-scripts]          # 画面のあるアプリ。Windows で、コンソールの窓を出さない
-snipsync = "snipsync.ui.app:main"
+snipsync = "snipsync.gui.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -65,7 +63,7 @@ src = ["src", "tests"]
 
 [tool.ruff.lint.per-file-ignores]
 # app.py は faster_whisper を import する前に環境変数を設定する必要がある（E402 を許可）
-"src/snipsync/ui/app.py" = ["E402"]
+"src/snipsync/gui/app.py" = ["E402"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
