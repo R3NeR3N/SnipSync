@@ -2529,19 +2529,34 @@ def test_a_single_file_review_window_shows_no_file_label(app, monkeypatch, tmp_p
 
 def test_the_log_area_can_be_resized_by_dragging_its_grip(app):
     import types
-    screen = app.winfo_screenheight()
     app._grip_reset()
+    app.update_idletasks()
+    natural = app._upper_natural()
+    size = app.geometry().split("+")[0]
     try:
-        base = int(app.console.cget("height"))
-        assert base == app.LOG_HEIGHT
-        app._grip_press(types.SimpleNamespace(y_root=500))
-        scale = app._get_window_scaling()
-        app._grip_drag(types.SimpleNamespace(y_root=500 - int(100 * scale)))          # 上へ 100 ドラッグ: 高くなる
-        assert int(app.console.cget("height")) > base
-        app._set_log_height(5, screen)                                                # 低すぎる値は、下限に丸める
-        assert int(app.console.cget("height")) == 60
-        app._set_log_height(10_000, screen)                                           # 画面に収まらない値は、上限に丸める
-        assert int(app.console.cget("height")) <= max(screen - 400, 200)
+        assert app._upper_fits()                                                       # 初めは、中身がすべて見える高さ
+        app._grip_start = (500, natural)
+        app._grip_drag(types.SimpleNamespace(y_root=500 - 100))                       # 取っ手を上へ 100 ドラッグ: ログ欄が高くなる = 上の枠が低くなる
+        assert not app._upper_fits() and int(app.upper.cget("height")) == natural - 100
+        app._grip_drag(types.SimpleNamespace(y_root=500 - 40))                        # 少し下へ戻す: ログ欄が低くなる = 上の枠が高くなる
+        assert int(app.upper.cget("height")) == natural - 40
+        app._grip_drag(types.SimpleNamespace(y_root=500 - 10_000))                    # 上へ引きすぎても、上の枠は、下限で止まる
+        assert int(app.upper.cget("height")) == app.UPPER_MIN
+        app._grip_drag(types.SimpleNamespace(y_root=500 + 10_000))                    # 下へ引ききると、元の状態（中身がすべて見える）に戻る
+        assert app._upper_fits()
+        assert app.geometry().split("+")[0] == size                                   # この間、ウィンドウの大きさは、変わらない
     finally:
         app._grip_reset()
-    assert int(app.console.cget("height")) == app.LOG_HEIGHT                          # ダブルクリックで、元に戻る
+    assert app._upper_fits()                                                          # ダブルクリックで、元に戻る
+
+
+def test_the_clock_shows_both_the_cut_time_and_the_source_time(app, monkeypatch):
+    class Loaded:
+        loaded = True
+        position = 39.0
+        source_position = 62.0
+    monkeypatch.setattr(app, "player", Loaded())
+    monkeypatch.setattr(app, "_transport_ready", lambda: True)
+    monkeypatch.setattr(app, "_stats", {"result": 40.0}, raising=False)
+    app._update_clock()
+    assert app.play_time.cget("text") == "0:39 / 0:40   " + app.t("tr_source_time", "1:02")

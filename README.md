@@ -204,7 +204,7 @@ flowchart LR
 | ⑥ | Preset | Save a whole set of settings and recall it later |
 | ⑦ | **Start processing** | Runs everything. **Stop** cancels |
 | ⑧ | Open output folder / Review subtitles | Available once processing has finished |
-| ⑨ | Log | Shows the progress. **Save log…** writes the current log to a text file (with the version and time on top, handy to attach to a bug report). Drag the thin bar above the log up or down to change its height (double-click to restore it) |
+| ⑨ | Log | Shows the progress. **Save log…** writes the current log to a text file (with the version and time on top, handy to attach to a bug report). Drag the thin bar above the log up or down to change its height (drag up to make it taller, down to make it shorter; the window keeps its size, and the lower part of the waveform and settings areas is hidden as the log grows; double-click to restore) |
 
 **When you choose several files:** the file name box becomes a list for switching (`1 / 2   name.mp4`). The file you pick in the list is the one shown on the waveform, in the length and in playback. Manual cuts and speed-ups are remembered per file, so they are still there when you switch back. Pressing **Start processing** processes every file in the list, from the top, each with its own manual spans and the same settings. You cannot switch while processing. Choosing the files again clears the manual spans.
 

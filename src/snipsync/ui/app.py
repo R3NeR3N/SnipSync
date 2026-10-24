@@ -199,6 +199,9 @@ class SnipSyncApp(_Base):
     def _build(self):
         self.columnconfigure(0, weight=1)
         self.rowconfigure(5, weight=1)
+        self.upper = tk.Frame(self, bg=T.BENCH)           # 波形の欄と設定の欄を入れる枠。ログ欄を広げたときは、この枠の下側が隠れる
+        self.upper.grid(row=1, column=0, sticky="ew")
+        self.upper.columnconfigure(0, weight=1)
         self._build_header()
         self._build_monitor()
         self._build_settings()
@@ -219,7 +222,7 @@ class SnipSyncApp(_Base):
         ]
         if self.player is not None:
             pairs += [(self.btn_prev, "tip_prev"), (self.btn_play, "tip_play"), (self.btn_next, "tip_next"),
-                      (self.rate_choice, "tip_speed"), (self.rate_lbl, "tip_speed")]
+                      (self.rate_choice, "tip_speed"), (self.rate_lbl, "tip_speed"), (self.play_time, "tip_play_time")]
         for widget, key in pairs:
             self._tip(widget, key)
 
@@ -251,8 +254,8 @@ class SnipSyncApp(_Base):
         W.tip(self.version_lbl, text)
 
     def _build_monitor(self):
-        self.monitor = ctk.CTkFrame(self, fg_color=T.WELL, corner_radius=T.R_PANEL)
-        self.monitor.grid(row=1, column=0, sticky="ew", padx=T.S6)
+        self.monitor = ctk.CTkFrame(self.upper, fg_color=T.WELL, corner_radius=T.R_PANEL)
+        self.monitor.grid(row=0, column=0, sticky="ew", padx=T.S6)
         self.monitor.columnconfigure(0, weight=1)
 
         top = ctk.CTkFrame(self.monitor, fg_color="transparent")
@@ -507,7 +510,7 @@ class SnipSyncApp(_Base):
         self.btn_play.grid(row=0, column=1, padx=(T.S2, T.S2))
         self.btn_next = self.reg(W.Btn(self.transport, "", self._play_next, height=32), "tr_next")
         self.btn_next.grid(row=0, column=2)
-        self.play_time = W.label(self.transport, "", "mono", T.CHALK, anchor="w", width=130)
+        self.play_time = W.label(self.transport, "", "mono", T.CHALK, anchor="w", width=290)
         self.play_time.grid(row=0, column=3, padx=(T.S4, 0))
         self.rate_lbl = self.reg(W.caption(self.transport), "tr_speed")
         self.rate_lbl.grid(row=0, column=5, padx=(0, T.S2))
@@ -517,8 +520,8 @@ class SnipSyncApp(_Base):
         self.rate_choice.set_key("1")
 
     def _build_settings(self):
-        self.panel = ctk.CTkFrame(self, fg_color=T.PANEL, corner_radius=T.R_PANEL)
-        self.panel.grid(row=2, column=0, sticky="ew", padx=T.S6, pady=(T.S3, 0))
+        self.panel = ctk.CTkFrame(self.upper, fg_color=T.PANEL, corner_radius=T.R_PANEL)
+        self.panel.grid(row=1, column=0, sticky="ew", padx=T.S6, pady=(T.S3, 0))
         self.panel.columnconfigure(0, weight=1)
 
         bar = ctk.CTkFrame(self.panel, fg_color="transparent")
@@ -773,36 +776,43 @@ class SnipSyncApp(_Base):
         for tag, color in (("info", T.SPEED), ("success", T.OK), ("error", T.CUT), ("warn", T.WARN), ("muted", T.DUST)):
             tb.tag_config(tag, foreground=color)
 
-    LOG_HEIGHT = 120                      # ログ欄の、標準の高さ
+    UPPER_MIN = 60                        # ログ欄を広げても、上の枠（波形・設定）を、これより小さくはしない（ピクセル）
+
+    def _upper_fits(self) -> bool:
+        """上の枠が、中身の高さに合わせて伸びているか（ログ欄を広げていない状態か）。tkinter の grid_propagate() は、False のとき None を返すので、直接たずねる。"""
+        return bool(int(self.tk.call("grid", "propagate", self.upper)))
+
+    def _upper_natural(self) -> int:
+        """上の枠が、中身をすべて見せるのに必要な高さ（ピクセル）。"""
+        fixed = not self._upper_fits()
+        self.upper.grid_propagate(True)
+        self.upper.update_idletasks()
+        height = self.upper.winfo_reqheight()
+        self.upper.grid_propagate(not fixed)
+        return height
 
     def _grip_press(self, event):
-        self._grip_start = (event.y_root, int(self.console.cget("height")))
+        self._grip_start = (event.y_root, self.upper.winfo_height())
 
     def _grip_drag(self, event):
-        """ログ欄の上の取っ手を、上へドラッグすると、ログ欄が高くなる（ウィンドウも、その分、高くなる）。下へ戻すと、低くなる。"""
+        """ログ欄の上の取っ手を、上へドラッグすると、ログ欄が高くなり、下へドラッグすると、低くなる。
+        ウィンドウの大きさは、変わらない。ログ欄が高くなった分、上の波形・設定の欄の下側が、隠れる。"""
         start = getattr(self, "_grip_start", None)
-        if start is None:
-            return
-        scale = self._get_window_scaling() if hasattr(self, "_get_window_scaling") else 1.0
-        screen_h = self.winfo_screenheight() / scale
-        self._set_log_height(int(start[1] + (start[0] - event.y_root) / scale), screen_h)
+        if start is not None:
+            self._set_upper_height(start[1] + (event.y_root - start[0]))
 
     def _grip_reset(self, _event=None):
-        self._set_log_height(self.LOG_HEIGHT, self.winfo_screenheight())
+        self.upper.grid_propagate(True)
+        self.upper.configure(height=1)
 
-    def _set_log_height(self, height: int, screen_h: float):
-        """ログ欄の高さを決める（短すぎ・画面に収まらない高さにはしない）。ウィンドウも、増減した分だけ、高さを変える。"""
-        scale = self._get_window_scaling() if hasattr(self, "_get_window_scaling") else 1.0
-        height = int(min(max(height, 60), max(screen_h - 400, 200)))
-        current = int(self.console.cget("height"))
-        if height == current:
+    def _set_upper_height(self, height: int):
+        """上の枠の高さを決める。中身がすべて見える高さより大きくはしない（それ以上は、ログ欄が標準より小さくなる意味がない）。"""
+        natural = self._upper_natural()
+        if height >= natural:
+            self._grip_reset()
             return
-        self.console.configure(height=height)
-        self.update_idletasks()
-        width_now, height_now = self.winfo_width() / scale, self.winfo_height() / scale
-        room = max(self.winfo_screenheight() / scale - 90, 560)
-        self.geometry(f"{int(width_now)}x{int(min(room, max(height_now + (height - current), 400)))}")
-        W.fit_window(self, default=(1020, 990), floor=(940, 860), slack_h=80)
+        self.upper.grid_propagate(False)
+        self.upper.configure(height=max(int(height), self.UPPER_MIN))
 
     # ── 言語 ────────────────────────────────────────────────────────────────────────
     def _on_lang_change(self, key):
@@ -1229,7 +1239,10 @@ class SnipSyncApp(_Base):
             self.play_time.configure(text="")
             return
         pos = self.player.position if self.player.loaded else 0.0
-        self.play_time.configure(text=f"{W.fmt_time(pos)} / {W.fmt_time(self._stats['result'])}")
+        text = f"{W.fmt_time(pos)} / {W.fmt_time(self._stats['result'])}"
+        if self.player.loaded:                                   # 字幕の時刻は、カット後の時間。上の波形の目盛りは、元の動画の時間。両方を見せる
+            text += "   " + self.t("tr_source_time", W.fmt_time(self.player.source_position))
+        self.play_time.configure(text=text)
 
     def _reset_player(self):
         if self.player is not None:
