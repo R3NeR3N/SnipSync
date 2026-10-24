@@ -217,6 +217,7 @@ class SnipSyncApp(_Base):
         self.dock.place(x=0, y=0, relwidth=1.0, height=1)
         self._log_extra = 0                    # ログ欄を、標準より何ピクセル広げているか
         self._layout_job = None
+        self._shield: dict | None = None       # 取っ手をドラッグしている間だけ出す、画面の画像（本物の部品の代わりに、画像を動かす）
         self.bind("<Configure>", self._on_root_configure, add="+")
         self._build_header()
         self._build_monitor()
@@ -827,11 +828,17 @@ class SnipSyncApp(_Base):
         wh = height if height is not None else self.winfo_height()
         if wh < 100:
             return
-        natural, need, floor = self.upper.winfo_reqheight(), self.dock.winfo_reqheight(), self._upper_floor()
+        natural, floor = self.upper.winfo_reqheight(), self._upper_floor()
         self._log_extra = max(0, min(self._log_extra, natural - floor))
-        top = max(min(natural - self._log_extra, wh - need), floor)
+        top = self._dock_top(wh, self._log_extra)
         self.dock.place_configure(y=top, height=max(wh - top, 1))
         self.dock.lift()
+
+    def _dock_top(self, wh: int, extra: int) -> int:
+        """下の欄 dock の上端（窓の上からのピクセル）。extra だけ広げたとき。"""
+        natural, need, floor = self.upper.winfo_reqheight(), self.dock.winfo_reqheight(), self._upper_floor()
+        extra = max(0, min(extra, natural - floor))
+        return max(min(natural - extra, wh - need), floor)
 
     def _refit_sizer(self):
         """窓の大きさの下限のもとになる大きさ（上の欄と下の欄を、重ねずに並べた大きさ）を、sizer に持たせる。"""
@@ -841,18 +848,96 @@ class SnipSyncApp(_Base):
 
     def _grip_press(self, event):
         self._grip_start = (event.y_root, int(self.dock.place_info().get("y", 0)))
-        self.console.hold(True)                  # ドラッグ中は、ログの文字を描かない（描き直しが重く、カクつくため）
+        if not self._start_shield():
+            self.console.hold(True)              # 画像を使えないときは、ドラッグ中だけ、ログの文字を描かない（描き直しが重く、カクつくため）
 
     def _grip_release(self, _event=None):
         self._grip_start = None
-        self.console.hold(False)
+        if self._shield is not None:
+            self._end_shield()
+        else:
+            self.console.hold(False)
+
+    # ── ドラッグ中は、画面の画像を動かす ───────────────────────────────────────────────────
+    # 本物の部品を動かすと、欄ごとに別々に描き直すので、描き終わっていない部分が見える（黒い抜け・ちらつき）。
+    # 引き始めに、いまの画面を画像として撮り、引いている間は、その画像（4 枚に分けたもの）だけを動かす。
+    # 離したときに、本物の部品を、一度だけ配置し直す。
+    def _start_shield(self) -> bool:
+        if self._shield is not None:
+            return True
+        try:
+            if not self.winfo_viewable():
+                return False
+            from snipsync.ui import snapshot
+            ww, wh = self.winfo_width(), self.winfo_height()
+            ox, oy = self.winfo_rootx(), self.winfo_rooty()
+            top = int(self.dock.place_info().get("y", 0))
+            natural = self.upper.winfo_reqheight()
+            well_top = self.console.winfo_rooty() - oy
+            well_bottom = well_top + self.console.winfo_height()
+            if not (0 < top <= well_top < well_bottom <= wh):
+                return False
+            frame_rgb = snapshot.capture(ox, oy, ww, wh)
+            if frame_rgb is None:
+                return False
+            upper_rgb = frame_rgb
+            if top < natural:                    # 下の欄に隠れている、上の欄の下側も、撮る（下へ戻すとき、見えてくるため）
+                self.dock.lower()
+                self.update()
+                upper_rgb = snapshot.capture(ox, oy, ww, wh)
+                self.dock.lift()
+                self.update_idletasks()
+                if upper_rgb is None:
+                    return False
+            frame = tk.Frame(self, bg=T.BENCH)
+            parts = {"upper": (upper_rgb[0:natural], "nw", T.BENCH), "dock_top": (frame_rgb[top:well_top], "nw", T.BENCH),
+                     "well": (frame_rgb[well_top:well_bottom], "sw", T.WELL), "bottom": (frame_rgb[well_bottom:wh], "nw", T.BENCH)}
+            labels, images = {}, []
+            for name, (rgb, anchor, bg) in parts.items():
+                image = snapshot.to_photo(self, rgb)
+                images.append(image)
+                labels[name] = tk.Label(frame, image=image, anchor=anchor, bg=bg, bd=0, highlightthickness=0, padx=0, pady=0)
+            frame.place(x=0, y=0, relwidth=1.0, relheight=1.0)
+            self._shield = {"frame": frame, "labels": labels, "images": images, "ww": ww, "wh": wh,
+                            "dock_top_h": well_top - top, "bottom_h": wh - well_bottom}
+            self._move_shield(top)
+            return True
+        except Exception:
+            self._end_shield(apply=False)
+            return False
+
+    def _move_shield(self, top: int) -> None:
+        s = self._shield
+        well_top = top + s["dock_top_h"]
+        well_h = max(s["wh"] - s["bottom_h"] - well_top, 1)
+        ww, labels = s["ww"], s["labels"]
+        labels["upper"].place(x=0, y=0, width=ww, height=max(top, 1))
+        labels["dock_top"].place(x=0, y=top, width=ww, height=s["dock_top_h"])
+        labels["well"].place(x=0, y=well_top, width=ww, height=well_h)
+        labels["bottom"].place(x=0, y=s["wh"] - s["bottom_h"], width=ww, height=s["bottom_h"])
+
+    def _end_shield(self, apply: bool = True) -> None:
+        """画像を片付ける。apply=True なら、先に、本物の部品を、いまの位置へ配置し直す。"""
+        s, self._shield = self._shield, None
+        if s is None:
+            return
+        if apply:
+            self._layout()
+            self.update_idletasks()
+        try:
+            s["frame"].destroy()
+        except tk.TclError:
+            pass
 
     def _grip_drag(self, event):
         """ログ欄の上の取っ手を、上へドラッグすると、ログ欄が高くなり、下へドラッグすると、低くなる。
         ウィンドウの大きさは、変わらない。ログ欄が高くなった分、上の波形・設定の欄の下側が、隠れる。"""
         start = getattr(self, "_grip_start", None)
-        if start is not None:
-            self._set_log_extra(self.upper.winfo_reqheight() - (start[1] + event.y_root - start[0]))
+        if start is None:
+            return
+        self._set_log_extra(self.upper.winfo_reqheight() - (start[1] + event.y_root - start[0]))
+        if self._shield is not None:
+            self._move_shield(self._dock_top(self._shield["wh"], self._log_extra))
 
     def _grip_reset(self, _event=None):
         self._set_log_extra(0)
@@ -862,7 +947,8 @@ class SnipSyncApp(_Base):
         extra = max(0, int(extra))
         if extra != self._log_extra:
             self._log_extra = extra
-            self._schedule_layout()
+            if self._shield is None:                 # 画像を動かしている間は、本物の部品は、動かさない
+                self._schedule_layout()
 
     # ── 言語 ────────────────────────────────────────────────────────────────────────
     def _on_lang_change(self, key):

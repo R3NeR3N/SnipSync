@@ -2781,3 +2781,65 @@ def test_after_a_review_with_manual_changes_the_timeline_is_rewritten_with_the_n
     assert seen["stem"] == "talk" and seen["out_dir"] == tmp_path and seen["settings"] == {"manual": [{"start": 2.0}]}
     assert result.chunks == new_chunks and result.chunks_tb == 30.0 and result.markers_added == 3
     assert result.marker_cuts == ["m"] and result.speaker_markers_pending is False
+
+
+def _pretend_visible(app, monkeypatch, width=1000, height=1500, dock_h=190, well_h=300):
+    """窓が見えている・撮れるもの、として、取っ手の画像の動きを試す（試験の窓は、隠してあるため）。"""
+    import numpy as np
+
+    from snipsync.ui import snapshot
+    app._grip_reset()
+    app._layout(height)
+    top = int(app.dock.place_info()["y"])
+    monkeypatch.setattr(app, "winfo_viewable", lambda: True)
+    monkeypatch.setattr(app, "winfo_width", lambda: width)
+    monkeypatch.setattr(app, "winfo_height", lambda: height)
+    monkeypatch.setattr(app, "winfo_rootx", lambda: 0)
+    monkeypatch.setattr(app, "winfo_rooty", lambda: 0)
+    monkeypatch.setattr(app.console, "winfo_rooty", lambda: top + dock_h)
+    monkeypatch.setattr(app.console, "winfo_height", lambda: well_h)
+    monkeypatch.setattr(snapshot, "capture", lambda x, y, w, h: np.zeros((h, w, 3), dtype=np.uint8))
+    return top
+
+
+def test_dragging_the_grip_moves_a_picture_of_the_screen_and_lays_out_the_real_widgets_only_on_release(app, monkeypatch):
+    import types
+    top = _pretend_visible(app, monkeypatch)
+    try:
+        app._grip_press(types.SimpleNamespace(y_root=500))
+        assert app._shield is not None and app.console._textbox.winfo_manager() == "grid"     # 画像を使えるので、ログの文字は、隠さない
+        app._grip_drag(types.SimpleNamespace(y_root=500 - 100))
+        labels = app._shield["labels"]
+        assert int(labels["dock_top"].place_info()["y"]) == top - 100                          # 画像は、動く
+        assert int(labels["well"].place_info()["height"]) == 300 + 100                         # ログの欄が、広がる
+        assert int(labels["upper"].place_info()["height"]) == top - 100                        # 上の欄の画像は、下側が隠れる
+        assert int(app.dock.place_info()["y"]) == top                                          # 本物の部品は、まだ動かない
+        app._grip_release()
+        assert app._shield is None and int(app.dock.place_info()["y"]) == top - 100            # 離したら、本物を一度だけ配置する
+    finally:
+        app._grip_release()
+        app._grip_reset()
+        app._layout(1500)
+
+
+def test_without_a_picture_the_grip_falls_back_to_hiding_the_log_text(app, monkeypatch):
+    import types
+
+    from snipsync.ui import snapshot
+    _pretend_visible(app, monkeypatch)
+    monkeypatch.setattr(snapshot, "capture", lambda *a: None)                                  # 撮れない
+    try:
+        app._grip_press(types.SimpleNamespace(y_root=500))
+        assert app._shield is None and app.console._textbox.winfo_manager() == ""
+        app._grip_release()
+        assert app.console._textbox.winfo_manager() == "grid"
+    finally:
+        app._grip_release()
+        app._grip_reset()
+
+
+def test_the_screen_capture_returns_rgb_pixels_of_the_requested_size(app):
+    from snipsync.ui import snapshot
+    rgb = snapshot.capture(0, 0, 40, 30)
+    assert rgb is None or (rgb.shape == (30, 40, 3) and rgb.dtype.name == "uint8")
+    assert snapshot.capture(0, 0, 0, 30) is None

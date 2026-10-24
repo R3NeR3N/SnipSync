@@ -49,6 +49,7 @@ SnipSync/
 │           ├── manual_dialog.py  # 手動のカット・倍速の一覧（確かめる・外す）
 │           ├── polish_dialog.py  # 清書の画面（PC 上の LLM／貼り付け用ファイル）
 │           ├── update_dialog.py  # 更新の確認画面（本体・AI モデル。許可されたものだけ更新）
+│           ├── snapshot.py       # 画面の一部を画像として撮る（Windows の GDI。ドラッグ中に、本物の部品の代わりに、画像を動かす）
 │           ├── widgets.py        # 部品（Btn / Choice / CutMap / LogView / Legend ほか）。色・書体は theme から
 │           └── theme.py          # デザイントークン（色・書体・角丸・間隔。理由は DESIGN.md）
 ├── tests/                  # pytest（subprocess / transcribe はモック）
