@@ -118,6 +118,20 @@ class Project(QObject):
         self.filesChanged.emit()
         self.currentChanged.emit(self.current)
 
+    def remove_many(self, indices) -> None:
+        """番号（0 から）のファイルを、まとめて外す。いま見ているファイルが外れたら、近いものへ移る。"""
+        drop = {i for i in indices if 0 <= i < len(self.files)}
+        if not drop:
+            return
+        current = self.current
+        self.files = [d for i, d in enumerate(self.files) if i not in drop]
+        if current in self.files:
+            self.index = self.files.index(current)
+        else:
+            self.index = min(self.index, max(len(self.files) - 1, 0))
+        self.filesChanged.emit()
+        self.currentChanged.emit(self.current)
+
     def select(self, index: int) -> bool:
         if not (0 <= index < len(self.files)) or index == self.index:
             return False

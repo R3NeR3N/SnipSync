@@ -88,9 +88,16 @@ class FakeModel:
             words: list
 
         self.calls.append(kw)
-        lang = kw.get("language") or ("en" if audio.max() > 0 else "ja")
+        lang = kw.get("language") or self.guess(audio)
         n = len(audio) / 16000
-        return [S(0.0, n, lang, [W(0.0, n, lang)])], SimpleNamespace(language=lang, language_probability=self.sure)
+        probs = [(lang, self.sure)] if lang in ("ja", "en") else [(lang, self.sure), ("ja", 0.2), ("en", 0.3)]
+        return [S(0.0, n, lang, [W(0.0, n, lang)])], SimpleNamespace(language=lang, language_probability=self.sure,
+                                                                    all_language_probs=probs)
+
+    @staticmethod
+    def guess(audio):
+        peak = audio.max()
+        return "id" if peak > 0.8 else ("en" if peak > 0 else "ja")
 
 
 def make_samples(parts, sr=16000):
@@ -128,16 +135,26 @@ def test_each_utterance_is_transcribed_in_its_own_language_with_times_in_the_who
     assert all("initial_prompt" not in kw and "multilingual" not in kw for kw in model.calls)
 
 
-def test_an_unsure_or_short_utterance_keeps_the_previous_language():
+def test_a_language_outside_the_main_ones_is_replaced_by_the_best_of_them():
+    """この録音で、ある程度話された言語（日本語・英語）の外（インドネシア語など）と判定されたら、中から選び直す。短い返事は、訳さない。"""
     from snipsync.core.mixedlang import transcribe_mixed
-    samples = make_samples([(1.0, 4.0, -0.5), (6.0, 6.6, 0.5)])         # 後ろは 0.6 秒だけ: 判定は当てにならない
+    # 日本語 12 秒・英語 12 秒を話したあとに、短い英語（0.9）と、雑音（0.9、判定は別の言語になる）が来る
+    samples = make_samples([(1.0, 13.0, -0.5), (15.0, 27.0, 0.5), (29.0, 29.9, 0.5), (31.0, 31.9, 0.9)])
+    speech = [(1.0, 13.0), (15.0, 27.0), (29.0, 29.9), (31.0, 31.9)]
     model = FakeModel()
-    gen, _info = transcribe_mixed(model, samples, [(1.0, 4.0), (6.0, 6.6)], dict(beam_size=5))
-    assert [s.text for s in gen] == ["ja", "ja"]
-    assert [kw.get("language") for kw in model.calls] == [None, None, "ja"]        # 3 回目: 前の言語で、やり直した
-    long_but_unsure = make_samples([(1.0, 4.0, -0.5), (6.0, 9.0, 0.5)])
-    gen, _info = transcribe_mixed(FakeModel(sure=0.4), long_but_unsure, [(1.0, 4.0), (6.0, 9.0)], dict(beam_size=5))
-    assert [s.text for s in gen] == ["ja", "ja"]
+    got = [s.text for s in transcribe_mixed(model, samples, speech, dict(beam_size=5))[0]]
+    assert got[:3] == ["ja", "en", "en"]                   # 短い英語は、英語のまま（前の言語の日本語に寄せない）
+    assert got[3] == "en"                                  # 外の言語は、英語に（確からしさは、日本語 0.2 < 英語 0.3）
+    assert [kw.get("language") for kw in model.calls][-2:] == [None, "en"]        # 最後だけ、選び直して、やり直した
+
+
+def test_the_main_languages_need_enough_speech_before_they_restrict_anything():
+    from collections import Counter
+
+    from snipsync.core.mixedlang import main_languages
+    assert main_languages(Counter({"ja": 10.0})) == set()                       # 話された長さが、足りない: 制限しない
+    assert main_languages(Counter({"ja": 50.0, "en": 20.0, "id": 1.0})) == {"ja", "en"}
+    assert main_languages(Counter()) == set()
 
 
 def test_stop_ends_early():

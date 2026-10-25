@@ -122,11 +122,9 @@ class MainWindow(QMainWindow):
         menu.setToolTipsVisible(True)
         self.act_media = QAction(self)
         self.act_folder = QAction(self)
-        self.act_session = QAction(self)
         self.act_media.triggered.connect(self.open_media)
         self.act_folder.triggered.connect(self.open_folder)
-        self.act_session.triggered.connect(self.open_subtitles)
-        for a in (self.act_media, self.act_folder, self.act_session):
+        for a in (self.act_media, self.act_folder):
             menu.addAction(a)
         self.btn_open.setMenu(menu)
         row.addWidget(self.btn_open)
@@ -180,7 +178,7 @@ class MainWindow(QMainWindow):
         self.project.currentChanged.connect(lambda _d: self._update_state())
         self.work.openRequested.connect(self.open_media)
         self.work.wave.cueClicked.connect(self.review.select_row)
-        self.files.addRequested.connect(self.add_media)
+        self.files.chosenChanged.connect(self._update_start_label)
         self.files.openRequested.connect(self.open_media)
         self.review.polishRequested.connect(self.open_polish)
         self.work.manualRequested.connect(self.open_manual_list)
@@ -219,13 +217,7 @@ class MainWindow(QMainWindow):
         return False
 
     def open_media(self) -> None:
-        if self._blocked():
-            return
-        paths, _ = QFileDialog.getOpenFileNames(self, self.tr_("file_dialog"), "", self._media_filter())
-        if paths:
-            self.set_files(paths)
-
-    def add_media(self) -> None:
+        """「開く…」: 動画・音声・字幕・編集セッションを選んで、一覧に足す。"""
         if self._blocked():
             return
         paths, _ = QFileDialog.getOpenFileNames(self, self.tr_("add_dialog"), "", self._add_filter())
@@ -234,7 +226,7 @@ class MainWindow(QMainWindow):
 
     def add_paths(self, paths) -> None:
         """一覧に足す（いまの一覧は、消さない）。動画・音声・フォルダーは一覧に足し、字幕（.srt）と編集セッションは、開いて足す。
-        「追加…」と、ドロップは、これを使う。「開く…」の動画・音声・フォルダーだけが、一覧を入れ替える。"""
+        「開く…」と、ドロップは、これを使う。一覧を空にするときは、一覧で「すべて選ぶ」→「外す」。"""
         if self._blocked():
             return
         paths = [str(p) for p in paths]
@@ -250,7 +242,7 @@ class MainWindow(QMainWindow):
             return
         path = QFileDialog.getExistingDirectory(self, self.tr_("file_dialog"))
         if path:
-            self.set_files([path])
+            self.add_paths([path])
 
     def set_files(self, paths) -> bool:
         if self._blocked():
@@ -262,15 +254,6 @@ class MainWindow(QMainWindow):
             n = len(self.project.files)
             self.ctx.log(self.tr_("log_file", self.project.files[0].name) if n == 1 else self.tr_("log_files", n), "muted")
         return ok
-
-    def open_subtitles(self) -> None:
-        """「字幕・セッションを開く」: 保存した編集セッション（.snipsync.json）か、.srt を選んで開く。"""
-        sub = self.review.sub
-        start = str(next(iter(sub.paths.values())).parent) if sub is not None and sub.paths else ""
-        path, _ = QFileDialog.getOpenFileName(self, self.tr_("ed_open_title"), start,
-                                              f"{self.tr_('ed_open_types')} (*.snipsync.json *.srt);;All files (*.*)")
-        if path:
-            self.open_subtitle_path(path)
 
     def open_subtitle_path(self, path) -> bool:
         """path を開く。セッションなら、話者名・変更の印・元の動画とカットの設定まで戻す。.srt は、字幕と話者だけ。"""
@@ -308,9 +291,11 @@ class MainWindow(QMainWindow):
 
     # ── 処理 ──
     def start_run(self) -> None:
-        if not self.run.running and not self.confirm_unsaved():       # 処理を始めると、いまの字幕は、作り直される
+        """選んでいるファイルだけを処理する（選びは、一覧で、Ctrl・Shift・「すべて選ぶ」）。"""
+        docs = self.files.selected_docs()
+        if not self.run.running and not self.confirm_unsaved(docs):       # 処理を始めると、そのファイルの字幕は、作り直される
             return
-        why = self.run.start()
+        why = self.run.start(docs)
         if why:
             title_key = "err_title" if why == "err_not_found" else "warn_title"
             (QMessageBox.critical if why == "err_not_found" else QMessageBox.warning)(self, self.tr_(title_key), self.tr_(why))
@@ -345,6 +330,11 @@ class MainWindow(QMainWindow):
         self.progress.setRange(0, 0 if busy else 1000)
         if not busy:
             self.progress.setValue(0)
+
+    def _update_start_label(self) -> None:
+        """「処理を開始」に、選んでいる件数を添える（2 件以上のとき）。"""
+        n = len(self.files.selected_docs())
+        self.btn_start.setText(self.tr_("btn_start_n", n) if n > 1 else self.tr_("btn_start"))
 
     def _update_state(self, *_a) -> None:
         tr, run = self.tr_, self.run
@@ -391,9 +381,9 @@ class MainWindow(QMainWindow):
         if paths:
             self.add_paths(paths)
 
-    def confirm_unsaved(self) -> bool:
-        """保存していない字幕があれば、確かめる（続けてよければ True）。"""
-        unsaved = [d for d in self.project.files if d.sub is not None and d.sub.unsaved]
+    def confirm_unsaved(self, docs=None) -> bool:
+        """保存していない字幕があれば、確かめる（続けてよければ True）。docs は、調べるファイル（なければ、一覧の全部）。"""
+        unsaved = [d for d in (self.project.files if docs is None else docs) if d.sub is not None and d.sub.unsaved]
         if not unsaved:
             return True
         box = QMessageBox(self)
@@ -436,9 +426,9 @@ class MainWindow(QMainWindow):
         self.btn_open.setText(tr("btn_open"))
         self.act_media.setText(tr("menu_open_media"))
         self.act_folder.setText(tr("menu_open_folder"))
-        self.act_session.setText(tr("menu_open_session"))
-        self.act_session.setToolTip(tr("tip_open_saved"))
-        self.btn_start.setText(tr("btn_start"))
+        self.act_media.setToolTip(tr("tip_open_media"))
+        self.act_folder.setToolTip(tr("tip_open_folder"))
+        self._update_start_label()
         self.btn_stop.setText(tr("btn_stop"))
         self.btn_updates.setText(tr("upd_btn"))
         self.btn_out_dir.setText(tr("btn_open_out_dir"))

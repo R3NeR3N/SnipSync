@@ -13,10 +13,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 pytest.importorskip("PySide6")
 
-from PySide6.QtCore import QPoint, QPointF, Qt  # noqa: E402
+from PySide6.QtCore import QItemSelectionModel, QPoint, QPointF, Qt  # noqa: E402
 from PySide6.QtGui import QWheelEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
-from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox  # noqa: E402
 
 from snipsync.core.manualcuts import CUT, SPEED, ManualEdit  # noqa: E402
 from snipsync.core.subtitles import Cue  # noqa: E402
@@ -675,11 +675,11 @@ def test_starting_asks_first_when_subtitles_are_unsaved(win, qapp, tmp_path, mon
     doc = load_media(win, qapp, tmp_path)
     attach_subs(win, qapp, doc, tmp_path)
     started = []
-    monkeypatch.setattr(win.run, "start", lambda: started.append(1))
-    monkeypatch.setattr(win, "confirm_unsaved", lambda: False)
+    monkeypatch.setattr(win.run, "start", lambda docs=None: started.append(1))
+    monkeypatch.setattr(win, "confirm_unsaved", lambda docs=None: False)
     win.start_run()
     assert not started
-    monkeypatch.setattr(win, "confirm_unsaved", lambda: True)
+    monkeypatch.setattr(win, "confirm_unsaved", lambda docs=None: True)
     win.start_run()
     assert started == [1]
 
@@ -696,10 +696,12 @@ def test_add_keeps_the_list_and_takes_subtitles_and_sessions_too(win, qapp, tmp_
     assert names[:2] == ["a.wav", "b.wav"] and len(names) == 3 and "c.srt" in names[2]
 
 
-def test_dropping_files_adds_them_but_the_open_menu_replaces_the_list(win, qapp, tmp_path):
+def test_dropping_and_opening_both_add_to_the_list_and_never_remove_files(win, qapp, tmp_path, monkeypatch):
+    """「開く」と「追加」は、1 つにまとめた。どちらも足すだけ。一覧を空にするのは、「すべて選ぶ」→「外す」。"""
     load_media(win, qapp, tmp_path, "a.wav")
-    b = tmp_path / "b.wav"
+    b, c = tmp_path / "b.wav", tmp_path / "c.wav"
     b.write_bytes(b"")
+    c.write_bytes(b"")
     from PySide6.QtCore import QMimeData, QUrl
     mime = QMimeData()
     mime.setUrls([QUrl.fromLocalFile(str(b))])
@@ -709,8 +711,70 @@ def test_dropping_files_adds_them_but_the_open_menu_replaces_the_list(win, qapp,
             return mime
     win.dropEvent(Drop())
     assert [d.name for d in win.project.files] == ["a.wav", "b.wav"]
-    assert win.set_files([str(b)])                                   # 「開く…」の動画・音声・フォルダー: 入れ替え
-    assert [d.name for d in win.project.files] == ["b.wav"]
+    monkeypatch.setattr(QFileDialog, "getOpenFileNames", lambda *a, **k: ([str(c)], ""))
+    win.open_media()                                                 # 「開く…」
+    assert [d.name for d in win.project.files] == ["a.wav", "b.wav", "c.wav"]
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *a, **k: str(tmp_path))
+    win.open_folder()                                                # 重なるものは、足さない
+    assert [d.name for d in win.project.files] == ["a.wav", "b.wav", "c.wav"]
+    win.files.btn_all.click()
+    win.files.btn_remove.click()                                     # すべて選ぶ → 外す
+    assert win.project.files == []
+
+
+def test_start_processes_only_the_selected_files(win, qapp, tmp_path, monkeypatch):
+    for n in ("a.wav", "b.wav", "c.wav"):
+        (tmp_path / n).write_bytes(b"")
+    assert win.set_files([str(tmp_path / n) for n in ("a.wav", "b.wav", "c.wav")])
+    pump(qapp)
+    got = []
+    monkeypatch.setattr(win.run, "start", lambda docs=None: got.append([d.name for d in docs]))
+    win.start_run()                                                  # 選びを変えていない: いま見ている 1 件だけ
+    assert got[-1] == ["a.wav"] and win.btn_start.text() == win.tr_("btn_start")
+    win.files.view.selectionModel().select(win.files.model.index(2, 0), QItemSelectionModel.Select)    # Ctrl で、3 つ目を足す
+    pump(qapp)
+    assert [d.name for d in win.files.selected_docs()] == ["a.wav", "c.wav"]
+    assert win.btn_start.text() == win.tr_("btn_start_n", 2)
+    win.start_run()
+    assert got[-1] == ["a.wav", "c.wav"]                             # 上から順だが、選んだものだけ
+    win.project.select(1)                                            # 選びの外のファイルを見る: そのファイルだけの選びになる
+    pump(qapp)
+    assert [d.name for d in win.files.selected_docs()] == ["b.wav"]
+    win.files.btn_all.click()
+    pump(qapp)
+    win.start_run()
+    assert got[-1] == ["a.wav", "b.wav", "c.wav"]
+
+
+def test_a_run_changes_only_the_files_it_was_given(win, qapp, tmp_path, monkeypatch):
+    for n in ("a.wav", "b.wav"):
+        (tmp_path / n).write_bytes(b"")
+    win.set_files([str(tmp_path / "a.wav"), str(tmp_path / "b.wav")])
+    pump(qapp)
+    a, b = win.project.files
+    keep = object()
+    b.sub = keep
+    monkeypatch.setattr(win.run.jobs, "submit", lambda *args, **kw: None)         # 処理は、動かさない
+    assert win.run.start([a]) is None
+    assert a.sub is None and a.status == "queued" and b.sub is keep and b.status != "queued"
+    assert win.run.total == 1
+
+
+def test_the_selection_survives_status_changes_and_removing_keeps_the_rest(win, qapp, tmp_path):
+    for n in ("a.wav", "b.wav", "c.wav", "d.wav"):
+        (tmp_path / n).write_bytes(b"")
+    win.set_files([str(tmp_path / n) for n in ("a.wav", "b.wav", "c.wav", "d.wav")])
+    pump(qapp)
+    sm = win.files.view.selectionModel()
+    for r in (1, 3):
+        sm.select(win.files.model.index(r, 0), QItemSelectionModel.Select)
+    pump(qapp)
+    assert [d.name for d in win.files.selected_docs()] == ["a.wav", "b.wav", "d.wav"]
+    win.project.files[2].set_status("processing")                    # 状態が変わって、一覧が作り直されても、選びは残る
+    pump(qapp)
+    assert [d.name for d in win.files.selected_docs()] == ["a.wav", "b.wav", "d.wav"]
+    win.files.btn_remove.click()
+    assert [d.name for d in win.project.files] == ["c.wav"]
 
 
 def test_the_empty_message_follows_the_language(win, qapp, tmp_path):

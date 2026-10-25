@@ -18,8 +18,8 @@ SAMPLE_RATE = 16000
 GAP = 0.35               # この秒数以上の無音で、発言のまとまりを区切る。カットしたあとの音声では、切った無音が、余白 2 つぶん（既定 0.4 秒）の間になる
 MAX_CHUNK = 15.0         # 1 つのまとまりの長さの上限。長いと、別の言語の発言が入り込む（Whisper の窓は 30 秒）
 PAD = 0.2                # まとまりの前後に足す余白（語頭・語尾を切らないため）
-MIN_SURE = 1.5           # これより短いまとまりは、判定が当てにならない。前のまとまりと違う言語と出たら、前の言語で、やり直す
-MIN_CONFIDENCE = 0.6     # 判定の確かさが、これに満たないときも、同じ
+MAIN_SHARE = 0.1         # 録音全体の、これ以上の長さ（割合）を占める言語を、「この録音の言語」とみなす
+SETTLE = 20.0            # 「この録音の言語」を決めるのに要る、話された長さ（秒）。これまでは、判定のままにする
 
 
 def chunk_ranges(speech, total: float, *, gap: float = GAP, longest: float = MAX_CHUNK) -> list[tuple[float, float]]:
@@ -59,8 +59,20 @@ def _shift(seg, offset: float):
     return _copy(seg, start=seg.start + offset, end=seg.end + offset)
 
 
+def main_languages(spoken: Counter) -> set:
+    """ここまでの録音で、ある程度の長さ話された言語（全体の MAIN_SHARE 以上）。話された長さが足りないうちは、空（制限しない）。"""
+    total = sum(spoken.values())
+    if total < SETTLE:
+        return set()
+    return {lang for lang, sec in spoken.items() if sec >= total * MAIN_SHARE}
+
+
 def transcribe_mixed(model, samples, speech, kwargs: dict, *, should_stop=None):
     """(区間を 1 つずつ出す生成器, 情報) を返す。情報の language は、生成器を使い切ったとき、いちばん長く話された言語になる。
+
+    まとまりごとの判定は、短い発言や雑音で、思いがけない言語（実測: インドネシア語）になる。かといって、判定を、前の言語に
+    寄せると、短い英語の返事が、日本語に訳されて出る（実測）。そこで、この録音で、ある程度話された言語（日本語と英語、など）の
+    中から、判定の確からしさが、いちばん高いものを選ぶ。判定が、その外の言語になったときだけ、選び直して、やり直す。
 
     kwargs: 文字起こしの引数（language・initial_prompt は無視する。句読点の見本文は、言語が分かる前に付けられないので使わない）。"""
     total = len(samples) / SAMPLE_RATE
@@ -70,7 +82,6 @@ def transcribe_mixed(model, samples, speech, kwargs: dict, *, should_stop=None):
 
     def run():
         seen: Counter = Counter()
-        prev = None
         for a, b in chunk_ranges(speech, total):
             if should_stop is not None and should_stop():
                 return
@@ -79,15 +90,16 @@ def transcribe_mixed(model, samples, speech, kwargs: dict, *, should_stop=None):
                 continue
             segs, cinfo = model.transcribe(audio, language=None, **base)
             lang = getattr(cinfo, "language", None)
-            sure = getattr(cinfo, "language_probability", 0.0) >= MIN_CONFIDENCE and b - a >= MIN_SURE
-            if prev is not None and lang != prev and not sure:
-                segs, cinfo = model.transcribe(audio, language=prev, **base)     # 短い・自信がない: 前の言語のまま
-                lang = prev
+            allowed = main_languages(seen)
+            if allowed and lang not in allowed:
+                probs = dict(getattr(cinfo, "all_language_probs", None) or [])
+                best = max(allowed, key=lambda x: probs.get(x, 0.0))
+                segs, cinfo = model.transcribe(audio, language=best, **base)       # この録音の言語の外: 中から選び直す
+                lang = best
             segs = list(segs)
-            prev = lang or prev
             lead = PAD if a > 0 else min(PAD, speech[0][0])               # まとまりの頭から、声が始まるまでの秒数
             for n, seg in enumerate(segs):
-                seen[prev] += max(0.0, seg.end - seg.start)
+                seen[lang] += max(0.0, seg.end - seg.start)
                 yield _shift(_not_before(seg, lead) if n == 0 else seg, a)
         if seen:
             info.language = seen.most_common(1)[0][0]

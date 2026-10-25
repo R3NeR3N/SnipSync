@@ -90,11 +90,11 @@ class RunController(QObject):
         self._dl_samples: list = []
 
     # ── 開始 ──
-    def start(self) -> str | None:
-        """処理を始める。始められなければ、理由の文言のキーを返す。"""
+    def start(self, docs=None) -> str | None:
+        """処理を始める。始められなければ、理由の文言のキーを返す。docs は、処理するファイル（なければ、一覧の全部）。"""
         if self.running or self.jobs.busy:
             return "busy_running"
-        docs = list(self.project.files)
+        docs = list(self.project.files if docs is None else docs)
         if not docs:
             return "warn_no_file"
         if any(not Path(d.path).exists() for d in docs):

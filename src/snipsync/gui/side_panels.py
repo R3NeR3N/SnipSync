@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QItemSelectionModel, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -75,13 +75,17 @@ class FileDelegate(QStyledItemDelegate):
 
 
 class FilesPanel(QFrame):
-    addRequested = Signal()
+    """左のファイル一覧。複数を選べる（Ctrl・Shift・すべて選ぶ）。「処理を開始」は、選んでいるファイルだけを処理する。"""
+
     openRequested = Signal()
+    chosenChanged = Signal()                 # 選んでいるファイルが変わった
 
     def __init__(self, tr, project, can_edit=lambda: True):
         super().__init__()
         self.setObjectName("sidebar")
         self.tr_, self.project, self.can_edit = tr, project, can_edit
+        self._chosen: list[int] = []
+        self._applying = False
         self.setMinimumWidth(170)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(10, 10, 10, 10)
@@ -90,11 +94,11 @@ class FilesPanel(QFrame):
         lay.addWidget(self.title)
         head = QHBoxLayout()
         head.setSpacing(4)
-        self.btn_add = button("", "")
-        self.btn_add.clicked.connect(self.addRequested)
+        self.btn_all = button("", "ghost")
+        self.btn_all.clicked.connect(lambda: self.view.selectAll())
         self.btn_remove = button("", "ghost")
-        self.btn_remove.clicked.connect(lambda: project.remove(project.index) if self.can_edit() else None)
-        head.addWidget(self.btn_add)
+        self.btn_remove.clicked.connect(self._remove_chosen)
+        head.addWidget(self.btn_all)
         head.addWidget(self.btn_remove)
         head.addStretch(1)
         lay.addLayout(head)
@@ -104,43 +108,96 @@ class FilesPanel(QFrame):
         self.view.setItemDelegate(FileDelegate(tr, self.view))
         self.view.setMouseTracking(True)
         self.view.setEditTriggers(QListView.NoEditTriggers)
-        self.view.setSelectionMode(QListView.SingleSelection)
+        self.view.setSelectionMode(QListView.ExtendedSelection)
         self.view.setStyleSheet("QListView { background: transparent; border: 0; }")
         self.view.clicked.connect(lambda i: project.select(i.row()))
+        self.view.selectionModel().selectionChanged.connect(lambda *_: self._on_selection())
         lay.addWidget(self.view, 1)
         self.hint = caption("")
         self.hint.setAlignment(Qt.AlignCenter)
         self.hint.mousePressEvent = lambda _e: self.openRequested.emit()
         self.hint.setCursor(Qt.PointingHandCursor)
         lay.addWidget(self.hint)
-        project.filesChanged.connect(self.refresh)
-        project.currentChanged.connect(lambda _d: self._sync_selection())
+        project.filesChanged.connect(self._files_changed)
+        project.currentChanged.connect(lambda _d: self._current_changed())
         project.docChanged.connect(lambda _d, what: self.refresh() if what == "status" else None)
         self.relabel()
 
+    # ── 選んでいるファイル ──
+    def selected_docs(self) -> list:
+        """選んでいるファイル（一覧の上から順）。1 つも選んでいなければ、いま見ているファイル。"""
+        files = self.project.files
+        docs = [files[i] for i in sorted(self._chosen) if 0 <= i < len(files)]
+        return docs or ([self.project.current] if self.project.current is not None else [])
+
+    def _on_selection(self) -> None:
+        if self._applying:
+            return
+        rows = sorted({i.row() for i in self.view.selectionModel().selectedRows()})
+        if not rows and self.project.files:                 # すべて外れた（Ctrl で最後の 1 つを外した）: いま見ているファイルは、選んだまま
+            self._chosen = [self.project.index]
+            self._apply()
+        else:
+            self._chosen = rows
+        self.chosenChanged.emit()
+
+    def _apply(self) -> None:
+        """選びを、一覧に写す（一覧の信号は、出さない）。"""
+        self._applying = True
+        try:
+            sm = self.view.selectionModel()
+            sm.clearSelection()
+            for r in self._chosen:
+                if 0 <= r < self.model.rowCount():
+                    sm.select(self.model.index(r, 0), QItemSelectionModel.Select)
+            if 0 <= self.project.index < self.model.rowCount():
+                sm.setCurrentIndex(self.model.index(self.project.index, 0), QItemSelectionModel.NoUpdate)
+        finally:
+            self._applying = False
+
+    def _files_changed(self) -> None:
+        self._chosen = []
+        self.refresh()
+
+    def _current_changed(self) -> None:
+        """いま見るファイルが変わった。選びの外なら、そのファイルだけを選ぶ（選びの中なら、複数の選びを保つ）。"""
+        if self.project.index not in self._chosen:
+            self._chosen = [self.project.index] if self.project.files else []
+        self._apply()
+        self.chosenChanged.emit()
+
+    def _remove_chosen(self) -> None:
+        if self.can_edit():
+            self.project.remove_many([self.project.files.index(d) for d in self.selected_docs()])
+
     def relabel(self) -> None:
         self.title.setText(self.tr_("files_title"))
-        self.btn_add.setText(self.tr_("files_add"))
-        self.btn_add.setToolTip(self.tr_("tip_files_add"))
+        self.btn_all.setText(self.tr_("files_select_all"))
+        self.btn_all.setToolTip(self.tr_("tip_files_select_all"))
         self.btn_remove.setText(self.tr_("files_remove"))
         self.btn_remove.setToolTip(self.tr_("tip_clear"))
         self.hint.setText(self.tr_("files_hint"))
         self.refresh()
 
     def refresh(self) -> None:
-        self.model.clear()
-        for doc in self.project.files:
-            item = QStandardItem(doc.name)
-            item.setData(doc.status, Qt.UserRole)
-            item.setToolTip(doc.path)
-            self.model.appendRow(item)
+        self._applying = True                              # 作り直しの間は、選びを変えない
+        try:
+            self.model.clear()
+            for doc in self.project.files:
+                item = QStandardItem(doc.name)
+                item.setData(doc.status, Qt.UserRole)
+                item.setToolTip(doc.path)
+                self.model.appendRow(item)
+        finally:
+            self._applying = False
         self.hint.setVisible(not self.project.files)
         self.btn_remove.setEnabled(bool(self.project.files))
-        self._sync_selection()
-
-    def _sync_selection(self) -> None:
-        if 0 <= self.project.index < self.model.rowCount():
-            self.view.setCurrentIndex(self.model.index(self.project.index, 0))
+        self.btn_all.setEnabled(len(self.project.files) > 1)
+        self._chosen = [r for r in self._chosen if r < self.model.rowCount()]
+        if not self._chosen and self.project.files:
+            self._chosen = [min(self.project.index, self.model.rowCount() - 1)]
+        self._apply()
+        self.chosenChanged.emit()
 
 
 class LogPanel(QFrame):

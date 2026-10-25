@@ -198,8 +198,8 @@ Choosing a video, setting up, seeing what will be cut, fixing subtitles and savi
 
 | # | Where | What it is |
 |:-:|---|---|
-| ① | **Open…** | Video, audio and folders **replace the current list** (Ctrl+O / Ctrl+Shift+O). Subtitles (`.srt`) and editing sessions (`.snipsync.json`) are **added to the list**. See the table below |
-| ② | **Start processing** / **Stop** | Runs everything (Ctrl+Enter; in the subtitle area the same key means “Split at cursor”). **Stop** cancels. If subtitles are unsaved, you are asked first. Processing does not pause for subtitle review; it runs to the end |
+| ① | **Open…** | Opens video, audio, subtitles (`.srt`), editing sessions (`.snipsync.json`) and folders, and **adds** them to the current list (Ctrl+O / Ctrl+Shift+O). Dropping files on the window does the same. See the table below |
+| ② | **Start processing** / **Stop** | Processes the **selected files** (Ctrl+Enter; in the subtitle area the same key means “Split at cursor”). **Stop** cancels. If subtitles are unsaved, you are asked first. Processing does not pause for subtitle review; it runs to the end |
 | ③ | File list | The files you chose, each with a state: **waiting, processing, subtitles ready, saved, failed**. Pick a file and the waveform and the subtitles switch to it. You cannot add or remove files while processing |
 | ④ | Waveform | See what will be cut *before* you process. **Red** is removed, **blue** is sped up, grey is kept. Click to move the playhead; drag to select a span for a manual cut or speed-up. After processing, the subtitles are drawn as bands over the waveform |
 | ⑤ | Playback | Previous cut / Play / Next cut, and playback speed (0.5× to 16×). Listen to the result before processing (Space plays and pauses) |
@@ -210,19 +210,23 @@ Choosing a video, setting up, seeing what will be cut, fixing subtitles and savi
 
 Every divider can be dragged (files | centre | settings, waveform | subtitles, log). The contents follow smoothly while you resize the window.
 
-**What Open, Add and drop do:**
+**How files are opened, and how the list works:**
 
-| Action | Video / audio | Folder | `.srt` (subtitles) | `.snipsync.json` (editing session) |
-|---|---|---|---|---|
-| **Open…** → “Open video / audio” | **Replaces the list** | – | – | – |
-| **Open…** → “Open folder” | – | **Replaces the list** (the video / audio inside) | – | – |
-| **Open…** → “Open subtitles / session” | – | – | **Adds** to the list (asks which to open if a session of the same name exists) | **Adds** to the list. The source video, manual spans, speaker names and change marks come back |
-| **Add…** in the list | Adds | – | Adds | Adds |
-| Dropping onto the window | Adds | Adds (the video / audio inside) | Adds | Adds |
+**Open…** and dropping files on the window do the same thing. Both only **add** to the current list; nothing already in it is removed (the old **Add…** button was merged into **Open…**).
 
-When the list is replaced, you are asked first if subtitles are unsaved. Replacing also clears the manual cuts (they are remembered per file). None of these work while processing.
+| What you open | What happens |
+|---|---|
+| Video / audio | Added to the list |
+| A folder (**Open…** ▾ → “Open folder”, or drop it) | The video / audio inside is added |
+| Subtitles (`.srt`) | Added to the list and opened as subtitles (if a session of the same name exists, you are asked which to open) |
+| An editing session (`.snipsync.json`) | Added to the list. The source video, manual spans, speaker names and change marks come back |
+| A file already in the list | Not added again |
 
-**When you choose several files:** the file you pick in the list is the one shown in the waveform, the length, playback and subtitles. Manual cuts and speed-ups are remembered per file, so they are still there when you switch back. Pressing **Start processing** processes every file in the list, from the top, each with its own manual spans and the same settings.
+To take files off the list, select them and press **Remove** (the files themselves are not deleted). To empty the list, press **Select all**, then **Remove**. Opening and removing are unavailable while processing.
+
+**Start processing handles only the selected files.** Select in the list with a click (one), Ctrl+click (add one at a time), Shift+click (a range) or **Select all**. When two or more are selected, the button shows the count (for example “Start processing (2)”). With nothing selected, it is the file you are looking at. Files that are not selected, and their subtitles, are left alone. The selected files are processed from the top of the list down.
+
+**When you choose several files:** the file you pick in the list is the one shown in the waveform, the length, playback and subtitles. Manual cuts and speed-ups are remembered per file, so they are still there when you switch back. Pressing **Start processing** processes the selected files, from the top, each with its own manual spans and the same settings.
 
 <p align="center"><img src="docs/images/files_en.png" width="240" alt="The file list: a file that has been processed, and others still waiting"></p>
 
