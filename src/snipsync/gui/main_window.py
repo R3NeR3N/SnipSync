@@ -135,6 +135,12 @@ class MainWindow(QMainWindow):
         row.addWidget(self.btn_start)
         row.addWidget(self.btn_stop)
         row.addStretch(1)
+        self.btn_undo, self.btn_redo = button("", ""), button("", "")
+        self.btn_undo.clicked.connect(self.ctx.history.undo)
+        self.btn_redo.clicked.connect(self.ctx.history.redo)
+        row.addWidget(self.btn_undo)
+        row.addWidget(self.btn_redo)
+        row.addSpacing(8)
         self.btn_updates = button("", "ghost")
         row.addWidget(self.btn_updates)
         self.lang_seg = Segmented(LANGS)
@@ -179,11 +185,17 @@ class MainWindow(QMainWindow):
         self.work.openRequested.connect(self.open_media)
         self.work.wave.cueClicked.connect(self.review.select_row)
         self.files.chosenChanged.connect(self._update_start_label)
+        ctx.history.applied.connect(self.work.on_history)
+        ctx.history.applied.connect(lambda *_: self._update_history_buttons())
+        self.review.historyChanged.connect(self._update_history_buttons)
+        self.project.currentChanged.connect(lambda _d: self._update_history_buttons())
+        self.project.docChanged.connect(lambda _d, what: self._update_history_buttons() if what == "manual" else None)
         self.files.openRequested.connect(self.open_media)
         self.review.polishRequested.connect(self.open_polish)
         self.work.manualRequested.connect(self.open_manual_list)
         self.btn_updates.clicked.connect(self.open_updates)
-        for seq, fn in (("Ctrl+O", self.open_media), ("Ctrl+Shift+O", self.open_folder), ("Ctrl+S", self.review.save),
+        for seq, fn in (("Ctrl+Z", self.ctx.history.undo), ("Ctrl+Y", self.ctx.history.redo), ("Ctrl+Shift+Z", self.ctx.history.redo),
+                        ("Ctrl+O", self.open_media), ("Ctrl+Shift+O", self.open_folder), ("Ctrl+S", self.review.save),
                         ("Ctrl+Shift+S", self.review.save_as), ("Ctrl+Return", self._ctrl_enter), ("Ctrl+Enter", self._ctrl_enter)):
             sc = QShortcut(QKeySequence(seq), self)
             sc.activated.connect(fn)
@@ -277,7 +289,7 @@ class MainWindow(QMainWindow):
             self.project.add_files([source])
             doc = self.project.doc_for(source)
             self.project.select(self.project.index_of(source))
-            doc.manual = manual_from_json(sub.settings.get("manual"))
+            doc.reset_manual(manual_from_json(sub.settings.get("manual")))
         else:
             added = self.project.add_files([str(path)])
             doc = self.project.files[-1] if added else self.project.current
@@ -330,6 +342,11 @@ class MainWindow(QMainWindow):
         self.progress.setRange(0, 0 if busy else 1000)
         if not busy:
             self.progress.setValue(0)
+
+    def _update_history_buttons(self) -> None:
+        h = self.ctx.history
+        self.btn_undo.setEnabled(h.can_undo() and not self.run.running)
+        self.btn_redo.setEnabled(h.can_redo() and not self.run.running)
 
     def _update_start_label(self) -> None:
         """「処理を開始」に、選んでいる件数を添える（2 件以上のとき）。"""
@@ -426,6 +443,11 @@ class MainWindow(QMainWindow):
         self.btn_open.setText(tr("btn_open"))
         self.act_media.setText(tr("menu_open_media"))
         self.act_folder.setText(tr("menu_open_folder"))
+        self.btn_undo.setText(tr("ed_undo"))
+        self.btn_redo.setText(tr("ed_redo"))
+        self.btn_undo.setToolTip(tr("tip_ed_undo"))
+        self.btn_redo.setToolTip(tr("tip_ed_redo"))
+        self._update_history_buttons()
         self.act_media.setToolTip(tr("tip_open_media"))
         self.act_folder.setToolTip(tr("tip_open_folder"))
         self._update_start_label()

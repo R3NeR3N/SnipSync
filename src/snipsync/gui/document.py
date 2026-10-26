@@ -193,7 +193,7 @@ class SubtitleDoc:
             return ManualOutcome()
         new_chunks, fn = plan
         before = len(self.editor)
-        self.editor.retime(fn, keep_cuts=True, end_fn=fn.end)
+        self.editor.retime_lossless(fn, keep_cuts=True)
         dropped = before - len(self.editor)
         self.editor.dirty = True
         self.timeline = {**tl, "chunks": new_chunks}

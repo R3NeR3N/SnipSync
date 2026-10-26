@@ -252,3 +252,75 @@ def test_retime_can_keep_the_pending_cut_marks_because_they_are_in_source_second
     assert ed.cuts == [(1.0, 2.0)] and ed.cues[1].start == 4.0
     ed.retime(lambda t: t)
     assert ed.cuts == []
+
+
+# ── 手動のカットを外すと、消えた字幕も、短くなった字幕も、戻る（元に戻せる付け直し）──────────────────────────
+def _retime_to(ed, timeline, edits):
+    new_chunks, rt = manual_retime(timeline, edits)
+    ed.retime_lossless(rt)
+    return {**timeline, "chunks": new_chunks}
+
+
+def _four_cues():
+    return CueEditor([Cue(0.5, 1.5, "前", 0), Cue(2.5, 3.5, "カットの中", 0), Cue(4.0, 6.0, "半分かかる", 1), Cue(8.0, 9.0, "あと", 1)])
+
+
+def test_cues_swallowed_by_a_manual_cut_come_back_when_the_cut_is_taken_away():
+    ed = _four_cues()
+    tl = _retime_to(ed, _timeline(), [ManualEdit(2.0, 5.0, CUT)])
+    assert [c.text for c in ed.cues] == ["前", "半分かかる", "あと"]                   # 「カットの中」は消える
+    assert ed.cues[1].end - ed.cues[1].start == pytest.approx(1.0)                  # 半分かかる字幕は、短くなる
+    _retime_to(ed, tl, [])
+    assert [(c.text, c.start, c.end) for c in ed.cues] == [("前", 0.5, 1.5), ("カットの中", 2.5, 3.5), ("半分かかる", 4.0, 6.0), ("あと", 8.0, 9.0)]
+
+
+def test_a_cue_comes_back_in_time_order_and_keeps_the_text_that_was_typed_meanwhile():
+    ed = _four_cues()
+    tl = _retime_to(ed, _timeline(), [ManualEdit(2.0, 5.0, CUT)])
+    ed.set_text(0, "前（直した）")
+    tl = _retime_to(ed, tl, [ManualEdit(6.0, 7.0, CUT)])                            # カットを、別の所へ動かす
+    assert [c.text for c in ed.cues] == ["前（直した）", "カットの中", "半分かかる", "あと"]
+    assert ed.cues[1].start == pytest.approx(2.5)
+
+
+def test_the_original_for_revert_is_also_restored_when_the_cut_is_taken_away():
+    ed = _four_cues()
+    tl = _retime_to(ed, _timeline(), [ManualEdit(2.0, 5.0, CUT)])
+    assert not ed.is_changed(1)                                                     # 付け直しだけでは、「直した」ことにならない
+    _retime_to(ed, tl, [])
+    assert [not ed.is_changed(i) for i in range(len(ed))] == [True] * 4
+
+
+def test_dropped_cues_survive_a_session_round_trip(tmp_path):
+    ed = _four_cues()
+    tl = _retime_to(ed, _timeline(), [ManualEdit(2.0, 5.0, CUT)])
+    path = tmp_path / "s.snipsync.json"
+    sess.write_session(path, sess.Session(title="t", source="x", settings={}, editor=ed.export_state(), timeline=tl))
+    loaded = sess.read_session(path)
+    ed2 = CueEditor.from_state(loaded.editor)
+    assert [c.text for c in ed2.cues] == ["前", "半分かかる", "あと"]
+    _retime_to(ed2, loaded.timeline or tl, [])
+    assert [c.text for c in ed2.cues] == ["前", "カットの中", "半分かかる", "あと"]
+
+
+def test_a_broken_retiming_record_is_refused(tmp_path):
+    ed = _four_cues()
+    state = ed.export_state()
+    state["item_src"] = [[1.0, 2.0]]                                                # 件数も形も合わない
+    path = tmp_path / "bad.snipsync.json"
+    sess.write_session(path, sess.Session(title="t", source="x", settings={}, editor=state, timeline={}))
+    with pytest.raises(sess.SessionError):
+        sess.read_session(path)
+
+
+def test_editor_history_ticks_order_the_operations():
+    ed = CueEditor([Cue(0.0, 1.0, "a", 0), Cue(2.0, 3.0, "b", 0)])
+    assert ed.undo_tick == 0 and ed.redo_tick == 0
+    ed.delete(0)
+    first = ed.undo_tick
+    ed.set_text(0, "c")
+    assert ed.undo_tick > first
+    ed.undo()
+    assert ed.redo_tick > first and ed.undo_tick == first
+    ed.redo()
+    assert ed.redo_tick == 0

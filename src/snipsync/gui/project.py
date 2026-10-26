@@ -11,6 +11,9 @@ from PySide6.QtCore import QObject, Signal
 from snipsync.core.autoeditor import MEDIA_EXTS
 from snipsync.core.manualcuts import CUT, ManualEdit, normalize
 from snipsync.core.preview import CutPreview
+from snipsync.core.subtitle_edit import next_tick
+
+MAX_MANUAL_HISTORY = 200
 
 # 字幕・処理の状態（一覧の印）
 IDLE, QUEUED, PROCESSING, REVIEW, SAVED, FAILED = "idle", "queued", "processing", "review", "saved", "failed"
@@ -25,6 +28,8 @@ class FileDoc(QObject):
         super().__init__()
         self.path = str(path)
         self.manual: list[ManualEdit] = []
+        self.manual_undo: list = []                          # (操作の番号, 変更前の手動の区間)。元に戻す（history.py）
+        self.manual_redo: list = []                          # (操作の番号, 変更後の手動の区間)
         self.subtitle_cuts: list[tuple[float, float]] = []   # 字幕を消すと同時にカットする、保存前の印（元の動画の秒）
         self.preview: CutPreview | None = None
         self.preview_error: str | None = None
@@ -35,6 +40,23 @@ class FileDoc(QObject):
     @property
     def name(self) -> str:
         return Path(self.path).name
+
+    def change_manual(self, edits) -> bool:
+        """手動のカット・倍速を、edits にする（元に戻せるように、変更前を覚える）。変わらなければ False。"""
+        edits = list(edits)
+        if edits == self.manual:
+            return False
+        self.manual_undo.append((next_tick(), list(self.manual)))
+        del self.manual_undo[:-MAX_MANUAL_HISTORY]
+        self.manual_redo.clear()
+        self.manual = edits
+        return True
+
+    def reset_manual(self, edits=()) -> None:
+        """手動の区間を、履歴なしで置き換える（セッションを開いた・字幕のカットの印を取り込んだ、など）。"""
+        self.manual = list(edits)
+        self.manual_undo.clear()
+        self.manual_redo.clear()
 
     def all_manual(self) -> tuple:
         """プレビュー・処理に使う、手動の区間。手動のカット・倍速に、字幕を消したときのカットの印を足したもの。"""

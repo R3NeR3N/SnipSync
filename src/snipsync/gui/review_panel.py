@@ -176,6 +176,7 @@ class CueDelegate(QStyledItemDelegate):
 
 class ReviewPanel(QFrame):
     polishRequested = Signal()
+    historyChanged = Signal()               # 元に戻す・やり直すの、できる・できないが変わったかもしれない
 
     def __init__(self, ctx):
         super().__init__()
@@ -198,6 +199,7 @@ class ReviewPanel(QFrame):
         ctx.project.docChanged.connect(self._on_doc_changed)
         ctx.saver.message.connect(self.flash)
         ctx.playback.positionChanged.connect(self._on_play_position)
+        ctx.history.applied.connect(self._on_history)
         ctx.settings.changed.connect(lambda _n: self._update_stale())
         self.relabel()
         self.set_doc(self.project.current)
@@ -230,13 +232,10 @@ class ReviewPanel(QFrame):
         self.status = caption("")
         self.status.setWordWrap(False)
         head.addWidget(self.status, 1)
-        self.btn_undo, self.btn_redo = button("", ""), button("", "")
         self.btn_keys, self.btn_polish = button("", "ghost"), button("", "ghost")
-        self.btn_undo.clicked.connect(self.undo)
-        self.btn_redo.clicked.connect(self.redo)
         self.btn_keys.clicked.connect(self._show_keys)
         self.btn_polish.clicked.connect(self.polishRequested)
-        for b in (self.btn_undo, self.btn_redo, self.btn_keys, self.btn_polish):
+        for b in (self.btn_keys, self.btn_polish):
             head.addWidget(b)
         outer.addLayout(head)
         self.stale_lbl = label("", "warn")                 # 設定を変えたあとの案内（字幕には、まだ反映されていない）
@@ -575,8 +574,7 @@ class ReviewPanel(QFrame):
         n = len(sub.editor) if sub is not None else 0
         self.count_lbl.setText(self.tr_("ed_count", n) if has else "")
         self.dirty_lbl.setText((self.tr_("ed_pending") if sub.pending else self.tr_("ed_dirty")) if has and sub.unsaved else "")
-        self.btn_undo.setEnabled(has and sub.editor.can_undo)
-        self.btn_redo.setEnabled(has and sub.editor.can_redo)
+        self.historyChanged.emit()
         for w in (self.btn_save, self.btn_more, self.btn_polish):
             w.setEnabled(has)
         self.btn_save.setEnabled(has and sub.unsaved or has and not sub.paths)
@@ -794,16 +792,21 @@ class ReviewPanel(QFrame):
             self._reload(self._sel)
 
     def undo(self) -> None:
-        sub = self.sub
-        if sub is not None and sub.editor.undo():
-            self._reload(self._sels[0] if self._sels else None)
-            self._sync_cuts()
+        """直前の操作を取り消す（字幕の編集も、手動のカット・倍速も、新しいほうから）。"""
+        self.ctx.history.undo()
 
     def redo(self) -> None:
-        sub = self.sub
-        if sub is not None and sub.editor.redo():
+        self.ctx.history.redo()
+
+    def _on_history(self, doc, kind: str) -> None:
+        """元に戻した・やり直した。字幕の編集なら、表を描き直す（手動の区間の変更は、波形と字幕の付け直しが、別に受け取る）。"""
+        if doc is not self.doc:
+            return
+        if kind == "subs":
             self._reload(self._sels[0] if self._sels else None)
             self._sync_cuts()
+        else:
+            self.historyChanged.emit()
 
     def split(self) -> None:
         """カーソル位置で2件に分け、あとの方を選ぶ（続けて、その先で分けられる）。"""
@@ -1075,9 +1078,6 @@ class ReviewPanel(QFrame):
         add("Ctrl+R", self.revert)
         add("Alt+Up", lambda: self._move_row(-1))
         add("Alt+Down", lambda: self._move_row(1))
-        add("Ctrl+Z", self.undo)
-        add("Ctrl+Y", self.redo)
-        add("Ctrl+Shift+Z", self.redo)
         add("Ctrl+A", lambda: self.table.selectAll() if self.stack.currentIndex() == 0 else None)
         for n in range(10):
             add(f"Ctrl+{n}", lambda n=n: self._set_speaker_key(n))
@@ -1097,8 +1097,6 @@ class ReviewPanel(QFrame):
     def relabel(self) -> None:
         tr = self.tr_
         self.tabs.relabel(self._tab_options())
-        self.btn_undo.setText(tr("ed_undo"))
-        self.btn_redo.setText(tr("ed_redo"))
         self.btn_keys.setText(tr("ed_keys"))
         self.btn_polish.setText(tr("ed_polish"))
         self.act_copy.setText(tr("rv_copy"))
@@ -1128,7 +1126,7 @@ class ReviewPanel(QFrame):
                        (self.spk_small_b, "ed_spk_small_b"), (self.btn_spk_small, "ed_spk_apply"), (self.spk_sand_a, "ed_spk_sand_a"),
                        (self.spk_sand_b, "ed_spk_sand_b"), (self.btn_spk_sand, "ed_spk_apply"), (self.btn_spk_renum, "ed_spk_renumber")):
             w.setText(tr(key))
-        for w, key in ((self.btn_undo, "tip_ed_undo"), (self.btn_redo, "tip_ed_redo"), (self.btn_keys, "tip_ed_keys"),
+        for w, key in ((self.btn_keys, "tip_ed_keys"),
                        (self.text, "tip_ed_text"), (self.speaker_combo, "tip_ed_speaker"),
                        (self.btn_revert, "tip_ed_revert"), (self.btn_merge, "tip_ed_merge"), (self.btn_delete, "tip_ed_delete"),
                        (self.cut_switch, "tip_ed_cut"), (self.btn_polish, "tip_ed_polish"), (self.tabs, "tip_ed_view"),

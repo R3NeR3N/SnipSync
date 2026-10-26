@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import itertools
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -25,6 +26,13 @@ def survives_retime(old_length: float, new_length: float) -> bool:
 FORMATS = ("txt", "md", "srt")
 MAX_HISTORY = 200
 
+_TICKS = itertools.count(1)
+
+
+def next_tick() -> int:
+    """操作の順番を表す番号（増えていく）。字幕の編集と、手動のカット・倍速の、どちらが新しいかを比べるのに使う。"""
+    return next(_TICKS)
+
 
 @dataclass(frozen=True)
 class SpeakerStat:
@@ -38,6 +46,8 @@ class SpeakerStat:
 class _Item:
     cue: Cue
     ids: tuple          # 元の字幕の番号。結合した件は複数、分割した件は同じ番号を共有する
+    src: tuple | None = None    # 元の動画の秒（開始, 終了）。手動のカット・倍速を変えるとき、ここから時刻を計算し直す
+    len0: float = 0.0           # src を決めたときの、字幕の長さ（短くなりすぎたかの判定に使う）
 
 
 class CueEditor:
@@ -50,6 +60,10 @@ class CueEditor:
         self._cuts: list[tuple[float, float]] = []      # 字幕を消すと同時に、映像・音声もカットする区間（元の動画の秒）。保存で反映する
         self._undo: list = []
         self._redo: list = []
+        self._undo_ticks: list = []                      # _undo と同じ並びの、操作の順番
+        self._redo_ticks: list = []
+        self._dropped: list = []                         # 手動のカットに飲まれて消えた字幕。カットを外すと、戻ってくる
+        self._orig_src: list = []                        # _orig の、元の動画の秒（開始, 終了）。_orig と同じ並び（まだ決めていなければ空）
         self._last_key = None                            # 直前の操作の種類（文字入力をひとまとめにするため）
         self._saved = self._state()
         self._force_dirty = False
@@ -70,8 +84,11 @@ class CueEditor:
         if key is not None and key == self._last_key:
             return
         self._undo.append(self._state())
+        self._undo_ticks.append(next_tick())
         del self._undo[:-MAX_HISTORY]
+        del self._undo_ticks[:-MAX_HISTORY]
         self._redo.clear()
+        self._redo_ticks.clear()
         self._last_key = key
 
     def _break(self):
@@ -86,17 +103,43 @@ class CueEditor:
         """いまの内容を、JSON にできる形で返す（元の字幕、現在の字幕と出どころ、話者名）。"""
         return {
             "original": [[c.start, c.end, c.text, c.speaker] for c in self._orig],
-            "items": [[i.cue.start, i.cue.end, i.cue.text, i.cue.speaker, list(i.ids)] for i in self._items],
+            "items": [self._row(i) for i in self._items],
+            "item_src": [self._src(i) for i in self._items],         # 字幕ごとの、元の動画の秒（無ければ None）。items と同じ並び
+            "dropped": [self._row(i) for i in self._dropped],       # 手動のカットに飲まれて消えている字幕（カットを外すと戻る）
+            "dropped_src": [self._src(i) for i in self._dropped],
+            "original_src": [list(s) for s in self._orig_src],
             "names": {str(k): v for k, v in self.names.items()},
             "cuts": [[a, b] for a, b in self._cuts],
         }
+
+    @staticmethod
+    def _row(i: _Item) -> list:
+        return [i.cue.start, i.cue.end, i.cue.text, i.cue.speaker, list(i.ids)]
+
+    @staticmethod
+    def _src(i: _Item):
+        return [i.src[0], i.src[1], i.len0] if i.src else None
+
+    @staticmethod
+    def _zip(rows, srcs):
+        srcs = list(srcs) if isinstance(srcs, list) and len(srcs) == len(rows) else [None] * len(rows)
+        return list(zip(rows, srcs, strict=True))
+
+    @staticmethod
+    def _item(row, src=None) -> _Item:
+        s, e, t, sp, ids = row
+        if src:
+            return _Item(Cue(s, e, t, sp), tuple(ids), (float(src[0]), float(src[1])), float(src[2]))
+        return _Item(Cue(s, e, t, sp), tuple(ids))
 
     @classmethod
     def from_state(cls, state: dict) -> CueEditor:
         """export_state の結果から、編集セッションを作る。復元した直後は「未保存の変更なし」。"""
         ed = cls()
         ed._orig = [Cue(s, e, t, sp) for s, e, t, sp in state["original"]]
-        ed._items = [_Item(Cue(s, e, t, sp), tuple(ids)) for s, e, t, sp, ids in state["items"]]
+        ed._items = [cls._item(row, src) for row, src in cls._zip(state["items"], state.get("item_src"))]
+        ed._dropped = [cls._item(row, src) for row, src in cls._zip(state.get("dropped", []), state.get("dropped_src"))]
+        ed._orig_src = [(float(a), float(b)) for a, b in state.get("original_src", [])]
         ed.names = {int(k): v for k, v in state.get("names", {}).items()}
         ed._cuts = [(float(a), float(b)) for a, b in state.get("cuts", [])]
         ed._saved = ed._state()
@@ -167,10 +210,20 @@ class CueEditor:
     def can_redo(self) -> bool:
         return bool(self._redo)
 
+    @property
+    def undo_tick(self) -> int:
+        """次に元に戻す操作の順番（無ければ 0）。"""
+        return self._undo_ticks[-1] if self._undo_ticks else 0
+
+    @property
+    def redo_tick(self) -> int:
+        return self._redo_ticks[-1] if self._redo_ticks else 0
+
     def undo(self) -> bool:
         if not self._undo:
             return False
         self._redo.append(self._state())
+        self._redo_ticks.append(self._undo_ticks.pop())
         self._restore(self._undo.pop())
         self._break()
         return True
@@ -179,6 +232,7 @@ class CueEditor:
         if not self._redo:
             return False
         self._undo.append(self._state())
+        self._undo_ticks.append(self._redo_ticks.pop())
         self._restore(self._redo.pop())
         self._break()
         return True
@@ -295,14 +349,50 @@ class CueEditor:
         self._cuts.append((round(float(source_range[0]), 3), round(float(source_range[1]), 3)))
         self._break()
 
+    def retime_lossless(self, retimer, keep_cuts: bool = True) -> None:
+        """手動のカット・倍速で、区間が変わったとき、字幕の時刻を付け直す。retimer は、古い区間（old）と新しい区間（new）を持つ。
+
+        retime と違って、元に戻せる。字幕ごとに、元の動画の秒を覚えておき、時刻は、いつも、そこから計算する。
+        だから、カットに飲まれて消えた字幕は、手動のカットを外すと戻り、短くなった字幕は、元の長さに戻る。
+        消えた字幕は、_dropped に取っておく。元に戻す・やり直すの履歴は、時間軸が変わるので、捨てる。"""
+        if not keep_cuts:
+            self._cuts = []
+        old, new = retimer.old, retimer.new
+        if len(self._orig_src) != len(self._orig):
+            self._orig_src = [(old.edited_to_source(c.start), old.edited_to_source(c.end, end=True)) for c in self._orig]
+        visible = []
+        dropped = []
+        for item in [*self._items, *self._dropped]:
+            c = item.cue
+            if item.src is None:
+                item.src = (old.edited_to_source(c.start), old.edited_to_source(c.end, end=True))
+                item.len0 = c.end - c.start
+            s, e = round(new.source_to_edited(item.src[0]), 3), round(new.source_to_edited(item.src[1]), 3)
+            if survives_retime(item.len0, e - s):
+                c.start, c.end = s, e
+                visible.append(item)
+            else:
+                dropped.append(item)
+        visible.sort(key=lambda it: it.cue.start)               # 戻ってきた字幕は、時刻の順に、入れ直す（同じ時刻なら、前からの並びのまま）
+        self._items, self._dropped = visible, dropped
+        self._orig = [Cue(round(new.source_to_edited(a), 3), round(new.source_to_edited(b), 3), o.text, o.speaker)
+                      for (a, b), o in zip(self._orig_src, self._orig, strict=True)]
+        self._undo.clear()
+        self._redo.clear()
+        self._undo_ticks.clear()
+        self._redo_ticks.clear()
+        self._break()
+
     def retime(self, fn, keep_cuts: bool = False, end_fn=None) -> None:
         """すべての字幕の時刻を、fn(秒) -> 秒 で付け直す（カットを反映して、時間軸が変わったとき）。
-        短くなりすぎた字幕は、消える。カットの印は、反映したので空になる（keep_cuts=True なら、残す。印は、元の動画の秒なので、
+        短くなりすぎた字幕は、消える（戻らない。手動のカット・倍速には、retime_lossless を使う）。
+        カットの印は、反映したので空になる（keep_cuts=True なら、残す。印は、元の動画の秒なので、
         時間軸が変わっても、そのまま使える）。元に戻す・やり直すの履歴は、捨てる。
         end_fn: 字幕の「終わり」の時刻に使う関数（省略すると、fn）。"""
         end_fn = end_fn or fn
         if not keep_cuts:
             self._cuts = []
+        self._dropped, self._orig_src = [], []
         kept = []
         for item in self._items:
             old_length = item.cue.end - item.cue.start
@@ -313,6 +403,8 @@ class CueEditor:
         self._orig = [Cue(round(fn(c.start), 3), round(end_fn(c.end), 3), c.text, c.speaker) for c in self._orig]
         self._undo.clear()
         self._redo.clear()
+        self._undo_ticks.clear()
+        self._redo_ticks.clear()
         self._break()
 
     def merge_next(self, index: int) -> bool:
@@ -323,6 +415,7 @@ class CueEditor:
         a, b = self._items[index], self._items[index + 1]
         a.cue.text = join_text(a.cue.text, b.cue.text)
         a.cue.end = b.cue.end
+        a.src = None                                  # 時刻が変わったので、元の動画の秒は、次に付け直すとき、決め直す
         a.ids = tuple(sorted(set(a.ids) | set(b.ids)))
         del self._items[index + 1]
         self._break()

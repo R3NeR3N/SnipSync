@@ -93,11 +93,18 @@ def _clean_timeline(tl) -> dict:
         return {}
     if not isinstance(chunks, list) or not chunks or len(chunks) > MAX_CHUNKS:
         return {}
-    for c in chunks:
-        if not (isinstance(c, list) and len(c) == 3 and all(isinstance(x, (int, float)) and math.isfinite(x) for x in c)
-                and c[1] > c[0] >= 0):
-            return {}
+    def valid(rows) -> bool:
+        return all(isinstance(c, list) and len(c) == 3 and all(isinstance(x, (int, float)) and math.isfinite(x) for x in c)
+                   and c[1] > c[0] >= 0 for c in rows)
+
+    if not valid(chunks):
+        return {}
     out = {"chunks": chunks, "tb": float(tb)}
+    base = tl.get("base_chunks")            # 自動の判定だけの区間。手動のカット・倍速を、あとから外す・変えるのに要る
+    if isinstance(base, list) and base and len(base) <= MAX_CHUNKS and valid(base):
+        out["base_chunks"] = base
+    if tl.get("export_pending") is True:    # タイムラインの書き直しが、まだ済んでいない（次の保存でやり直す）
+        out["export_pending"] = True
     for key in ("path", "source", "export"):
         if isinstance(tl.get(key), str):
             out[key] = tl[key]
@@ -139,6 +146,20 @@ def read_session(path) -> Session:
         _check_cue_row(row, with_ids=True)
         if any(i >= len(ed["original"]) for i in row[4]):
             raise SessionError("a subtitle points to a missing original")
+    for row in ed.get("dropped", []):
+        _check_cue_row(row, with_ids=True)
+        if any(i >= len(ed["original"]) for i in row[4]):
+            raise SessionError("a subtitle points to a missing original")
+    for key, count in (("item_src", len(ed["items"])), ("dropped_src", len(ed.get("dropped", [])))):
+        rows = ed.get(key)
+        if rows is not None and not (isinstance(rows, list) and len(rows) == count and all(
+                r is None or (isinstance(r, list) and len(r) == 3 and all(isinstance(x, (int, float)) and math.isfinite(x) for x in r))
+                for r in rows)):
+            raise SessionError("the retiming data is malformed")
+    osrc = ed.get("original_src", [])
+    if not (isinstance(osrc, list) and len(osrc) in (0, len(ed["original"])) and all(
+            isinstance(r, list) and len(r) == 2 and all(isinstance(x, (int, float)) and math.isfinite(x) for x in r) for r in osrc)):
+        raise SessionError("the retiming data is malformed")
     names = ed.get("names", {})
     if not isinstance(names, dict) or not all(isinstance(v, str) and str(k).isdigit() for k, v in names.items()):
         raise SessionError("the speaker names are malformed")

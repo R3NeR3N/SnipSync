@@ -275,20 +275,26 @@ class WorkPanel(QFrame):
         sel, doc = self.wave.selection, self.doc
         if not sel or doc is None:
             return
-        doc.manual = normalize([*doc.manual, ManualEdit(sel[0], sel[1], action, self._speed())])
+        doc.change_manual(normalize([*doc.manual, ManualEdit(sel[0], sel[1], action, self._speed())]))
         self.wave.set_selection(None)
         self._manual_changed(doc)
 
     def remove_manual(self, edit: ManualEdit) -> None:
         doc = self.doc
         if doc is not None:
-            doc.manual = [e for e in doc.manual if e != edit]
+            doc.change_manual([e for e in doc.manual if e != edit])
             self._manual_changed(doc)
 
     def clear_manual(self) -> None:
         doc = self.doc
         if doc is not None:
-            doc.manual = []
+            doc.change_manual([])
+            self._manual_changed(doc)
+
+    def on_history(self, doc, kind: str) -> None:
+        """元に戻す・やり直すで、手動の区間が変わった。波形・字幕の時刻を、その区間に合わせる。"""
+        if kind == "manual":
+            self.wave.set_selection(None)
             self._manual_changed(doc)
 
     def _manual_changed(self, doc) -> None:

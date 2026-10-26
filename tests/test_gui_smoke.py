@@ -818,3 +818,79 @@ def test_the_table_marks_the_row_being_played_and_tints_rows_by_speaker(win, qap
     bg0, bg1 = (m.data(m.index(r, 0), _Qt.BackgroundRole).color().name() for r in (0, 1))
     assert bg0 != bg1 and bg0 != "#1b1c1f"                    # 話者ごとに、違う色で染まる（地とも違う）
     assert m.data(m.index(0, 1), _Qt.ForegroundRole) is not None     # 話者の列の文字も、話者の色
+
+
+# ── 手動のカット・倍速を、元に戻す。カットで消えた字幕は、カットを外すと戻る ─────────────────────────────────
+def _cut(win, a, b, action="cut"):
+    win.work.wave.set_selection((a, b))
+    win.work.add_manual(action)
+    pump(QApplication.instance())
+
+
+def test_ctrl_z_undoes_a_manual_edit_wherever_the_focus_is_and_ctrl_y_redoes_it(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    assert not win.btn_undo.isEnabled()
+    _cut(win, 1.0, 3.0)
+    _cut(win, 6.0, 7.0, "speed")
+    assert len(doc.manual) == 2 and win.btn_undo.isEnabled() and not win.btn_redo.isEnabled()
+    win.files.setFocus()
+    pump(qapp)
+    QTest.keyClick(qapp.focusWidget() or win, Qt.Key_Z, Qt.ControlModifier)
+    assert len(doc.manual) == 1 and win.btn_redo.isEnabled()
+    QTest.keyClick(qapp.focusWidget() or win, Qt.Key_Z, Qt.ControlModifier)
+    assert doc.manual == [] and not win.btn_undo.isEnabled()
+    QTest.keyClick(qapp.focusWidget() or win, Qt.Key_Y, Qt.ControlModifier)
+    assert len(doc.manual) == 1 and doc.manual[0].action == "cut"
+    _cut(win, 8.0, 9.0)                                           # 戻したあとに、別の操作をすると、やり直せなくなる
+    assert not win.btn_redo.isEnabled()
+    win.btn_undo.click()                                          # ボタンでも、同じ
+    assert len(doc.manual) == 1
+
+
+def test_subtitles_swallowed_by_a_manual_cut_come_back_when_the_cut_is_removed_or_undone(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    sub = attach_subs(win, qapp, doc, tmp_path)
+    assert [c.text for c in sub.editor.cues] == ["最初の字幕", "二つ目", "あとの字幕"]
+    _cut(win, 1.9, 4.1)                                            # 1 つ目の後ろ・2 つ目の全部を切る
+    assert [c.text for c in sub.editor.cues] == ["最初の字幕", "あとの字幕"]
+    edit = doc.manual[0]
+    win.work.remove_manual(edit)                                   # 手動の区間を外す
+    pump(qapp)
+    assert [(c.text, c.start, c.end) for c in sub.editor.cues] == [("最初の字幕", 0.0, 2.0), ("二つ目", 2.0, 4.0), ("あとの字幕", 5.0, 8.0)]
+    win.ctx.history.undo()                                         # 外したのを、元に戻す: また消える
+    pump(qapp)
+    assert [c.text for c in sub.editor.cues] == ["最初の字幕", "あとの字幕"]
+    win.ctx.history.undo()                                         # カットそのものを、元に戻す: 戻る
+    pump(qapp)
+    assert [c.text for c in sub.editor.cues] == ["最初の字幕", "二つ目", "あとの字幕"] and doc.manual == []
+
+
+def test_undo_takes_back_the_newest_operation_first_whether_it_was_a_subtitle_edit_or_a_manual_cut(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    sub = attach_subs(win, qapp, doc, tmp_path)
+    _cut(win, 6.0, 7.0, "speed")                                   # 1: 手動の編集
+    win.review.table.selectRow(0)
+    sub.editor.set_text(0, "直した")                                # 2: 字幕の編集（画面を通さず、履歴だけを作る）
+    win.review._update_chrome()
+    assert win.btn_undo.isEnabled()
+    win.ctx.history.undo()                                         # 先に、字幕の編集が戻る
+    assert sub.editor.cue(0).text == "最初の字幕" and len(doc.manual) == 1
+    win.ctx.history.undo()                                         # 次に、手動の編集が戻る
+    pump(qapp)
+    assert doc.manual == []
+    win.ctx.history.redo()
+    pump(qapp)
+    assert len(doc.manual) == 1
+
+
+def test_undo_and_redo_are_per_file(win, qapp, tmp_path):
+    a = load_media(win, qapp, tmp_path, "a.wav")
+    _cut(win, 1.0, 2.0)
+    (tmp_path / "b.wav").write_bytes(b"")
+    win.project.add_files([str(tmp_path / "b.wav")])
+    win.project.select(1)
+    pump(qapp)
+    assert not win.btn_undo.isEnabled()                            # b.wav には、戻す操作が無い
+    win.project.select(0)
+    pump(qapp)
+    assert win.btn_undo.isEnabled() and len(a.manual) == 1

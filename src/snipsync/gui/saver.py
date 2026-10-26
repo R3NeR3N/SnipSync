@@ -68,7 +68,7 @@ class SaveService(QObject):
             sub.stem = Path(paths[0]).stem
         if plan:
             edits = sub.commit_cuts(plan, new_path)
-            doc.manual = normalize([*doc.manual, *edits])         # 印から、ふつうの手動の区間に移す
+            doc.reset_manual(normalize([*doc.manual, *edits]))         # 印から、ふつうの手動の区間に移す
             doc.subtitle_cuts = []
             doc.changed.emit("manual")
         sub.mark_saved()

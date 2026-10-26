@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from snipsync.gui.history import HistoryController
 from snipsync.gui.playback import PlaybackController
 from snipsync.gui.preview import PreviewController
 from snipsync.gui.project import Project
@@ -25,6 +26,7 @@ class Context:
     playback: PlaybackController
     run: RunController
     saver: SaveService
+    history: HistoryController
 
 
 def build_context(lang: str = "ja", capabilities: dict | None = None, confirm_gpu=lambda: False) -> Context:
@@ -39,4 +41,5 @@ def build_context(lang: str = "ja", capabilities: dict | None = None, confirm_gp
     playback = PlaybackController(project, preview, gui)
     run = RunController(tr, project, settings, jobs, gui, log, confirm_gpu)
     saver = SaveService(tr, project, settings, jobs, log)
-    return Context(tr, gui, log, settings, project, jobs, preview, playback, run, saver)
+    history = HistoryController(project)
+    return Context(tr, gui, log, settings, project, jobs, preview, playback, run, saver, history)
