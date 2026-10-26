@@ -172,3 +172,25 @@ def test_window_and_header_use_the_bundled_icon():
     head = (SRC / "snipsync" / "gui" / "main_window.py").read_text(encoding="utf-8")
     assert "setWindowIcon" in app and "snipsync.ico" in app
     assert "snipsync.png" in head
+
+
+# ── 簡易ヘルプの量（DESIGN.md §8.3: 何をするか・効果は何かを、1〜2 文で）─────────────────────────────
+def _sentences(lang: str, text: str) -> int:
+    if lang == "ja":
+        return len([s for s in re.sub(r"「[^」]*」", "", text).split("。") if s.strip()])
+    return len([s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z“])", text.strip()) if s])
+
+
+@pytest.mark.parametrize("lang,limit", [("ja", 95), ("en", 180)])
+def test_tooltips_are_one_or_two_sentences_and_short(lang, limit):
+    tips = {k: v for k, v in I18N[lang].items() if k.startswith("tip_") and isinstance(v, str)}
+    long = {k: len(v) for k, v in tips.items() if len(v) > limit}
+    many = {k: _sentences(lang, v) for k, v in tips.items() if _sentences(lang, v) > 2}
+    assert not long and not many, (long, many)
+
+
+def test_messages_do_not_refer_to_a_second_window_that_no_longer_exists():
+    stale = re.compile(r"本体(の|ウィンドウ)|別のウィンドウ|main window|review window|subtitle window", re.IGNORECASE)
+    hits = {(lang, k): v[:60] for lang in ("ja", "en") for k, v in I18N[lang].items()
+            if isinstance(v, str) and k.startswith(("tip_", "cap_", "ed_", "man_", "pl_", "rv_")) and stale.search(v)}
+    assert not hits, hits
