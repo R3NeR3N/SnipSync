@@ -392,6 +392,7 @@ class ReviewPanel(QFrame):
         self.spk_model = QAbstractTableModelStub(self)
         self.spk_table = QTableView()
         self.spk_table.setModel(self.spk_model)
+        self.spk_table.setItemDelegate(CueDelegate(self.spk_table))      # 選んでいる行は、字幕の表と同じ見え方（濃い地・太字・左の帯）
         self.spk_table.setSelectionBehavior(QTableView.SelectRows)
         self.spk_table.setSelectionMode(QTableView.ExtendedSelection)
         self.spk_table.setEditTriggers(QTableView.NoEditTriggers)
@@ -1174,6 +1175,10 @@ class QAbstractTableModelStub(QAbstractTableModel):
             return int(Qt.AlignRight | Qt.AlignVCenter)
         if role == Qt.BackgroundRole:
             return QBrush(QColor(T.blend(T.SPEAKERS[row[0] % len(T.SPEAKERS)], T.WELL, T.SPEAKER_TINT)))
+        if role == Qt.UserRole:                                       # 話者の色（表の左端の帯）
+            return T.SPEAKERS[row[0] % len(T.SPEAKERS)]
+        if role == Qt.ForegroundRole and index.column() == 0:
+            return QBrush(QColor(T.SPEAKERS[row[0] % len(T.SPEAKERS)]))
         return None
 
     def headerData(self, section, orientation, role=Qt.DisplayRole):

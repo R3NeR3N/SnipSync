@@ -894,3 +894,30 @@ def test_undo_and_redo_are_per_file(win, qapp, tmp_path):
     win.project.select(0)
     pump(qapp)
     assert win.btn_undo.isEnabled() and len(a.manual) == 1
+
+
+def test_the_speaker_table_shows_the_selected_speaker_like_the_subtitle_table(win, qapp, tmp_path):
+    from snipsync.gui.review_panel import CueDelegate
+    doc = load_media(win, qapp, tmp_path)
+    attach_subs(win, qapp, doc, tmp_path)
+    rv = win.review
+    rv.tabs.set_key("speakers")
+    rv.tabs.changed.emit("speakers")
+    pump(qapp)
+    assert isinstance(rv.spk_table.itemDelegate(), CueDelegate)
+    m = rv.spk_model
+    assert m.rowCount() >= 2
+    assert m.data(m.index(0, 0), Qt.UserRole) != m.data(m.index(1, 0), Qt.UserRole)      # 話者ごとに、違う色の帯
+    rv.spk_table.selectRow(1)
+    pump(qapp)
+    pix = rv.spk_table.viewport().grab().toImage()
+    row = rv.spk_table.visualRect(m.index(1, 0))
+    other = rv.spk_table.visualRect(m.index(0, 0))
+    sel = pix.pixelColor(row.left() + 200, row.center().y()).name()
+    plain = pix.pixelColor(other.left() + 200, other.center().y()).name()
+    assert sel != plain and sel == T_SELECT()                                            # 選んだ行は、選択の地の色
+
+
+def T_SELECT():
+    from snipsync.gui import theme as T
+    return T.SELECT
