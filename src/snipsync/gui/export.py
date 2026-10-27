@@ -94,10 +94,10 @@ def stem_of_timeline(timeline_path: str | Path) -> str:
     return stem[:-len("_snipsynced")] if stem.endswith("_snipsynced") else stem
 
 
-def write_run_session(path_base, *, title: str, source: str, settings: dict, cues, timeline: dict) -> Path:
-    """字幕のそばに、編集の続きを残すファイル（セッション）を書く。"""
+def write_run_session(path_base, *, title: str, source: str, settings: dict, cues, timeline: dict, state: dict | None = None) -> Path:
+    """字幕のそばに、編集の続きを残すファイル（セッション）を書く。state は、字幕の編集の状態（無ければ、cues から作る）。"""
     return write_session(session_path(path_base), Session(
-        title=title, source=str(source), settings=settings, editor=CueEditor(cues).export_state(), timeline=timeline or {}))
+        title=title, source=str(source), settings=settings, editor=state or CueEditor(cues).export_state(), timeline=timeline or {}))
 
 
 def replace_params(params: PipelineParams, **kw) -> PipelineParams:

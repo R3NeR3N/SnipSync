@@ -17,6 +17,7 @@ from PySide6.QtCore import QObject, Signal
 
 from snipsync.core import cudalibs
 from snipsync.core.aebin import get_auto_editor_path
+from snipsync.core.manualcuts import from_json as manual_from_json
 from snipsync.core.manualcuts import to_json as manual_to_json
 from snipsync.core.pipeline import run_folder_name, run_pipeline
 from snipsync.core.subtitles import cuda_available, cuda_libs_ready
@@ -193,27 +194,45 @@ class RunController(QObject):
         if not result.cues:
             return None
         title = inp.stem if stem is None else stem
+        cues, doc_timeline = self._start_point(result, timeline)
         if result.pending_paths and not result.stopped:             # 保存前の確認（既定）: 字幕ファイルは、まだ無い
-            return SubtitleDoc(cues=result.cues, stem=title, paths=result.pending_paths, source=str(inp), settings=settings,
-                               timeline=timeline, result=result, pending=True,
-                               names=getattr(result, "speaker_names", None))
+            sub = SubtitleDoc(cues=cues, stem=title, paths=result.pending_paths, source=str(inp), settings=settings,
+                              timeline=doc_timeline, result=result, pending=True,
+                              names=getattr(result, "speaker_names", None))
+            self._adopt(sub, result, timeline, settings)
+            return sub
         paths = {}
         if result.srt_path:
             paths["srt"] = result.srt_path
         for p in result.extra_paths:
             paths[p.suffix.lstrip(".")] = p
-        sub = SubtitleDoc(cues=result.cues, stem=Path(result.timeline_path).stem if result.timeline_path else title,
-                          paths=paths, source=str(inp), settings=settings, timeline=timeline, result=result,
+        sub = SubtitleDoc(cues=cues, stem=Path(result.timeline_path).stem if result.timeline_path else title,
+                          paths=paths, source=str(inp), settings=settings, timeline=doc_timeline, result=result,
                           names=getattr(result, "speaker_names", None))
+        self._adopt(sub, result, timeline, settings)
         if result.srt_path:
             for line in srt_placement_lines(min(c.start for c in result.cues), timeline.get("tb"), self.tr_):
                 self.log(line, "info")
             try:
                 write_run_session(result.srt_path, title=result.srt_path.stem, source=str(inp), settings=settings,
-                                  cues=result.cues, timeline=timeline)
+                                  cues=result.cues, timeline=sub.timeline, state=sub.editor.export_state())
             except OSError as exc:
                 self.log(self.tr_("log_session_failed", exc), "warn")
         return sub
+
+    @staticmethod
+    def _start_point(result, timeline: dict):
+        """文書の、はじめの字幕と区間。手動のカット・倍速を重ねる前のもの（あれば）。重ねる前の字幕から始めて、あとで重ねると、
+        手動のカットに飲まれた字幕も、取っておける。"""
+        base_cues, base = getattr(result, "base_cues", None), timeline.get("base_chunks")
+        if base_cues and base:
+            return base_cues, {**timeline, "chunks": [list(c) for c in base]}
+        return result.cues, timeline
+
+    @staticmethod
+    def _adopt(sub, result, timeline: dict, settings: dict) -> None:
+        if getattr(result, "base_cues", None) and timeline.get("base_chunks"):
+            sub.adopt_manual(manual_from_json(settings.get("manual")), timeline["chunks"])
 
     def _file_done(self, doc, sub, result) -> None:
         doc.sub = sub

@@ -65,6 +65,7 @@ from snipsync.core.subtitles import (
     resolve_device,
     tag_words,
 )
+from snipsync.core.timemap import TimeMap, retime_cues
 from snipsync.core.transcript import write_transcripts
 from snipsync.core.vad import (
     SAMPLE_RATE,
@@ -307,6 +308,7 @@ class PipelineResult:
     marker_cuts: list = field(default_factory=list)   # 同: カット点のマーカー（話者交代を足して、EDL を書き直すため）
     chunks: list = field(default_factory=list)        # タイムラインの元になった区間 [[開始フレーム, 終了フレーム, 速度]]（手動のカット・倍速を重ねたあと）
     chunks_tb: float = 0.0                            # chunks のフレームレート
+    base_cues: list = field(default_factory=list)     # 手動のカット・倍速を重ねる前の区間（base_chunks）での字幕。cues は、これを、重ねたあとの区間へ付け直したもの（無ければ、空）
     base_chunks: list = field(default_factory=list)   # 同じ形式で、手動のカット・倍速を重ねる前（自動の判定だけ）。手動の区間を、あとから足し引きして、時刻を付け直すのに使う
     speaker_markers_pending: bool = False   # hold_subtitles のとき: 話者交代のマーカーは、確認・編集後の字幕で入れる
 
@@ -536,9 +538,23 @@ def run_pipeline(
         chunks, tb = get_chunks()
         return chunks_to_boundaries(chunks, tb)
 
-    def render_audio(sr: int):
-        """カット後の音声を自前で組み立てる。作れなければ None。"""
+    def get_text_chunks():
+        """(chunks, tb, 手動の区間を重ねる前か)。字幕を作る音声は、手動のカット・倍速を重ねる前の区間から作る。
+
+        手動のカットで切った所の字幕が、あとで手動のカットを外しても、戻らない。手動の倍速をかけた所は、声が速すぎて、文字にできない。
+        自動の判定だけの区間で字幕を作り、できた字幕を、重ねたあとの区間へ付け直せば、どちらも、あとから外せる。"""
         chunks, tb = get_chunks()
+        if base_chunks and chunks and [list(c) for c in chunks] != base_chunks:
+            return [tuple(c) for c in base_chunks], tb, True
+        return chunks, tb, False
+
+    def text_boundaries() -> list:
+        chunks, tb, _ = get_text_chunks()
+        return chunks_to_boundaries(chunks, tb)
+
+    def render_audio(sr: int):
+        """字幕用の、カット後の音声を自前で組み立てる。作れなければ None。"""
+        chunks, tb, _ = get_text_chunks()
         if not chunks or not tb:
             return None
         audio = render_cut_audio(decode_mix(inp, sr), chunks, tb, sr)
@@ -879,7 +895,7 @@ def run_pipeline(
                     cues = None
                     aligned = False
                     if params.snap_srt and srt_words:
-                        boundaries = get_boundaries()
+                        boundaries = text_boundaries()
                         if boundaries:
                             words = tag_words(srt_words, turns, detected_lang) if turns else srt_words
                             if params.punctuate:
@@ -896,7 +912,7 @@ def run_pipeline(
                     refined = False
                     if cues and speech_ranges:
                         try:
-                            cut_points = get_boundaries()
+                            cut_points = text_boundaries()
                         except Exception:
                             cut_points = []
                         better = refine_cue_times(cues, speech_ranges, cut_points, cut_total)
@@ -904,8 +920,17 @@ def run_pipeline(
                         cues = better
                         if refined:
                             on_log(tr("log_srt_refined"), "muted")
+                    converted = False
+                    text_chunks, text_tb, differs = get_text_chunks()
+                    if cues and differs:
+                        # 手動のカット・倍速を重ねたあとの区間へ、付け直す（カットに飲まれた字幕は、ここでは除く。
+                        # 画面は、除かずに取っておくため、重ねる前の字幕も、結果に付ける）
+                        final_chunks, final_tb = get_chunks()
+                        result.base_cues = cues
+                        cues = retime_cues(cues, TimeMap(text_chunks, text_tb), TimeMap(final_chunks, final_tb))
+                        converted = True
                     result.cues = cues
-                    if cues and not params.hold_subtitles and (aligned or turns or refined or params.line_chars > 0):
+                    if cues and not params.hold_subtitles and (aligned or turns or refined or converted or params.line_chars > 0):
                         srt = format_srt(cues, max_chars=params.line_chars, lang=detected_lang,
                                          speaker_labels=bool(turns) and params.speaker_labels,
                                          ui_lang=params.ui_lang, strip_punct=True)

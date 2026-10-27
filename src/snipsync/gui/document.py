@@ -204,6 +204,18 @@ class SubtitleDoc:
         self._tm = None
         return ManualOutcome(applied=True, dropped=dropped)
 
+    def adopt_manual(self, edits, final_chunks) -> None:
+        """処理の直後: 手動の区間を重ねる前の字幕（と区間）から始めた文書に、手動の区間を重ねる。
+        手動のカットに飲まれた字幕は、消さずに取っておくので、あとから手動の区間を外す・元に戻すと、戻る。
+        処理がすでに書いたファイルと同じ内容なので、「未保存の変更」にも、書き直し待ちにもしない。"""
+        plan = manual_retime(self.timeline, list(edits))
+        if plan is not None:
+            _chunks, fn = plan
+            self.editor.retime_lossless(fn, keep_cuts=True)
+        self.timeline = {**self.timeline, "chunks": [list(c) for c in final_chunks]}
+        self._tm = None
+        self.editor.mark_saved()
+
     # ── 字幕を消すと同時に、映像・音声もカットする（保存のとき、タイムラインを書き直す） ──
     def cut_range(self, index: int, margin: float) -> tuple[float, float] | None:
         tm = self.timemap()

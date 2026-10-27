@@ -646,3 +646,43 @@ def test_fetch_script_prints_japanese_even_on_a_cp1252_console(monkeypatch):
     mod._utf8_console()
     print("auto-editor を取得しています")
     assert "取得".encode() in raw.getvalue()
+
+
+# ── 字幕は、手動のカット・倍速を重ねる前の区間で作り、重ねたあとの区間へ付け直す ─────────────────────────
+
+def test_subtitles_are_made_from_the_audio_before_the_manual_edits_and_then_retimed(dirs, monkeypatch):
+    """手動の倍速をかけた所の声は、速すぎて、文字にならなかった。手動のカットで切った所は、字幕を作る音声に、入らなかった。"""
+    from snipsync.core.manualcuts import CUT, SPEED, ManualEdit
+    monkeypatch.setattr(pl, "probe_fps", lambda p: 30.0)
+    monkeypatch.setattr(pl, "decode_mix", lambda p, sr=16000: np.zeros(20 * sr, dtype=np.float32))
+    seen = {}
+
+    def transcribe(wav, model):
+        with wave.open(str(wav)) as w:
+            seen["dur"] = w.getnframes() / w.getframerate()
+        segs = [DummySegment(3.0, 5.0, "倍速の中"), DummySegment(7.2, 7.8, "カットの中"), DummySegment(8.5, 9.5, "あと")]
+        return iter(segs), type("I", (), {"language": "ja", "language_probability": 1.0})()
+
+    rec = Recorder(v1_chunks=[[0, 300, 1.0]], xml=True)
+    params = base_params(do_srt=True, snap_srt=False, refine_timing=False, punctuate=False,
+                         manual_edits=(ManualEdit(2.0, 6.0, SPEED, 4.0), ManualEdit(7.0, 8.0, CUT)))
+    res, _ = run(dirs, monkeypatch, params, rec, transcribe=transcribe)
+    assert res.ok
+    assert seen["dur"] == pytest.approx(10.0)                                    # 倍速も、カットも、かけない音声（10 秒）
+    assert [c.text for c in res.base_cues] == ["倍速の中", "カットの中", "あと"]     # 重ねる前の区間での字幕
+    assert [c.text for c in res.cues] == ["倍速の中", "あと"]                       # 重ねたあとの区間では、カットの中の字幕は無い
+    speedy = res.cues[0]
+    assert speedy.end - speedy.start == pytest.approx(0.5, abs=0.05)               # 4 倍速なので、2 秒の字幕が、0.5 秒になる
+    assert res.base_chunks and res.chunks != res.base_chunks
+
+
+def test_without_manual_edits_nothing_changes_and_there_are_no_base_cues(dirs, monkeypatch):
+    monkeypatch.setattr(pl, "probe_fps", lambda p: 30.0)
+    monkeypatch.setattr(pl, "decode_mix", lambda p, sr=16000: np.zeros(20 * sr, dtype=np.float32))
+
+    def transcribe(wav, model):
+        return iter([DummySegment(1.0, 2.0, "Hi")]), type("I", (), {"language": "en", "language_probability": 1.0})()
+
+    res, _ = run(dirs, monkeypatch, base_params(do_srt=True, snap_srt=False, refine_timing=False, punctuate=False),
+                 Recorder(v1_chunks=[[0, 300, 1.0]], xml=True), transcribe=transcribe)
+    assert res.ok and res.base_cues == [] and [c.text for c in res.cues] == ["Hi"]

@@ -396,3 +396,21 @@ def test_the_session_file_is_valid_json(qapp, tmp_path):
 def test_cut_speed_constant_is_what_the_timeline_treats_as_removed():
     assert CUT_SPEED > 1000
     _ = QCoreApplication
+
+
+# ── 処理の直後の文書: 手動の区間を重ねる前の字幕から始めて、取っておける形で重ねる ──────────────────────────
+def test_a_document_started_from_the_cues_before_the_manual_edits_keeps_the_swallowed_ones():
+    from snipsync.core.manualcuts import CUT, ManualEdit
+    from snipsync.core.subtitles import Cue
+    from snipsync.gui.document import SubtitleDoc
+    base = [[0, 300, 1.0]]
+    final = [[0, 60, 1.0], [60, 90, 99999.0], [90, 300, 1.0]]                       # 2〜3 秒を、手動で切る
+    cues = [Cue(0.5, 1.5, "前", 0), Cue(2.2, 2.8, "カットの中", 0), Cue(4.0, 5.0, "あと", 1)]
+    sub = SubtitleDoc(cues=cues, stem="t", source="x", settings={"manual": []},
+                      timeline={"chunks": base, "base_chunks": base, "tb": 30.0, "export": "resolve"})
+    sub.adopt_manual([ManualEdit(2.0, 3.0, CUT)], final)
+    assert [c.text for c in sub.editor.cues] == ["前", "あと"] and sub.timeline["chunks"] == final
+    assert not sub.editor.dirty and not sub.unsaved                               # 処理がすでに書いたとおり。「未保存」にしない
+    assert sub.editor.cues[1].start == pytest.approx(3.0)                         # 切った 1 秒ぶん、早くなる
+    out = sub.manual_changed([])                                                  # 手動の区間を外す
+    assert out.applied and [c.text for c in sub.editor.cues] == ["前", "カットの中", "あと"]
