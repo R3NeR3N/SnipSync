@@ -414,3 +414,21 @@ def test_a_document_started_from_the_cues_before_the_manual_edits_keeps_the_swal
     assert sub.editor.cues[1].start == pytest.approx(3.0)                         # 切った 1 秒ぶん、早くなる
     out = sub.manual_changed([])                                                  # 手動の区間を外す
     assert out.applied and [c.text for c in sub.editor.cues] == ["前", "カットの中", "あと"]
+
+
+def test_the_sample_store_keeps_recent_files_within_its_budget_and_finds_a_file_by_any_spelling(tmp_path):
+    import numpy as np
+
+    from snipsync.gui.preview import SampleStore
+    store = SampleStore(budget=3000)
+    a, b, c = (np.zeros(300, dtype=np.float32) for _ in range(3))             # 1 つ 1200 バイト
+    store.put(tmp_path / "a.wav", a)
+    store.put(tmp_path / "b.wav", b)
+    assert store.get(tmp_path / "a.wav") is a                                  # 使ったので、a は「新しい」ほうになる
+    store.put(tmp_path / "c.wav", c)                                           # 上限（3000）を超える: 使っていない b を捨てる
+    assert store.get(tmp_path / "b.wav") is None and store.get(tmp_path / "c.wav") is c and store.get(tmp_path / "a.wav") is a
+    assert store.get(tmp_path / "." / "a.wav") is a                            # 書き方が違っても、同じファイル
+    store.put(tmp_path / "big.wav", np.zeros(5000, dtype=np.float32))          # 上限を超える 1 本だけでも、残す
+    assert store.get(tmp_path / "big.wav") is not None
+    store.forget(tmp_path / "big.wav")
+    assert store.get(tmp_path / "big.wav") is None

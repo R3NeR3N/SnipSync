@@ -8,6 +8,16 @@ os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")   # モデル取得時の
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")         # Xet 方式の転送は 1.5GB で止まり続けることがある（models.py 参照）
 
 
+def _decode_test(path: str, out: str) -> None:
+    import time
+
+    from snipsync.core.vad import decode_mix
+    started = time.time()
+    samples = decode_mix(path)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(f"{time.time() - started:.1f} s, {len(samples) / 16000:.0f} s of audio" + chr(10))
+
+
 def capabilities() -> dict:
     try:
         from faster_whisper import WhisperModel  # noqa: F401  (imported only to probe availability)
@@ -54,6 +64,9 @@ def create_window(app=None, lang: str = "ja"):
 
 
 def main() -> None:
+    if os.environ.get("SNIPSYNC_DECODE_TEST"):         # 診断用: 音声の読み込みだけを行い、時間を書いて終わる（EXE で、並列の読み込みが動くかの確認）
+        _decode_test(os.environ["SNIPSYNC_DECODE_TEST"], os.environ.get("SNIPSYNC_DECODE_TEST_OUT", "decode_test.txt"))
+        return
     if sys.platform == "win32":
         try:    # Python から起動しても、タスクバーに python.exe ではなく SnipSync のアイコンを出す
             import ctypes

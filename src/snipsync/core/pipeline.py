@@ -416,14 +416,14 @@ def run_folder_name(model_key, when, *, with_model: bool = True) -> str:
     return f"{stamp}_{safe}" if (with_model and safe) else stamp
 
 
-def _prepare_vad_cuts(inp, out_dir, name, params, *, on_log, tr, audio_only):
+def _prepare_vad_cuts(inp, out_dir, name, params, *, on_log, tr, audio_only, get_samples=None):
     """VAD でカット区間を決め、v1 JSON を書く。戻り値 (json_path, fps)。失敗/発話なしは (None, None)。"""
     fps = AUDIO_ONLY_TIMEBASE if audio_only else probe_fps(inp)
     if not fps:
         on_log(tr("log_vad_no_fps"), "warn")
         return None, None
     on_log(tr("log_vad_start"), "info")
-    samples = decode_mix(inp)
+    samples = get_samples() if get_samples is not None else decode_mix(inp)
     duration = probe_duration(inp) or len(samples) / SAMPLE_RATE
     ranges = detect_speech(samples)
     chunks = speech_to_chunks(ranges, duration, fps, margin=params.margin,
@@ -449,8 +449,16 @@ def run_pipeline(
     model_cache=None,        # dict を渡すと WhisperModel を使い回す（バッチ処理用）
     on_progress=None,        # (kind, done, total) -> None。kind は "model"（取得。バイト）/ "load"（読み込み中）/
                              # "transcribe"（文字起こし。秒）。終わりは done=None
+    audio_samples=None,      # 読み込み済みの音声（16 kHz・mono・float32）。あれば、長い音声を、また読み込まずに済む
 ) -> PipelineResult:
     result = PipelineResult(ok=False, stopped=False, timeline_path=None, srt_path=None)
+    mixed: dict = {"samples": audio_samples}
+
+    def mix_samples():
+        """入力の全音声（16 kHz・mono）。この処理の中で、1 回だけ読み込んで、使い回す（声の区間を探す・字幕用の音声を作る）。"""
+        if mixed["samples"] is None:
+            mixed["samples"] = decode_mix(inp, SAMPLE_RATE)
+        return mixed["samples"]
 
     name = params.out_stem or inp.stem
     ext = _output_ext(params.export_key, inp)
@@ -557,7 +565,7 @@ def run_pipeline(
         chunks, tb, _ = get_text_chunks()
         if not chunks or not tb:
             return None
-        audio = render_cut_audio(decode_mix(inp, sr), chunks, tb, sr)
+        audio = render_cut_audio(mix_samples() if sr == SAMPLE_RATE else decode_mix(inp, sr), chunks, tb, sr)
         return audio if len(audio) else None
 
     try:
@@ -571,7 +579,7 @@ def run_pipeline(
         if params.cut_mode == "vad":
             try:
                 vad_json, cut_tb = _prepare_vad_cuts(
-                    inp, out_dir, name, params, on_log=on_log, tr=tr, audio_only=audio_only)
+                    inp, out_dir, name, params, on_log=on_log, tr=tr, audio_only=audio_only, get_samples=mix_samples)
             except Exception:
                 vad_json, cut_tb = None, None
                 on_log(tr("log_unexpected", traceback.format_exc()), "error")

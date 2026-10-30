@@ -18,7 +18,7 @@ from fractions import Fraction
 from snipsync.core.audiocut import render_cut_audio
 from snipsync.core.autoeditor import CUT_SPEED
 
-PLAY_SR = 24000                       # 聞いて確かめるための音質。16 kHz（VAD 用）より自然で、長尺でもメモリを食わない
+PLAY_SR = 16000                       # 聞いて確かめるための音質。解析（VAD）に読んだ音声を、そのまま使い回すので、同じ 16 kHz（話し声には足りる）
 RATES = (0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0)
 PREV_CUT_GRACE = 0.6                  # カット点の直後（この秒数以内）で「前へ」を押したら、その1つ前へ戻る
 

@@ -41,5 +41,6 @@ def build_context(lang: str = "ja", capabilities: dict | None = None, confirm_gp
     playback = PlaybackController(project, preview, gui)
     run = RunController(tr, project, settings, jobs, gui, log, confirm_gpu)
     saver = SaveService(tr, project, settings, jobs, log)
+    run.samples_of = preview.samples.get                 # プレビューが読み込んだ音声を、処理でも使い回す
     history = HistoryController(project)
     return Context(tr, gui, log, settings, project, jobs, preview, playback, run, saver, history)

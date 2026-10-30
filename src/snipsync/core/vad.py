@@ -19,36 +19,67 @@ if TYPE_CHECKING:
 SAMPLE_RATE = 16000
 
 
-def decode_mix(path, sr: int = SAMPLE_RATE) -> np.ndarray:
+PARALLEL_MIN_SECONDS = 300.0       # これより短い音声は、並列にしない（別のプロセスを起こす手間のほうが、大きい）
+
+
+def _decode_track(path: str, idx: int, sr: int) -> np.ndarray:
+    """音声ストリーム idx を、sr の mono int16 にして返す（別のプロセスからも呼ぶので、モジュールの直下に置く）。"""
+    import av
+    import numpy as np
+    chunks: list[np.ndarray] = []
+    with av.open(str(path)) as container:
+        stream = container.streams.audio[idx]
+        resampler = av.AudioResampler(format="s16", layout="mono", rate=sr)
+        for frame in container.decode(stream):
+            for out in resampler.resample(frame):
+                chunks.append(out.to_ndarray().reshape(-1))
+        for out in resampler.resample(None) or []:
+            chunks.append(out.to_ndarray().reshape(-1))
+    return np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.int16)
+
+
+def _mix_into(mix, track):
+    """track（int16）を、mix（float32、足りなければ伸ばす）に加える。"""
+    import numpy as np
+    if len(track) > len(mix):
+        mix = np.concatenate([mix, np.zeros(len(track) - len(mix), dtype=np.float32)])
+    mix[:len(track)] += track.astype(np.float32) / 32768.0
+    return mix
+
+
+def decode_mix(path, sr: int = SAMPLE_RATE, *, parallel_min: float = PARALLEL_MIN_SECONDS) -> np.ndarray:
     """全音声ストリームを sr の mono float32 にして加算する（-1..1 にクリップ）。
 
     faster_whisper.decode_audio は先頭の音声ストリームしか読まないため自前で行う。
     多トラック収録（マイク別録り等）で、どのトラックの声も VAD に拾わせたい。
+
+    長い（parallel_min 秒以上）多トラックの音声は、トラックごとに別のプロセスで読む。読み込みは、Python の呼び出しの回数
+    （音声のフレームごと）に時間がかかり、スレッドでは速くならない（実測）。プロセスを起こせないときは、1 本ずつ読む。
     """
     import av
     import numpy as np
-    tracks: list[np.ndarray] = []
-    with av.open(str(Path(path))) as probe:
+    path = str(Path(path))
+    with av.open(path) as probe:
         count = len(probe.streams.audio)
-    for idx in range(count):
-        chunks: list[np.ndarray] = []
-        with av.open(str(Path(path))) as container:
-            stream = container.streams.audio[idx]
-            resampler = av.AudioResampler(format="s16", layout="mono", rate=sr)
-            for frame in container.decode(stream):
-                for out in resampler.resample(frame):
-                    chunks.append(out.to_ndarray().reshape(-1))
-            for out in resampler.resample(None) or []:
-                chunks.append(out.to_ndarray().reshape(-1))
-        if chunks:
-            tracks.append(np.concatenate(chunks).astype(np.float32) / 32768.0)
-    if not tracks:
-        return np.zeros(0, dtype=np.float32)
-    n = max(len(t) for t in tracks)
-    mix = np.zeros(n, dtype=np.float32)
-    for t in tracks:
-        mix[:len(t)] += t
-    return np.clip(mix, -1.0, 1.0)
+        seconds = (probe.duration or 0) / 1_000_000
+    mix = np.zeros(0, dtype=np.float32)
+    done = False
+    if count >= 2 and seconds >= parallel_min:
+        try:
+            import os
+            from concurrent.futures import ProcessPoolExecutor, as_completed
+            workers = max(2, min(count, (os.cpu_count() or 2) // 2, 4))
+            with ProcessPoolExecutor(max_workers=workers) as pool:
+                futures = [pool.submit(_decode_track, path, idx, sr) for idx in range(count)]
+                for fut in as_completed(futures):
+                    mix = _mix_into(mix, fut.result())
+            done = True
+        except Exception:
+            mix, done = np.zeros(0, dtype=np.float32), False          # 並列にできなかった: 1 本ずつ、やり直す
+    if not done:
+        for idx in range(count):
+            mix = _mix_into(mix, _decode_track(path, idx, sr))
+    return np.clip(mix, -1.0, 1.0) if len(mix) else np.zeros(0, dtype=np.float32)
 
 
 def detect_speech(samples: np.ndarray, sr: int = SAMPLE_RATE, *, threshold: float = 0.5,

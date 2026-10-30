@@ -82,6 +82,7 @@ class RunController(QObject):
     def __init__(self, tr, project, settings, jobs: JobQueue, gui: GuiCall, log, confirm_gpu):
         super().__init__()
         self.tr_, self.project, self.settings, self.jobs, self.gui, self.log = tr, project, settings, jobs, gui, log
+        self.samples_of = None              # (パス) -> 読み込み済みの音声。無ければ None（context で、プレビューのものを渡す）
         self.confirm_gpu = confirm_gpu      # () -> True（取得する）/ False（CPU で）/ None（開始しない）
         self.running = False
         self.stop_requested = False
@@ -176,7 +177,8 @@ class RunController(QObject):
             log(tr("log_batch_item", idx, total, inp.name) if total > 1 else tr("log_input", inp.name), "info")
             result = run_pipeline(ae_path, inp, out_dir, dataclasses.replace(file_params, out_stem=stem),
                                   on_log=log, should_stop=lambda: self.stop_requested, tr=tr,
-                                  model_cache=model_cache, on_progress=self._on_progress_threadsafe)
+                                  model_cache=model_cache, on_progress=self._on_progress_threadsafe,
+                                  audio_samples=self.samples_of(inp) if self.samples_of else None)
             if not (result.ok and not result.stopped):
                 self._post(lambda doc=doc, ok=result.ok: doc.set_status(FAILED if not ok else IDLE))
                 continue

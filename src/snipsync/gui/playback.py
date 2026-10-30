@@ -7,7 +7,6 @@ from __future__ import annotations
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from snipsync.core.player import PLAY_SR, EditedAudio, Player, PlayerError, sounddevice_available
-from snipsync.core.vad import decode_mix
 from snipsync.gui.tasks import GuiCall, run_background
 
 TICK_MS = 16
@@ -91,9 +90,7 @@ class PlaybackController(QObject):
         self.stateChanged.emit()
 
         def work():
-            if doc.play_samples is None:
-                doc.play_samples = decode_mix(doc.path, PLAY_SR)
-            return EditedAudio.build(doc.play_samples, result.chunks, result.fps, PLAY_SR)
+            return EditedAudio.build(self.preview.samples_for(doc), result.chunks, result.fps, PLAY_SR)     # 解析した音声を、使い回す
 
         def done(audio, error):
             self.loading = False

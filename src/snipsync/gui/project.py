@@ -35,7 +35,6 @@ class FileDoc(QObject):
         self.preview_error: str | None = None
         self.status = IDLE
         self.sub = None                                       # SubtitleDoc（処理で字幕ができたとき）
-        self.play_samples = None                              # 再生用に読み込んだ元の音
 
     @property
     def name(self) -> str:
