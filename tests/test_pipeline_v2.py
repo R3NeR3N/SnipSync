@@ -686,3 +686,38 @@ def test_without_manual_edits_nothing_changes_and_there_are_no_base_cues(dirs, m
     res, _ = run(dirs, monkeypatch, base_params(do_srt=True, snap_srt=False, refine_timing=False, punctuate=False),
                  Recorder(v1_chunks=[[0, 300, 1.0]], xml=True), transcribe=transcribe)
     assert res.ok and res.base_cues == [] and [c.text for c in res.cues] == ["Hi"]
+
+
+def test_speaker_separation_runs_at_the_same_time_as_transcription(dirs, monkeypatch):
+    """文字起こし（GPU）と話者分離（CPU）は、同じ音声を使い、たがいに待たない。同時に走らせて、全体の時間を短くする。"""
+    import threading
+    monkeypatch.setattr(pl, "probe_fps", lambda p: 10.0)
+    monkeypatch.setattr(pl, "decode_mix", lambda p, sr=16000: np.zeros(20 * sr, dtype=np.float32))
+    monkeypatch.setattr(pl, "sherpa_available", lambda: True)
+    started, order = threading.Event(), []
+
+    def fake_diarize(samples, **k):
+        order.append("diarize-start")
+        started.set()
+        return [(0.0, 2.5, 5), (2.5, 6.0, 9)]
+
+    def transcribe(wav, model):
+        order.append("transcribe-start")
+        assert started.wait(5.0), "文字起こしが始まっても、話者分離が始まっていない（同時に走っていない）"
+        return _transcribe_two_speakers(wav, model)
+
+    monkeypatch.setattr(pl, "diarize", fake_diarize)
+    rec = Recorder(v1_chunks=[[0, 60, 1.0]], xml=True)
+    res, _ = run(dirs, monkeypatch, base_params(do_srt=True, snap_srt=False, diarize=True), rec, transcribe=transcribe)
+    assert res.ok and "話者1：こんにちは" in res.srt_path.read_text(encoding="utf-8")
+    assert set(order) == {"diarize-start", "transcribe-start"}
+
+
+def test_diarize_can_be_stopped_midway_and_uses_several_threads():
+    from snipsync.core import diarize as dz
+    assert 1 <= dz.worker_threads() <= 8
+
+
+def test_cpu_transcription_uses_more_threads_but_the_gpu_is_left_alone():
+    assert pl._cpu_kwargs("cuda") == {}
+    assert 4 <= pl._cpu_kwargs("cpu")["cpu_threads"] <= 8

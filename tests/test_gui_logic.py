@@ -432,3 +432,18 @@ def test_the_sample_store_keeps_recent_files_within_its_budget_and_finds_a_file_
     assert store.get(tmp_path / "big.wav") is not None
     store.forget(tmp_path / "big.wav")
     assert store.get(tmp_path / "big.wav") is None
+
+
+# ── GPU の検出（core/gpu.py）──────────────────────────────────────────────────────────────────
+def test_the_vendor_is_read_from_the_pci_id_and_software_adapters_are_ignored():
+    from snipsync.core.gpu import Gpu, parse_adapters, summarize, vendor_of
+    assert vendor_of(r"PCI\VEN_10DE&DEV_2F04&SUBSYS_1") == "nvidia" and vendor_of(r"pci\ven_1002&dev_744c") == "amd"
+    assert vendor_of(r"PCI\VEN_8086&DEV_9A49") == "intel" and vendor_of(r"ROOT\BASICDISPLAY") == "other"
+    found = parse_adapters([("NVIDIA GeForce RTX 5070", r"PCI\VEN_10DE&DEV_2F04"), ("Microsoft Basic Display Adapter", r"ROOT\X"),
+                            ("NVIDIA GeForce RTX 5070", r"PCI\VEN_10DE&DEV_2F04"), ("AMD Radeon(TM) Graphics", r"PCI\VEN_1002&DEV_164E")])
+    assert found == [Gpu("NVIDIA GeForce RTX 5070", "nvidia"), Gpu("AMD Radeon(TM) Graphics", "amd")]      # 重ならない・ソフトウェアは除く
+    assert summarize(found, True) == ("cuda", "NVIDIA GeForce RTX 5070")
+    assert summarize(found, False) == ("nvidia_unavailable", "NVIDIA GeForce RTX 5070")
+    amd_only = [g for g in found if g.vendor == "amd"]
+    assert summarize(amd_only, False) == ("unsupported", "AMD Radeon(TM) Graphics")
+    assert summarize([], False) == ("none", "")

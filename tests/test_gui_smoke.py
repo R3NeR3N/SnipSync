@@ -921,3 +921,36 @@ def test_the_speaker_table_shows_the_selected_speaker_like_the_subtitle_table(wi
 def T_SELECT():
     from snipsync.gui import theme as T
     return T.SELECT
+
+
+def test_the_whisper_model_is_kept_for_the_next_run_and_let_go_when_another_model_is_chosen(win, qapp, tmp_path, monkeypatch):
+    f = tmp_path / "a.wav"
+    f.write_bytes(b"")
+    win.set_files([str(f)])
+    pump(qapp)
+    run = win.run
+    run.model_cache[("small", "cuda", "float16")] = object()
+    monkeypatch.setattr(run.jobs, "submit", lambda *a, **k: None)              # 処理は、動かさない
+    assert run.start() is None                                                   # 同じモデル: 手放さない
+    assert ("small", "cuda", "float16") in run.model_cache and not run._release_timer.isActive()
+    run.running = False
+    win.settings.set(model="tiny")
+    assert run.start() is None                                                   # 別のモデル: 前のを手放す
+    assert run.model_cache == {}
+    run.running = False
+    run.model_cache["x"] = object()
+    run._all_done((1, 1), None)                                                  # 終わったら、しばらくしてから手放す
+    assert run._release_timer.isActive() and run.model_cache
+    run.release_models()
+    assert run.model_cache == {}
+
+
+def test_the_gpu_caption_names_the_detected_gpu_and_says_when_it_is_unsupported(win, qapp):
+    sp = win.settings_panel
+    win.settings.caps.update({"gpu_status": "unsupported", "gpu_name": "AMD Radeon RX 7800 XT", "cuda": False})
+    sp.relabel()
+    text = sp.gpu_field.cap.text()
+    assert "AMD Radeon RX 7800 XT" in text and "NVIDIA" in text and not sp.gpu.isEnabled()
+    win.settings.caps.update({"gpu_status": "cuda", "gpu_name": "NVIDIA GeForce RTX 5070", "cuda": True})
+    sp.relabel()
+    assert "NVIDIA GeForce RTX 5070" in sp.gpu_field.cap.text() and sp.gpu.isEnabled()

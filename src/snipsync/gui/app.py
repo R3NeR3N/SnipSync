@@ -24,9 +24,12 @@ def capabilities() -> dict:
         whisper = True
     except ImportError:
         whisper = False
+    from snipsync.core import gpu
     from snipsync.core.diarize import sherpa_available
     from snipsync.core.subtitles import cuda_available
-    return {"whisper": whisper, "cuda": cuda_available(), "sherpa": sherpa_available()}
+    cuda = cuda_available()
+    status, name = gpu.summarize(gpu.detect_gpus(), cuda)
+    return {"whisper": whisper, "cuda": cuda, "sherpa": sherpa_available(), "gpu_status": status, "gpu_name": name}
 
 
 def create_window(app=None, lang: str = "ja"):
@@ -56,8 +59,7 @@ def create_window(app=None, lang: str = "ja"):
     icon = T.asset_path("assets/icon/snipsync.ico")
     if icon.exists():
         win.setWindowIcon(QIcon(str(icon)))
-    if not caps["cuda"]:
-        ctx.log(ctx.tr("log_gpu_unavailable"), "muted")
+    ctx.log(ctx.tr("log_gpu_" + caps["gpu_status"], caps["gpu_name"]), "muted" if caps["gpu_status"] in ("cuda", "none") else "warn")
     if not caps["whisper"]:
         ctx.log(ctx.tr("log_whisper_unavailable"), "warn")
     return win

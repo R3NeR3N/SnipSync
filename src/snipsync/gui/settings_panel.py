@@ -243,7 +243,8 @@ class SettingsPanel(QWidget):
         rl.addWidget(self.btn_gpu_folder)
         self._tip(self.btn_gpu_folder, "tip_gpu_folder")
         rl.addStretch(1)
-        lay.addWidget(self._field(None, row, "cap_gpu", "tip_gpu"))
+        self.gpu_field = self._field(None, row, "gpu_cap_none", "tip_gpu")
+        lay.addWidget(self.gpu_field)
 
         self.hotwords = QLineEdit()
         self.hotwords.editingFinished.connect(lambda: self.model.set(hotwords=self.hotwords.text()))
@@ -408,6 +409,8 @@ class SettingsPanel(QWidget):
         self.tabs.setToolTip(tr("tip_tabs"))
         for f, title_key, cap_key in self._fields:
             f.retitle(tr(title_key) if title_key else "", tr(cap_key) if cap_key else None)
+        caps = self.model.caps
+        self.gpu_field.retitle("", tr("gpu_cap_" + caps.get("gpu_status", "none"), caps.get("gpu_name", "")))
         self.tabs.relabel(self._tab_options())
         self.method.relabel(tr.options("method_options"))
         self.silence.relabel(tr.options("silence_options"))

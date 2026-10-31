@@ -13,7 +13,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 
 from snipsync.core import cudalibs
 from snipsync.core.aebin import get_auto_editor_path
@@ -73,6 +73,9 @@ class JobQueue(QObject):
                 self.busyChanged.emit(False)
 
 
+MODEL_IDLE_MS = 10 * 60 * 1000       # 処理が終わってから、モデルを手放すまで
+
+
 class RunController(QObject):
     stateChanged = Signal()                 # 処理中かどうか・何件目か
     detail = Signal(str, float)             # 進み具合の文言と、割合（0〜1。分からなければ -1。文言が空なら、表示を消す）
@@ -82,6 +85,10 @@ class RunController(QObject):
     def __init__(self, tr, project, settings, jobs: JobQueue, gui: GuiCall, log, confirm_gpu):
         super().__init__()
         self.tr_, self.project, self.settings, self.jobs, self.gui, self.log = tr, project, settings, jobs, gui, log
+        self.model_cache: dict = {}         # 読み込んだ Whisper モデル。次の処理でも使い回す（読み込みは、大きいモデルで数秒〜数十秒）。使わないまま MODEL_IDLE_MS たったら、手放す
+        self._release_timer = QTimer(self)
+        self._release_timer.setSingleShot(True)
+        self._release_timer.timeout.connect(self.release_models)
         self.samples_of = None              # (パス) -> 読み込み済みの音声。無ければ None（context で、プレビューのものを渡す）
         self.confirm_gpu = confirm_gpu      # () -> True（取得する）/ False（CPU で）/ None（開始しない）
         self.running = False
@@ -111,6 +118,9 @@ class RunController(QObject):
             fetch_gpu = bool(answer)
             if not answer:
                 base = dataclasses.replace(base, use_gpu=False)
+        self._release_timer.stop()
+        if any(k[0] != base.model_size for k in self.model_cache):          # 別のモデルを選んだ: 前のモデルは、手放す（GPU のメモリを空ける）
+            self.release_models()
         files = [(d, Path(d.path).resolve(), d.all_manual(), manual_to_json(d.manual)) for d in docs]
         settings_snapshot = self.settings.to_dict()
         run_folder = self.settings.run_folder
@@ -154,7 +164,7 @@ class RunController(QObject):
         shared_out = Path(output_dir).resolve() if output_dir else None
         run_name = run_folder_name(params.model_size, datetime.now(), with_model=params.do_srt) if run_folder else None
         stems = [p.stem for _d, p, _m, _j in files]
-        model_cache: dict = {}                         # バッチ中は Whisper モデルを読み込み直さない
+        model_cache = self.model_cache                  # バッチ中も、次の処理でも、Whisper モデルを読み込み直さない
         finished = 0
         total = len(files)
         for idx, (doc, inp, edits, manual_json) in enumerate(files, start=1):
@@ -188,7 +198,6 @@ class RunController(QObject):
             settings = {**snapshot, "manual": manual_json}
             sub = self._make_sub(result, inp, stem, settings, timeline, params)
             self._post(lambda doc=doc, sub=sub, result=result: self._file_done(doc, sub, result))
-        model_cache.clear()
         return finished, total
 
     def _make_sub(self, result, inp: Path, stem, settings: dict, timeline: dict, params):
@@ -253,8 +262,18 @@ class RunController(QObject):
         if finished and not self.stop_requested:
             self.log(self.tr_("log_batch_done", finished) if total > 1 else self.tr_("log_done_all"), "success")
         self.detail.emit("", -1.0)
+        if self.model_cache:
+            self._release_timer.start(MODEL_IDLE_MS)
         self.stateChanged.emit()
         self.finished.emit(finished, total)
+
+    def release_models(self) -> None:
+        """読み込んだ Whisper モデルを手放す（GPU のメモリを空ける）。処理中は、何もしない。"""
+        if self.running:
+            return
+        self.model_cache.clear()
+        import gc
+        gc.collect()
 
     # ── 進み具合（モデルの取得・読み込み・文字起こし） ──
     def _on_progress_threadsafe(self, kind, done, total) -> None:
