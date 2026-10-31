@@ -129,6 +129,16 @@ class PlaybackController(QObject):
             self.jumped.emit()                         # 再生を始める（または、再開する）: 波形は、再生位置を追いかける
         self._with_player(self.player.toggle)
 
+    def play(self) -> None:
+        """再生中でなければ、再生を始める（DaVinci Resolve の L）。"""
+        if not self.playing:
+            self.toggle()
+
+    def pause(self) -> None:
+        """再生中なら、止める（DaVinci Resolve の K）。"""
+        if self.playing:
+            self.toggle()
+
     def next_cut(self) -> None:
         self.jumped.emit()
         self._with_player(self.player.next_cut)

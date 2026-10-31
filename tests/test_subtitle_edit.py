@@ -312,3 +312,28 @@ def test_save_honours_the_speaker_name_switch(tmp_path):
     save(ed.cues, tmp_path / "b.srt")
     assert "話者" not in (tmp_path / "a.srt").read_text(encoding="utf-8")
     assert "話者1：" in (tmp_path / "b.srt").read_text(encoding="utf-8")
+
+
+def test_merge_runs_joins_each_run_of_consecutive_selected_cues_in_one_undo():
+    cues = [Cue(float(i), i + 0.9, t, 0) for i, t in enumerate(["a", "b", "c", "d", "e", "f"])]
+    ed = CueEditor(cues)
+    assert ed.merge_runs([0, 1, 2, 4, 5]) is True                    # 0-2 と 4-5 が、それぞれ 1 件に。3 は、そのまま
+    assert [c.text for c in ed.cues] == ["a b c", "d", "e f"]
+    assert ed.cue(0).end == pytest.approx(2.9) and ed.cue(2).start == pytest.approx(4.0)
+    ed.undo()
+    assert [c.text for c in ed.cues] == ["a", "b", "c", "d", "e", "f"]
+
+
+def test_merge_runs_does_nothing_when_the_selection_is_not_consecutive():
+    ed = CueEditor(sample())
+    assert ed.merge_runs([0, 2]) is False and ed.merge_runs([1]) is False and ed.merge_runs([]) is False
+    assert len(ed) == 3 and not ed.dirty
+
+
+def test_delete_many_removes_all_selected_cues_and_marks_the_cuts_in_one_undo():
+    ed = CueEditor(sample())
+    assert ed.delete_many([0, 2], [(0.0, 2.0), (6.5, 8.0)]) is True
+    assert [c.text for c in ed.cues] == ["今日は説明します。"] and ed.cuts == [(0.0, 2.0), (6.5, 8.0)]
+    ed.undo()
+    assert len(ed) == 3 and ed.cuts == []
+    assert ed.delete_many([], []) is False and ed.delete_many([9], []) is False

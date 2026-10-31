@@ -415,6 +415,29 @@ def _hotwords(text: str) -> str | None:
     return ", ".join(words) if words else None
 
 
+def settings_lines(tr, params, *, device: str, language: str | None, aligned: bool, refined: bool,
+                   speakers: int, manual: bool) -> list[str]:
+    """処理が終わったファイルのログに出す、適用した字幕設定（1 行ずつ）。設定の値ではなく、実際に効いたものを書く。"""
+    on, off = tr("set_on"), tr("set_off")
+    if params.multilingual:
+        lang = tr("set_lang_mixed", language or "?")
+    elif params.language and params.language != "auto":
+        lang = tr("set_lang_fixed", language or params.language)
+    else:
+        lang = tr("set_lang_auto", language or "?")
+    hot = len([w for w in (_hotwords(params.hotwords) or "").split(", ") if w])
+    lines = [
+        tr("set_model", params.model_size, "GPU" if device == "cuda" else "CPU"),
+        tr("set_lang", lang),
+        tr("set_layout", tr("set_chars", params.line_chars) if params.line_chars > 0 else off,
+           on if params.punctuate else off),
+        tr("set_timing", on if aligned else off, on if refined else off),
+        tr("set_speakers", tr("set_speakers_n", speakers, on if params.speaker_labels else off) if speakers else off),
+        tr("set_extra", tr("set_hot_n", hot) if hot else off, on if manual else off),
+    ]
+    return lines
+
+
 def run_folder_name(model_key, when, *, with_model: bool = True) -> str:
     """処理 1 回ぶんの出力フォルダー名。「日時_モデル名」（例: 2026-10-04_190357_large-v3）。
 
@@ -739,6 +762,7 @@ def run_pipeline(
                 diar_job = diar_pool.submit(run_diarization)
 
             # 2b. Transcribe Temp WAV
+            device = "cpu"
             if temp_success and not result.stopped:
                 on_log(tr("log_srt_analyze", params.model_size), "info")
                 try:
@@ -970,6 +994,12 @@ def run_pipeline(
                                          ui_lang=params.ui_lang, strip_punct=True)
                         if srt.strip():
                             result.srt_path.write_text(srt, encoding="utf-8")
+                    if cues:
+                        on_log(tr("log_settings"), "info")
+                        for line in settings_lines(tr, params, device=device, language=detected_lang, aligned=aligned,
+                                                   refined=refined, speakers=len({t[2] for t in turns}) if turns else 0,
+                                                   manual=bool(params.manual_edits)):
+                            on_log("   " + line, "muted")
                 except Exception:
                     on_log(tr("log_unexpected", traceback.format_exc()), "error")
 

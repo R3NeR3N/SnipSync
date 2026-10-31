@@ -725,11 +725,10 @@ class ReviewPanel(QFrame):
         self.name_edit.setEnabled(spk is not None)
         self.name_edit.setPlaceholderText(self.model.speaker_name(spk) if spk is not None else self.tr_("ed_name_placeholder"))
         self.name_edit.setText(sub.editor.names.get(spk, "") if spk is not None else "")
-        for b in (self.btn_split, self.btn_merge, self.btn_delete):
-            b.setEnabled(single)
+        self.btn_split.setEnabled(single)
+        self.btn_delete.setEnabled(n > 0)
+        self.btn_merge.setEnabled(n > 1 or (single and self._sel < len(sub.editor) - 1))
         self.btn_revert.setEnabled(single and sub.editor.is_changed(self._sel))
-        if single:
-            self.btn_merge.setEnabled(self._sel < len(sub.editor) - 1)
         self.detail_time.setCursor(Qt.PointingHandCursor if single else Qt.ArrowCursor)
         self._loading = False
 
@@ -819,26 +818,35 @@ class ReviewPanel(QFrame):
             self._focus_text("start")
 
     def merge(self) -> None:
-        """次の字幕と結合し、つなぎ目にカーソルを置く（続けて、さらに次と結合できる）。"""
-        if self._sel is not None:
+        """1 件選んでいれば、次の字幕と結合し、つなぎ目にカーソルを置く（続けて、さらに次と結合できる）。
+        複数選んでいれば、続いている字幕を、続きごとに 1 件にする。"""
+        if self.sub is None:
+            return
+        if len(self._sels) > 1:
+            first = self._sels[0]
+            if self.sub.editor.merge_runs(self._sels):
+                self._reload(first)
+            else:
+                self.flash(self.tr_("ed_merge_apart"))
+        elif self._sel is not None:
             joint = len(self.sub.editor.cue(self._sel).text)
             if self.sub.editor.merge_next(self._sel):
                 self._reload(self._sel)
                 self._focus_text(joint)
 
     def delete(self) -> None:
-        """字幕を消す。「映像・音声もカットする」がオンなら、その区間（前後に余白つき）に、カットの印も付ける。"""
-        if self._sel is None:
+        """選んでいる字幕を消す（複数でも、まとめて）。「映像・音声もカットする」がオンなら、その区間（前後に余白つき）に、カットの印も付ける。"""
+        sub = self.sub
+        if sub is None or not self._sels:
             return
-        sub, i = self.sub, self._sel
-        rng = sub.cut_range(i, self._cut_margin()) if self._cut_wanted() else None
-        if rng is not None:
-            sub.editor.delete_and_cut(i, rng)
-        else:
-            sub.editor.delete(i)
-        self._reload(i)
-        self._sync_cuts()
-        self._focus_text("start")
+        picked = list(self._sels)
+        ranges = []
+        if self._cut_wanted():
+            ranges = [r for r in (sub.cut_range(i, self._cut_margin()) for i in picked) if r is not None]
+        if sub.editor.delete_many(picked, ranges):
+            self._reload(picked[0])
+            self._sync_cuts()
+            self._focus_text("start")
 
     def _focus_text(self, at="end") -> None:
         if self._sel is None:
@@ -1076,6 +1084,10 @@ class ReviewPanel(QFrame):
             return sc
         add("Ctrl+J", self.merge)
         add("Ctrl+D", self.delete)
+        add("Delete", self.delete)                      # DaVinci Resolve と同じ。文字を打っているときは、文字の削除に使われる
+        add("Backspace", self.delete)
+        add("Ctrl+\\", self.split)                      # Resolve の「クリップを分割」。日本語配列の「¥」キーも
+        add("Ctrl+¥", self.split)
         add("Ctrl+R", self.revert)
         add("Alt+Up", lambda: self._move_row(-1))
         add("Alt+Down", lambda: self._move_row(1))
@@ -1084,11 +1096,12 @@ class ReviewPanel(QFrame):
             add(f"Ctrl+{n}", lambda n=n: self._set_speaker_key(n))
 
     def _show_keys(self) -> None:
-        rows = [("Ctrl+Enter", "sc_split"), ("Ctrl+J", "sc_merge"), ("Ctrl+D", "sc_delete"), ("Ctrl+R", "sc_revert"),
-                ("Alt+↑", "sc_prev"), ("Alt+↓", "sc_next"), ("Ctrl+1 – 9", "sc_speaker"),
-                ("Ctrl+0", "sc_speaker_none"), ("Ctrl+Z", "sc_undo"), ("Ctrl+Y", "sc_redo"), ("Ctrl+S", "sc_save"),
-                ("Ctrl+A", "sc_select_all")]
-        text = "\n".join(f"{k:<14}{self.tr_(v)}" for k, v in rows)
+        rows = [("Space", "sc_play_toggle"), ("L", "sc_play"), ("K", "sc_pause"), ("↑", "sc_cut_prev"), ("↓", "sc_cut_next"),
+                ("Ctrl+\\ / Ctrl+Enter", "sc_split"), ("Ctrl+J", "sc_merge"), ("Ctrl+D / Delete", "sc_delete"),
+                ("Ctrl+R", "sc_revert"), ("Alt+↑", "sc_prev"), ("Alt+↓", "sc_next"), ("Ctrl+1 – 9", "sc_speaker"),
+                ("Ctrl+0", "sc_speaker_none"), ("Ctrl+Z", "sc_undo"), ("Ctrl+Shift+Z / Ctrl+Y", "sc_redo"),
+                ("Ctrl+S", "sc_save"), ("Ctrl+I / Ctrl+O", "sc_open"), ("Ctrl+A", "sc_select_all")]
+        text = "\n".join(f"{k:<24}{self.tr_(v)}" for k, v in rows) + "\n\n" + self.tr_("sc_note")
         box = QMessageBox(self)
         box.setWindowTitle(self.tr_("sc_title"))
         box.setText(text)

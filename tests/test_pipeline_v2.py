@@ -721,3 +721,41 @@ def test_diarize_can_be_stopped_midway_and_uses_several_threads():
 def test_cpu_transcription_uses_more_threads_but_the_gpu_is_left_alone():
     assert pl._cpu_kwargs("cuda") == {}
     assert 4 <= pl._cpu_kwargs("cpu")["cpu_threads"] <= 8
+
+
+def test_the_settings_that_were_applied_are_logged_for_each_finished_file(dirs, monkeypatch):
+    monkeypatch.setattr(pl, "probe_fps", lambda p: 10.0)
+    monkeypatch.setattr(pl, "decode_mix", lambda p, sr=16000: np.zeros(20 * sr, dtype=np.float32))
+    monkeypatch.setattr(pl, "sherpa_available", lambda: True)
+    monkeypatch.setattr(pl, "diarize", lambda samples, **k: [(0.0, 2.5, 5), (2.5, 6.0, 9)])
+    rec = Recorder(v1_chunks=[[0, 60, 1.0]], xml=True)
+    params = base_params(do_srt=True, snap_srt=False, diarize=True, line_chars=20, hotwords="Snip, Sync", refine_timing=False)
+    res, logs = run(dirs, monkeypatch, params, rec, transcribe=_transcribe_two_speakers)
+    texts = [m for m, _lvl in logs]
+    at = texts.index("log_settings")
+    block = [t.strip() for t in texts[at + 1:at + 7]]
+    assert block[0] == "set_model:small,CPU"
+    assert block[1].startswith("set_lang:")
+    assert block[2] == "set_layout:set_chars:20,set_on"                       # 1 行 20 字・句読点を補う
+    assert block[3] == "set_timing:set_off,set_off"                           # snap_srt も refine_timing も切っている
+    assert block[4] == "set_speakers:set_speakers_n:2,set_on"                 # 2 人・話者名を付ける
+    assert block[5] == "set_extra:set_hot_n:2,set_off"                        # 用語辞書 2 語・手動の区間なし
+
+
+def test_no_settings_are_logged_when_no_subtitles_are_made(dirs, monkeypatch):
+    rec = Recorder(v1_chunks=[[0, 60, 1.0]], xml=True)
+    res, logs = run(dirs, monkeypatch, base_params(), rec)
+    assert "log_settings" not in [m for m, _lvl in logs]
+
+
+def test_settings_lines_describe_language_modes():
+    tr = stub_tr
+    p = base_params(language="ja")
+    lines = pl.settings_lines(tr, p, device="cuda", language="ja", aligned=True, refined=False, speakers=0, manual=True)
+    assert lines[0] == "set_model:small,GPU" and lines[1] == "set_lang:set_lang_fixed:ja"
+    assert lines[4] == "set_speakers:set_off" and lines[5] == "set_extra:set_off,set_on"
+    mixed = pl.settings_lines(tr, base_params(multilingual=True), device="cpu", language="ja", aligned=False,
+                              refined=False, speakers=0, manual=False)
+    assert mixed[1] == "set_lang:set_lang_mixed:ja"
+    auto = pl.settings_lines(tr, base_params(), device="cpu", language="en", aligned=False, refined=False, speakers=0, manual=False)
+    assert auto[1] == "set_lang:set_lang_auto:en"

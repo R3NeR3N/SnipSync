@@ -5,18 +5,25 @@ import os
 import time
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QAbstractSlider,
+    QAbstractSpinBox,
     QApplication,
+    QComboBox,
     QFileDialog,
     QFrame,
     QHBoxLayout,
+    QLineEdit,
     QMainWindow,
     QMenu,
     QMessageBox,
+    QPlainTextEdit,
     QProgressBar,
     QSplitter,
+    QTextEdit,
     QVBoxLayout,
     QWidget,
 )
@@ -37,6 +44,18 @@ from snipsync.gui.widgets.controls import Segmented, button, caption, label
 from snipsync.gui.work_panel import WorkPanel
 from snipsync.presets import load_store, save_store, set_last_used
 from snipsync.version import APP_VERSION
+
+
+class _ArrowGuard(QObject):
+    """↑↓ は「前後のカット点へ」に使う。ただし、矢印キーで動く部品（表・入力欄・選択欄など）にいるときは、その部品に任せる。
+    ショートカットは、部品が「このキーは使う」と答えたとき（ShortcutOverride を受け付けたとき）だけ、遠慮する。表や選択欄は答えないので、ここで答える。"""
+    OWNERS = (QAbstractItemView, QComboBox, QAbstractSpinBox, QAbstractSlider, QLineEdit, QTextEdit, QPlainTextEdit)
+
+    def eventFilter(self, obj, event):
+        if (event.type() == QEvent.ShortcutOverride and event.key() in (Qt.Key_Up, Qt.Key_Down)
+                and not event.modifiers() and isinstance(obj, self.OWNERS)):
+            event.accept()
+        return False
 
 
 class MainWindow(QMainWindow):
@@ -194,14 +213,19 @@ class MainWindow(QMainWindow):
         self.review.polishRequested.connect(self.open_polish)
         self.work.manualRequested.connect(self.open_manual_list)
         self.btn_updates.clicked.connect(self.open_updates)
+        # キーは DaVinci Resolve に合わせる: 再生・一時停止 Space / 再生 L / 停止 K / 前後の編集点 ↑↓ / 取り消し Ctrl+Z / やり直し Ctrl+Shift+Z /
+        # 読み込み Ctrl+I / 保存 Ctrl+S。これまでのキー（Ctrl+Y・Ctrl+O）も、そのまま使える。
+        pb = self.playback
         for seq, fn in (("Ctrl+Z", self.ctx.history.undo), ("Ctrl+Y", self.ctx.history.redo), ("Ctrl+Shift+Z", self.ctx.history.redo),
-                        ("Ctrl+O", self.open_media), ("Ctrl+Shift+O", self.open_folder), ("Ctrl+S", self.review.save),
-                        ("Ctrl+Shift+S", self.review.save_as), ("Ctrl+Return", self._ctrl_enter), ("Ctrl+Enter", self._ctrl_enter)):
+                        ("Ctrl+I", self.open_media), ("Ctrl+O", self.open_media), ("Ctrl+Shift+O", self.open_folder),
+                        ("Ctrl+S", self.review.save), ("Ctrl+Shift+S", self.review.save_as),
+                        ("Ctrl+Return", self._ctrl_enter), ("Ctrl+Enter", self._ctrl_enter),
+                        ("Space", pb.toggle), ("L", pb.play), ("K", pb.pause), ("Up", pb.prev_cut), ("Down", pb.next_cut),
+                        ("F1", self.review._show_keys)):
             sc = QShortcut(QKeySequence(seq), self)
             sc.activated.connect(fn)
-        space = QShortcut(QKeySequence("Space"), self)
-        space.activated.connect(self.playback.toggle)
-        QShortcut(QKeySequence("F1"), self).activated.connect(self.review._show_keys)
+        self._arrow_guard = _ArrowGuard(self)
+        QApplication.instance().installEventFilter(self._arrow_guard)
 
     def _ctrl_enter(self) -> None:
         """Ctrl+Enter: 字幕の欄にいるときは「カーソル位置で分ける」、それ以外では「処理を開始」。

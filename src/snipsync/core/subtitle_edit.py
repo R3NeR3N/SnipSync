@@ -349,6 +349,19 @@ class CueEditor:
         self._cuts.append((round(float(source_range[0]), 3), round(float(source_range[1]), 3)))
         self._break()
 
+    def delete_many(self, indices, source_ranges=()) -> bool:
+        """選んだ字幕をまとめて消す（元に戻すは1回分）。source_ranges があれば、その区間（元の動画の秒）に、カットの印も付ける。"""
+        picked = sorted({i for i in indices if 0 <= i < len(self._items)}, reverse=True)
+        if not picked:
+            return False
+        self._push()
+        for i in picked:
+            del self._items[i]
+        for a, b in source_ranges:
+            self._cuts.append((round(float(a), 3), round(float(b), 3)))
+        self._break()
+        return True
+
     def retime_lossless(self, retimer, keep_cuts: bool = True) -> None:
         """手動のカット・倍速で、区間が変わったとき、字幕の時刻を付け直す。retimer は、古い区間（old）と新しい区間（new）を持つ。
 
@@ -407,17 +420,39 @@ class CueEditor:
         self._redo_ticks.clear()
         self._break()
 
-    def merge_next(self, index: int) -> bool:
-        """index と次の字幕を1件にする。最後の字幕では何もしない。"""
-        if index < 0 or index >= len(self._items) - 1:
-            return False
-        self._push()
+    def _join_next(self, index: int) -> None:
         a, b = self._items[index], self._items[index + 1]
         a.cue.text = join_text(a.cue.text, b.cue.text)
         a.cue.end = b.cue.end
         a.src = None                                  # 時刻が変わったので、元の動画の秒は、次に付け直すとき、決め直す
         a.ids = tuple(sorted(set(a.ids) | set(b.ids)))
         del self._items[index + 1]
+
+    def merge_next(self, index: int) -> bool:
+        """index と次の字幕を1件にする。最後の字幕では何もしない。"""
+        if index < 0 or index >= len(self._items) - 1:
+            return False
+        self._push()
+        self._join_next(index)
+        self._break()
+        return True
+
+    def merge_runs(self, indices) -> bool:
+        """選んだ字幕のうち、番号が続いているものを、続きごとに1件にする（元に戻すは1回分）。続いているものが無ければ False。"""
+        picked = sorted({i for i in indices if 0 <= i < len(self._items)})
+        runs: list[list[int]] = []
+        for i in picked:
+            if runs and i == runs[-1][-1] + 1:
+                runs[-1].append(i)
+            else:
+                runs.append([i])
+        runs = [r for r in runs if len(r) > 1]
+        if not runs:
+            return False
+        self._push()
+        for run in reversed(runs):                     # うしろから結合すると、前の番号がずれない
+            for _ in range(len(run) - 1):
+                self._join_next(run[0])
         self._break()
         return True
 

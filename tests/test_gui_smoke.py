@@ -13,8 +13,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 pytest.importorskip("PySide6")
 
-from PySide6.QtCore import QItemSelectionModel, QPoint, QPointF, Qt  # noqa: E402
-from PySide6.QtGui import QWheelEvent  # noqa: E402
+from PySide6.QtCore import QItemSelection, QItemSelectionModel, QPoint, QPointF, Qt  # noqa: E402
+from PySide6.QtGui import QShortcut, QWheelEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox  # noqa: E402
 
@@ -954,3 +954,95 @@ def test_the_gpu_caption_names_the_detected_gpu_and_says_when_it_is_unsupported(
     win.settings.caps.update({"gpu_status": "cuda", "gpu_name": "NVIDIA GeForce RTX 5070", "cuda": True})
     sp.relabel()
     assert "NVIDIA GeForce RTX 5070" in sp.gpu_field.cap.text() and sp.gpu.isEnabled()
+
+
+# ── 複数選択での結合・削除と、DaVinci Resolve に合わせたキー ─────────────────────────────────────────────
+def _key(qapp, widget, key, mods=Qt.NoModifier):
+    widget.setFocus()
+    pump(qapp, 20)
+    QTest.keyClick(qapp.focusWidget() or widget, key, mods)
+    for mod_key in (Qt.Key_Control, Qt.Key_Shift, Qt.Key_Alt):          # QTest は修飾キーを離さない。残ると、次の選択が「追加」になる
+        QTest.keyRelease(widget, mod_key, Qt.NoModifier)
+    pump(qapp, 20)
+
+
+def test_ctrl_j_and_ctrl_d_work_on_several_selected_subtitles(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    sub = attach_subs(win, qapp, doc, tmp_path)
+    rv = win.review
+    rv.table.selectAll()
+    pump(qapp)
+    assert len(rv._sels) == 3 and rv._sel is None
+    assert rv.btn_merge.isEnabled() and rv.btn_delete.isEnabled() and not rv.btn_split.isEnabled()
+    _key(qapp, rv.table, Qt.Key_J, Qt.ControlModifier)                 # 続いた 3 件を、1 件に
+    assert len(sub.editor) == 1 and sub.editor.cue(0).end == 8.0
+    rv.table.selectAll()
+    pump(qapp)
+    win.ctx.history.undo()
+    pump(qapp)
+    assert len(sub.editor) == 3
+    picked = QItemSelection(rv.model.index(0, 0), rv.model.index(0, 0))          # 0 番と 2 番（離れた 2 件）
+    picked.select(rv.model.index(2, 0), rv.model.index(2, 0))
+    rv.table.selectionModel().select(picked, QItemSelectionModel.ClearAndSelect | QItemSelectionModel.Rows)
+    pump(qapp)
+    assert rv._sels == [0, 2]
+    _key(qapp, rv.table, Qt.Key_J, Qt.ControlModifier)                 # 離れているので、何も起きない
+    assert len(sub.editor) == 3
+    _key(qapp, rv.table, Qt.Key_D, Qt.ControlModifier)                 # 選んだ 2 件を、まとめて消す
+    assert [c.text for c in sub.editor.cues] == ["二つ目"]
+    win.ctx.history.undo()
+    pump(qapp)
+    assert len(sub.editor) == 3
+
+
+def test_delete_key_removes_subtitles_but_not_while_typing_in_the_text_box(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    sub = attach_subs(win, qapp, doc, tmp_path)
+    rv = win.review
+    QTest.keyRelease(win, Qt.Key_Control, Qt.NoModifier)
+    rv.select_row(1)
+    pump(qapp)
+    rv._focus_text("end")
+    QTest.keyClick(rv.text, Qt.Key_Backspace)                              # 入力欄では、文字を消すだけ
+    pump(qapp, 40)
+    assert len(sub.editor) == 3 and sub.editor.cue(1).text == "二つ"
+    _key(qapp, rv.table, Qt.Key_Delete)                                # 表では、字幕を消す
+    assert len(sub.editor) == 2
+
+
+def test_playback_keys_follow_resolve_and_up_down_leave_tables_alone(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    attach_subs(win, qapp, doc, tmp_path)
+    win.review.select_row(0)
+    pump(qapp)
+    jumps = []
+    win.playback.jumped.connect(lambda: jumps.append(1))
+    anchor = win.btn_undo                                              # 矢印キーを使わない部品
+    _key(qapp, anchor, Qt.Key_Down)                                    # 次のカット点
+    _key(qapp, anchor, Qt.Key_Up)                                      # 前のカット点
+    assert len(jumps) == 2
+    _key(qapp, anchor, Qt.Key_L)                                       # 再生
+    _key(qapp, anchor, Qt.Key_Space)                                   # 再生・一時停止
+    assert len(jumps) == 4
+    _key(qapp, anchor, Qt.Key_K)                                       # 再生中でなければ、何もしない
+    assert len(jumps) == 4
+    before = len(jumps)
+    _key(qapp, win.review.text, Qt.Key_Up)                             # 入力欄の中の移動に使われる
+    _key(qapp, win.review.table, Qt.Key_Down)                          # 表の中の移動に使われる
+    assert len(jumps) == before
+
+
+def test_ctrl_backslash_splits_at_the_cursor_and_the_key_list_names_the_new_keys(win, qapp, tmp_path):
+    doc = load_media(win, qapp, tmp_path)
+    sub = attach_subs(win, qapp, doc, tmp_path)
+    rv = win.review
+    rv.select_row(0)
+    cur = rv.text.textCursor()
+    cur.setPosition(2)
+    rv.text.setTextCursor(cur)
+    _key(qapp, rv.text, Qt.Key_Backslash, Qt.ControlModifier)
+    assert len(sub.editor) == 4
+    keys = {s.key().toString() for s in win.findChildren(QShortcut)}
+    assert {"Ctrl+Shift+Z", "Ctrl+I", "L", "K", "Up", "Down"} <= keys
+    for key in ("sc_play_toggle", "sc_play", "sc_pause", "sc_cut_prev", "sc_cut_next", "sc_open", "sc_note"):
+        assert win.tr_(key) != key
