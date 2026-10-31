@@ -163,6 +163,7 @@ class WorkPanel(QFrame):
             self.rate.addItem(f"{r:g}×", r)
         self.rate.setCurrentIndex(RATES.index(1.0))
         self.rate.activated.connect(lambda i: self.playback.set_rate(float(self.rate.itemData(i))))
+        self.playback.rateChanged.connect(lambda r: self.rate.setCurrentIndex(max(self.rate.findData(r), 0)))   # L・J のキーで変わったとき
         self.rate.setProperty("tipkey", "tip_speed")
         row.addWidget(self.rate)
         return row

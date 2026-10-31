@@ -6,7 +6,14 @@ from __future__ import annotations
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from snipsync.core.player import PLAY_SR, EditedAudio, Player, PlayerError, sounddevice_available
+from snipsync.core.player import (
+    PLAY_SR,
+    RATES,
+    EditedAudio,
+    Player,
+    PlayerError,
+    sounddevice_available,
+)
 from snipsync.gui.tasks import GuiCall, run_background
 
 TICK_MS = 16
@@ -16,6 +23,7 @@ class PlaybackController(QObject):
     stateChanged = Signal()                # 再生・停止・読み込み中・準備できた/できない
     positionChanged = Signal(float, float)   # (元の時刻, 編集後の時刻)
     errorOccurred = Signal(str)
+    rateChanged = Signal(float)            # 再生の速さが変わった（L・J のキー、速さの選択欄）。選択欄の表示を合わせる
     jumped = Signal()                      # 位置を指定して移った（字幕の時刻を押した・波形を押した）。波形は、その位置を、また追いかける
 
     def __init__(self, project, preview, gui: GuiCall):
@@ -24,6 +32,8 @@ class PlaybackController(QObject):
         self.player = Player() if sounddevice_available() else None
         self.rate = 1.0
         self.loading = False
+        self._rate_busy = False
+        self._then = None
         self._timer = QTimer(self)
         self._timer.setInterval(TICK_MS)
         self._timer.timeout.connect(self._tick)
@@ -129,10 +139,22 @@ class PlaybackController(QObject):
             self.jumped.emit()                         # 再生を始める（または、再開する）: 波形は、再生位置を追いかける
         self._with_player(self.player.toggle)
 
-    def play(self) -> None:
-        """再生中でなければ、再生を始める（DaVinci Resolve の L）。"""
+    def faster(self) -> None:
+        """L: 止まっているときは、1 倍速にして再生を始める。再生中は、押すたびに、ひとつ速い段階へ（Resolve の L と同じ使い方）。"""
         if not self.playing:
-            self.toggle()
+            self.set_rate(1.0, then=self.toggle)
+            return
+        later = [r for r in RATES if r > self.rate + 1e-9]
+        if later:
+            self.set_rate(later[0])
+
+    def slower(self) -> None:
+        """J: 再生中は、押すたびに、ひとつ遅い段階へ。止まっているときは、何もしない。"""
+        if not self.playing:
+            return
+        earlier = [r for r in RATES if r < self.rate - 1e-9]
+        if earlier:
+            self.set_rate(earlier[-1])
 
     def pause(self) -> None:
         """再生中なら、止める（DaVinci Resolve の K）。"""
@@ -168,19 +190,40 @@ class PlaybackController(QObject):
         self.jumped.emit()
         self._with_player(go)
 
-    def set_rate(self, rate: float) -> None:
+    def set_rate(self, rate: float, then=None) -> None:
+        """再生の速さを変える。then は、変え終わってから呼ぶ関数（変換に数秒かかることがあるので）。
+        変換中にまた変えたら、最後に指定した速さに、続けて変える（途中の速さは、飛ばす）。"""
         self.rate = float(rate)
+        self.rateChanged.emit(self.rate)
+        if then is not None:
+            self._then = then
         if self.player is None or not self.player.loaded:
-            return
+            self._finish_rate()
+        elif not self._rate_busy:
+            self._apply_rate()
+
+    def _apply_rate(self) -> None:
+        self._rate_busy = True
         self.loading = True                # 変換中は操作を止める（長い音声では数秒かかる）
         self.stateChanged.emit()
+        target = self.rate
 
         def work():
-            self.player.set_rate(self.rate)
+            self.player.set_rate(target)
 
         def done(_result, _error):
+            self._rate_busy = False
+            if self.rate != target:        # 変換している間に、また変えた
+                self._apply_rate()
+                return
             self.loading = False
             self.stateChanged.emit()
             self._emit_position()
+            self._finish_rate()
 
         run_background(self.gui, work, done)
+
+    def _finish_rate(self) -> None:
+        then, self._then = self._then, None
+        if then is not None:
+            then()

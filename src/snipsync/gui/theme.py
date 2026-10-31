@@ -127,6 +127,7 @@ def qss() -> str:
     QLabel[role="warn"] {{ color: {WARN}; font-weight: bold; }}
     QLabel[role="mono"] {{ font-family: "{mono}", "{FALLBACK_MONO}"; }}
     QLabel[role="literal"] {{ font-family: "{literal}", "{FALLBACK_MONO}"; }}
+    QLabel[role="keycap"] {{ background: {WELL}; border: 1px solid {EDGE}; border-radius: {R_CONTROL}px; padding: 2px 8px; font-family: "{mono}", "{FALLBACK_MONO}"; }}
     #well {{ background: {WELL}; border-radius: {R_PANEL}px; }}
     #panel {{ background: {PANEL}; border-radius: {R_PANEL}px; }}
     #sidebar {{ background: {PANEL}; border-radius: {R_PANEL}px; }}

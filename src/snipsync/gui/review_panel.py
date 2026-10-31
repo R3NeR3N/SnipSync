@@ -1096,16 +1096,8 @@ class ReviewPanel(QFrame):
             add(f"Ctrl+{n}", lambda n=n: self._set_speaker_key(n))
 
     def _show_keys(self) -> None:
-        rows = [("Space", "sc_play_toggle"), ("L", "sc_play"), ("K", "sc_pause"), ("↑", "sc_cut_prev"), ("↓", "sc_cut_next"),
-                ("Ctrl+\\ / Ctrl+Enter", "sc_split"), ("Ctrl+J", "sc_merge"), ("Ctrl+D / Delete", "sc_delete"),
-                ("Ctrl+R", "sc_revert"), ("Alt+↑", "sc_prev"), ("Alt+↓", "sc_next"), ("Ctrl+1 – 9", "sc_speaker"),
-                ("Ctrl+0", "sc_speaker_none"), ("Ctrl+Z", "sc_undo"), ("Ctrl+Shift+Z / Ctrl+Y", "sc_redo"),
-                ("Ctrl+S", "sc_save"), ("Ctrl+I / Ctrl+O", "sc_open"), ("Ctrl+A", "sc_select_all")]
-        text = "\n".join(f"{k:<24}{self.tr_(v)}" for k, v in rows) + "\n\n" + self.tr_("sc_note")
-        box = QMessageBox(self)
-        box.setWindowTitle(self.tr_("sc_title"))
-        box.setText(text)
-        box.exec()
+        from snipsync.gui.dialogs import open_shortcuts
+        open_shortcuts(self.window())
 
     # ── 言語 ──
     def relabel(self) -> None:

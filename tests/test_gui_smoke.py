@@ -16,7 +16,7 @@ pytest.importorskip("PySide6")
 from PySide6.QtCore import QItemSelection, QItemSelectionModel, QPoint, QPointF, Qt  # noqa: E402
 from PySide6.QtGui import QShortcut, QWheelEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
-from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox  # noqa: E402
+from PySide6.QtWidgets import QApplication, QFileDialog, QLabel, QMessageBox  # noqa: E402
 
 from snipsync.core.manualcuts import CUT, SPEED, ManualEdit  # noqa: E402
 from snipsync.core.subtitles import Cue  # noqa: E402
@@ -1043,6 +1043,51 @@ def test_ctrl_backslash_splits_at_the_cursor_and_the_key_list_names_the_new_keys
     _key(qapp, rv.text, Qt.Key_Backslash, Qt.ControlModifier)
     assert len(sub.editor) == 4
     keys = {s.key().toString() for s in win.findChildren(QShortcut)}
-    assert {"Ctrl+Shift+Z", "Ctrl+I", "L", "K", "Up", "Down"} <= keys
-    for key in ("sc_play_toggle", "sc_play", "sc_pause", "sc_cut_prev", "sc_cut_next", "sc_open", "sc_note"):
+    assert {"Ctrl+Shift+Z", "Ctrl+I", "L", "J", "K", "Up", "Down"} <= keys
+    for key in ("sc_play_toggle", "sc_faster", "sc_slower", "sc_pause", "sc_cut_prev", "sc_cut_next", "sc_open", "sc_note"):
         assert win.tr_(key) != key
+
+
+def test_l_and_j_step_the_playback_speed_and_l_after_a_stop_starts_again_at_1x(win, qapp, monkeypatch):
+    from types import SimpleNamespace
+    if not hasattr(win.work, "rate"):
+        pytest.skip("音声を再生する部品（sounddevice）が無い環境")
+    pb = win.playback
+    monkeypatch.setattr(pb, "player", SimpleNamespace(playing=True, loaded=False, close=lambda: None, unload=lambda: None))
+    seen = []
+    pb.rateChanged.connect(seen.append)
+    pb.faster()
+    pb.faster()
+    assert pb.rate == 1.5 and seen == [1.25, 1.5] and win.work.rate.currentText() == "1.5×"      # 選択欄も、合わせて変わる
+    pb.slower()
+    assert pb.rate == 1.25 and win.work.rate.currentText() == "1.25×"
+    for _ in range(20):
+        pb.faster()
+    assert pb.rate == 16.0                                                    # 最大で止まる
+    for _ in range(20):
+        pb.slower()
+    assert pb.rate == 0.5                                                     # 最小で止まる
+    toggled = []
+    monkeypatch.setattr(pb, "toggle", lambda: toggled.append(1))
+    pb.player.playing = False
+    pb.set_rate(4.0)
+    pb.slower()                                                               # 止まっているときの J は、何もしない
+    assert pb.rate == 4.0 and not toggled
+    pb.faster()                                                               # 止めたあとの L: 1 倍速に戻って、再生を始める
+    assert pb.rate == 1.0 and toggled == [1] and win.work.rate.currentText() == "1×"
+    pb.set_rate(3.0)
+    pb.toggle()                                                               # Space は、速度を変えない（ここでは差し替えた toggle）
+    assert pb.rate == 3.0
+
+
+def test_the_shortcut_list_shows_every_key_as_a_key_cap_next_to_its_meaning(win, qapp):
+    from snipsync.gui.dialogs import SHORTCUTS, ShortcutsDialog
+    dlg = ShortcutsDialog(win)
+    caps = {lb.text() for lb in dlg.findChildren(QLabel) if lb.property("role") == "keycap"}
+    wanted = {k for _title, items in SHORTCUTS for keys, _text in items for k in keys}
+    assert caps == wanted and {"L", "J", "K", "Space", "Ctrl+\\"} <= caps
+    texts = {lb.text() for lb in dlg.findChildren(QLabel)}
+    for title, items in SHORTCUTS:
+        assert win.tr_(title) in texts
+        assert all(win.tr_(text) in texts for _keys, text in items)
+    dlg.deleteLater()

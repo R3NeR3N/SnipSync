@@ -213,14 +213,14 @@ class MainWindow(QMainWindow):
         self.review.polishRequested.connect(self.open_polish)
         self.work.manualRequested.connect(self.open_manual_list)
         self.btn_updates.clicked.connect(self.open_updates)
-        # キーは DaVinci Resolve に合わせる: 再生・一時停止 Space / 再生 L / 停止 K / 前後の編集点 ↑↓ / 取り消し Ctrl+Z / やり直し Ctrl+Shift+Z /
+        # キーは DaVinci Resolve に合わせる: 再生・一時停止 Space / 速く L / 遅く J / 停止 K / 前後の編集点 ↑↓ / 取り消し Ctrl+Z / やり直し Ctrl+Shift+Z /
         # 読み込み Ctrl+I / 保存 Ctrl+S。これまでのキー（Ctrl+Y・Ctrl+O）も、そのまま使える。
         pb = self.playback
         for seq, fn in (("Ctrl+Z", self.ctx.history.undo), ("Ctrl+Y", self.ctx.history.redo), ("Ctrl+Shift+Z", self.ctx.history.redo),
                         ("Ctrl+I", self.open_media), ("Ctrl+O", self.open_media), ("Ctrl+Shift+O", self.open_folder),
                         ("Ctrl+S", self.review.save), ("Ctrl+Shift+S", self.review.save_as),
                         ("Ctrl+Return", self._ctrl_enter), ("Ctrl+Enter", self._ctrl_enter),
-                        ("Space", pb.toggle), ("L", pb.play), ("K", pb.pause), ("Up", pb.prev_cut), ("Down", pb.next_cut),
+                        ("Space", pb.toggle), ("L", pb.faster), ("J", pb.slower), ("K", pb.pause), ("Up", pb.prev_cut), ("Down", pb.next_cut),
                         ("F1", self.review._show_keys)):
             sc = QShortcut(QKeySequence(seq), self)
             sc.activated.connect(fn)

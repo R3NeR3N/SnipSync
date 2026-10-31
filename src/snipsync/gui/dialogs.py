@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLineEdit,
     QMessageBox,
@@ -29,6 +30,66 @@ from snipsync.core.transcript import cues_to_md, cues_to_txt, reading_turns
 from snipsync.gui.fmt import fmt_time
 from snipsync.gui.update_logic import NOTES_LIMIT, Findings, collect, mb, notes_for
 from snipsync.gui.widgets.controls import Segmented, Switch, button, caption, label
+
+# ── ショートカットキーの一覧 ────────────────────────────────────────────────────────────
+SHORTCUTS = (
+    ("sc_g_play", (
+        (("Space",), "sc_play_toggle"), (("L",), "sc_faster"), (("J",), "sc_slower"), (("K",), "sc_pause"),
+        (("↑",), "sc_cut_prev"), (("↓",), "sc_cut_next"))),
+    ("sc_g_subs", (
+        (("Ctrl+\\", "Ctrl+Enter"), "sc_split"), (("Ctrl+J",), "sc_merge"), (("Ctrl+D", "Delete"), "sc_delete"),
+        (("Ctrl+R",), "sc_revert"), (("Alt+↑",), "sc_prev"), (("Alt+↓",), "sc_next"), (("Ctrl+A",), "sc_select_all"))),
+    ("sc_g_speaker", ((("Ctrl+1〜9",), "sc_speaker"), (("Ctrl+0",), "sc_speaker_none"))),
+    ("sc_g_common", (
+        (("Ctrl+Z",), "sc_undo"), (("Ctrl+Shift+Z", "Ctrl+Y"), "sc_redo"), (("Ctrl+S",), "sc_save"),
+        (("Ctrl+I", "Ctrl+O"), "sc_open"))),
+)
+
+
+class ShortcutsDialog(QDialog):
+    """キーの一覧。種類ごとに分け、左にキー、右にその働きを並べる。"""
+
+    def __init__(self, win):
+        super().__init__(win)
+        tr = win.tr_
+        self.setWindowTitle(tr("sc_title"))
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(24, 20, 24, 16)
+        lay.setSpacing(4)
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(20)
+        grid.setVerticalSpacing(8)
+        grid.setColumnStretch(1, 1)
+        row = 0
+        for title_key, items in SHORTCUTS:
+            heading = label(tr(title_key), "title")
+            heading.setContentsMargins(0, 0 if row == 0 else 12, 0, 0)
+            grid.addWidget(heading, row, 0, 1, 2)
+            row += 1
+            for keys, text_key in items:
+                cell = QHBoxLayout()
+                cell.setSpacing(6)
+                for i, k in enumerate(keys):
+                    if i:
+                        cell.addWidget(label("/", "dust"))
+                    cell.addWidget(label(k, "keycap"))
+                cell.addStretch(1)
+                grid.addLayout(cell, row, 0)
+                grid.addWidget(label(tr(text_key)), row, 1)
+                row += 1
+        lay.addLayout(grid)
+        lay.addSpacing(12)
+        lay.addWidget(caption(tr("sc_note")))
+        foot = QHBoxLayout()
+        foot.addStretch(1)
+        ok = button(tr("upd_close"), "")
+        ok.clicked.connect(self.accept)
+        foot.addWidget(ok)
+        lay.addLayout(foot)
+
+
+def open_shortcuts(win) -> None:
+    ShortcutsDialog(win).exec()
 
 
 # ── 手動のカット・倍速の一覧 ────────────────────────────────────────────────────────────
