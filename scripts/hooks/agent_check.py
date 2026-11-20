@@ -68,12 +68,21 @@ GENERATED = ("dist", "build")  # 生成物の置き場。作り直すと消え�
 TRACKED_IN_BUILD = ("build/app.spec",)
 
 
-def canonical(path: str | Path) -> str:
-    """実際の置き場所のパス。リンク（ジャンクション）と短い名前（8.3 形式）を解き、先頭の \\\\?\\ を外す。"""
-    full = os.path.realpath(os.path.abspath(path))
-    if full.startswith("\\\\?\\") and not full.startswith("\\\\?\\UNC\\"):
-        full = full[4:]  # realpath は、末尾に空白のある名前などで、この形を返す
-    return full
+def strip_device_prefix(path: str) -> str:
+    """\\\\?\\D:\\... を D:\\... にする。realpath は、末尾に空白のある名前などで、この形を返す。"""
+    if path.startswith("\\\\?\\") and path[4:5].isalpha() and path[5:6] == ":":
+        return path[4:]
+    return path
+
+
+def canonical(path: str | Path) -> str | None:
+    """実際の置き場所のパス。リンク（ジャンクション）と短い名前（8.3 形式）を解く。
+    ネットワークの共有（\\\\server\\share）などドライブ文字の無いパスは None を返し、ファイルシステムに触れない
+    （realpath が SMB の接続を始め、利用者が書き込みを断っても、資格情報が外に出うるため）。"""
+    full = strip_device_prefix(os.path.abspath(path))
+    if full.startswith("\\\\"):
+        return None
+    return strip_device_prefix(os.path.realpath(full))
 
 
 def pre_edit(data: dict) -> int:
@@ -82,8 +91,11 @@ def pre_edit(data: dict) -> int:
     raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
     if not raw:
         return 0
+    target, root = canonical(raw), canonical(ROOT)
+    if target is None or root is None:
+        return 0  # ネットワークの共有など。リポジトリの生成物ではない
     try:
-        rel = os.path.relpath(canonical(raw), canonical(ROOT)).replace("\\", "/")
+        rel = os.path.relpath(target, root).replace("\\", "/")
     except ValueError:
         return 0  # 別のドライブ
     if rel == ".." or rel.startswith("../"):
