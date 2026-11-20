@@ -69,6 +69,9 @@ tests/*.mov
 tests/*.avi
 tests/*.mkv
 
+# --- 画面の証拠（scripts/evidence.py が撮る。手元の確認用）---
+/local/
+
 # --- 作業用の文書（リモートへは載せない。手元には残る）---
 # 公開するのは README* / LICENSE / CHANGELOG.md / DESIGN.md / ARCHITECTURE.md とコード。
 /AGENTS.md
