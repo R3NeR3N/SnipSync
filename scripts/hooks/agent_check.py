@@ -68,14 +68,16 @@ TRACKED_IN_BUILD = ("build/app.spec",)
 
 
 def pre_edit(data: dict) -> int:
-    raw = data.get("tool_input", {}).get("file_path", "")
+    tool_input = data.get("tool_input", {})
+    raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
     if not raw:
         return 0
     try:
         rel = Path(raw).resolve().relative_to(ROOT).as_posix()
     except ValueError:
-        return 0
-    if rel.split("/")[0] in GENERATED and rel not in TRACKED_IN_BUILD:
+        return 0  # リポジトリの外（メモや別のフォルダ）は、この検査の対象ではない
+    # Windows は大文字小文字を区別しない。dist/ がまだ無いと resolve() は綴りを直さないので、小文字で比べる
+    if rel.split("/")[0].lower() in GENERATED and rel.lower() not in TRACKED_IN_BUILD:
         print(
             f"{rel} は生成物で、作り直すと消える。元を直す（ソースは src/、ビルドの設定は build/app.spec）。",
             file=sys.stderr,
