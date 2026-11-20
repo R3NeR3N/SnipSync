@@ -1,11 +1,13 @@
 """Claude Code の hook から呼ぶ検査（.claude/settings.json が指定する）。
 
+    python scripts/hooks/agent_check.py pre-edit    書く前: 生成物（dist/・build/ の app.spec 以外）への書き込みを止める
     python scripts/hooks/agent_check.py post-edit   書いた直後: そのファイルに ruff を当てる
     python scripts/hooks/agent_check.py stop        終える直前: リポジトリ全体に ruff、画面以外に ty（型の検査）を当てる
 
-違反があれば終了コード 2 を返し、標準エラーの文面が AI に戻る（AI はそれを読んで直す）。
+違反があれば終了コード 2 を返し、標準エラーの文面が AI に戻る（AI はそれを読んで直す。pre-edit では書き込み自体が止まる）。
 stop は 3 回続けて通らなければ、直すのをやめて報告するよう AI に伝え、4 回目は終わらせる。
-ruff の自動修正（--fix）は使わない。F401 の自動修正が、再エクスポートの import を消すため（PITFALLS 2026-06-18）。
+ruff の自動修正（--fix）は使わない。F401（未使用の import）の自動修正は、再エクスポートの import を消すので、
+pyproject.toml の unfixable でも止めてある。
 """
 
 from __future__ import annotations
@@ -61,6 +63,27 @@ def read_input() -> dict:
         return {}
 
 
+GENERATED = ("dist", "build")  # 生成物の置き場。作り直すと消えるので、中を直接書き換えない（PITFALLS P-7）
+TRACKED_IN_BUILD = ("build/app.spec",)
+
+
+def pre_edit(data: dict) -> int:
+    raw = data.get("tool_input", {}).get("file_path", "")
+    if not raw:
+        return 0
+    try:
+        rel = Path(raw).resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return 0
+    if rel.split("/")[0] in GENERATED and rel not in TRACKED_IN_BUILD:
+        print(
+            f"{rel} は生成物で、作り直すと消える。元を直す（ソースは src/、ビルドの設定は build/app.spec）。",
+            file=sys.stderr,
+        )
+        return 2
+    return 0
+
+
 def post_edit(data: dict) -> int:
     path = Path(data.get("tool_input", {}).get("file_path", ""))
     if path.suffix != ".py" or not path.exists():
@@ -90,6 +113,8 @@ def python_files_changed() -> bool:
         cwd=ROOT,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     return bool(proc.stdout.strip())
 
@@ -129,6 +154,8 @@ def main() -> int:
     sys.stderr.reconfigure(encoding="utf-8")
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
     data = read_input()
+    if mode == "pre-edit":
+        return pre_edit(data)
     if mode == "post-edit":
         return post_edit(data)
     if mode == "stop":

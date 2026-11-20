@@ -71,8 +71,12 @@ src = ["src", "tests"]
 "src/snipsync/gui/app.py" = ["E402"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP"]
+# ERA = commented-out code. Delete dead code instead of commenting it out; git keeps the history.
+select = ["E", "F", "W", "I", "B", "UP", "ERA"]
 # Baseline ignores: stylistic rules deferred so the first green CI does not
 # require reflowing the legacy app.py monolith. Tighten them gradually.
 # E501=line length, E701=compound stmt, B007=unused loop var.
 ignore = ["E501", "E701", "B007"]
+# `ruff check --fix` must never delete an "unused" import: some are re-exports that
+# tests import, or availability probes. Remove them by hand when truly unused.
+unfixable = ["F401"]

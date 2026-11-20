@@ -58,7 +58,7 @@ class WorkPanel(QFrame):
         root.setContentsMargins(14, 10, 14, 10)
         root.setSpacing(10)
 
-        # 見出し: ファイル名
+        # 見出しは、ファイル名
         head = QHBoxLayout()
         head.setSpacing(12)
         self.name_lbl = label("", "title")

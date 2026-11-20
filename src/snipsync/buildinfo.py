@@ -42,7 +42,7 @@ def source_hash(package_dir: Path = PACKAGE_DIR, root: Path | None = None) -> st
 
 def _git(root: Path, *args: str) -> str:
     try:
-        out = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=5,
+        out = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=5,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return out.stdout.strip() if out.returncode == 0 else ""
     except (OSError, subprocess.SubprocessError):

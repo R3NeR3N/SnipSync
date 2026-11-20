@@ -1,5 +1,17 @@
 {
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/scripts/hooks/agent_check.py\" pre-edit",
+            "statusMessage": "生成物への書き込みでないかを確認中..."
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Write|Edit|MultiEdit",
@@ -18,7 +30,7 @@
           {
             "type": "command",
             "command": "python \"$CLAUDE_PROJECT_DIR/scripts/hooks/agent_check.py\" stop",
-            "statusMessage": "終える前の検査（ruff）..."
+            "statusMessage": "終える前の検査（ruff・ty）..."
           }
         ]
       }

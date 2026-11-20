@@ -1,8 +1,25 @@
 #!/bin/sh
-# コミットの前に ruff と ty（型の検査。範囲は pyproject.toml の [tool.ty.src]）を当てる。
+# コミットの前に、モデルや大きなファイルが混ざっていないかを確かめ、ruff と ty（型の検査。範囲は pyproject.toml の [tool.ty.src]）を当てる。
 # 有効にするには、クローンごとに 1 回: git config core.hooksPath .githooks
 # どうしても今だけ止めたくないときは git commit --no-verify（理由をコミットメッセージに書く）。
 . "$(dirname "$0")/_python.sh"
+
+# 数 GB のモデルを一度コミットすると、履歴から消すには書き換えが要る（PITFALLS P-5）。
+# 同梱フォントが約 4.7MB なので、上限は 10MB にする。
+LIMIT=$((10 * 1024 * 1024))
+blocked=$(git -c core.quotepath=off diff --cached --name-only --diff-filter=AM | while IFS= read -r f; do
+  case "$f" in
+    *.bin|*.pt|*.onnx|*.safetensors|*.exe) echo "  $f（モデルか実行ファイル）"; continue ;;
+  esac
+  size=$(git cat-file -s ":$f" 2>/dev/null || echo 0)
+  if [ "$size" -gt "$LIMIT" ]; then echo "  $f（$((size / 1024 / 1024))MB）"; fi
+done)
+if [ -n "$blocked" ]; then
+  echo "pre-commit: 入れてはいけないファイルがあるので、コミットを止めた。git restore --staged <ファイル> で外す:" >&2
+  echo "$blocked" >&2
+  exit 1
+fi
+
 if ! "$PY" -m ruff check .; then
   echo "pre-commit: ruff が通らないので、コミットを止めた。" >&2
   exit 1
