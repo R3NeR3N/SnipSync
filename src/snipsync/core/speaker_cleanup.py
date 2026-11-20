@@ -32,6 +32,11 @@ def plan_small_speakers(cues: list[Cue], min_seconds: float = 30.0) -> dict[int,
     def big(i):
         return cues[i].speaker is not None and cues[i].speaker not in small
 
+    def speaker_of(i: int) -> int:
+        s = cues[i].speaker
+        assert s is not None                          # 大きな話者の字幕（big）にだけ使う
+        return s
+
     n = len(cues)
     prev_big: list[int | None] = [None] * n
     last = None
@@ -59,8 +64,10 @@ def plan_small_speakers(cues: list[Cue], min_seconds: float = 30.0) -> dict[int,
         elif gap_b < gap_a:
             pick = b
         else:
-            pick = a if totals[cues[a].speaker] >= totals[cues[b].speaker] else b
-        plan[i] = cues[pick].speaker
+            assert a is not None and b is not None    # 間隔が等しいのは、前後の両方があるときだけ（両方無いときは上で除いた）
+            pick = a if totals[speaker_of(a)] >= totals[speaker_of(b)] else b
+        assert pick is not None                       # 間隔が小さいほうは、必ずある
+        plan[i] = speaker_of(pick)
     return plan
 
 

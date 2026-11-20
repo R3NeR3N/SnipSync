@@ -1,7 +1,7 @@
 """Claude Code の hook から呼ぶ検査（.claude/settings.json が指定する）。
 
     python scripts/hooks/agent_check.py post-edit   書いた直後: そのファイルに ruff を当てる
-    python scripts/hooks/agent_check.py stop        終える直前: リポジトリ全体に ruff を当てる
+    python scripts/hooks/agent_check.py stop        終える直前: リポジトリ全体に ruff、画面以外に ty（型の検査）を当てる
 
 違反があれば終了コード 2 を返し、標準エラーの文面が AI に戻る（AI はそれを読んで直す）。
 stop は 3 回続けて通らなければ、直すのをやめて報告するよう AI に伝え、4 回目は終わらせる。
@@ -32,6 +32,19 @@ def python_exe() -> str:
 def ruff(*args: str) -> tuple[int, str]:
     proc = subprocess.run(
         [python_exe(), "-m", "ruff", "check", "--output-format", "concise", *args],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    return proc.returncode, (proc.stdout + proc.stderr).strip()
+
+
+def ty() -> tuple[int, str]:
+    """型の検査。範囲は pyproject.toml の [tool.ty.src]。終了コードは 0 が合格、1 が指摘あり、2 以上は実行の失敗。"""
+    proc = subprocess.run(
+        [python_exe(), "-m", "ty", "check", "--output-format", "concise"],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -86,20 +99,23 @@ def stop(data: dict) -> int:
     if not python_files_changed():
         counter.unlink(missing_ok=True)
         return 0
-    code, out = ruff(".")
-    if code == 0:
+    results = {"ruff": ruff("."), "ty": ty()}
+    for name, (code, out) in results.items():
+        if code not in (0, 1):
+            print(f"{name} を実行できなかった:\n{out}", file=sys.stderr)
+            return 1
+    failed = {name: out for name, (code, out) in results.items() if code == 1}
+    if not failed:
         counter.unlink(missing_ok=True)
         return 0
-    if code != 1:
-        print(f"ruff を実行できなかった:\n{out}", file=sys.stderr)
-        return 1
+    out = "\n".join(f"[{name}]\n{text}" for name, text in failed.items())
     attempt = int(counter.read_text()) + 1 if counter.exists() else 1
     if attempt > MAX_ATTEMPTS:
         counter.unlink(missing_ok=True)
         return 0
     counter.write_text(str(attempt))
     if attempt < MAX_ATTEMPTS:
-        print(f"終える前の検査（ruff）が通っていない（{attempt} 回目）。直してから終える:\n{out}", file=sys.stderr)
+        print(f"終える前の検査（{'・'.join(failed)}）が通っていない（{attempt} 回目）。直してから終える:\n{out}", file=sys.stderr)
     else:
         print(
             f"{MAX_ATTEMPTS} 回目も通らない。これ以上直そうとせず、失敗の出力と状況を報告して終える:\n{out}",

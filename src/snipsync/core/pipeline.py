@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from snipsync.core import safexml
 from snipsync.core.audiocut import render_cut_audio, write_wav
@@ -109,6 +110,7 @@ def _run_streaming(cmd, *, on_log, should_stop) -> tuple[int, bool]:
 
     stopped = False
 
+    assert proc.stdout is not None      # stdout=PIPE で起動したので、必ずある
     try:
         for line in proc.stdout:
             if should_stop():
@@ -339,7 +341,7 @@ def transcribe_kwargs(params, spec, want_words: bool, detect_language) -> dict:
     ・言語を指定: その言語で。日本語なら、句読点を増やす見本文も付ける（句読点を補う設定のとき）。
     ・自動: 冒頭 30 秒から決める（Whisper の既定）。句読点を補うときは、先に判定して、日本語なら見本文を付ける。
     detect_language は、判定が必要なときだけ呼ぶ（引数なしの関数）。"""
-    kwargs = dict(beam_size=5, language=None, word_timestamps=want_words)
+    kwargs: dict[str, Any] = dict(beam_size=5, language=None, word_timestamps=want_words)
     kwargs.update(spec.transcribe_kwargs)
     if "language" in spec.transcribe_kwargs or spec.langs != "multi":
         return kwargs

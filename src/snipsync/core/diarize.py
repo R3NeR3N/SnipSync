@@ -98,6 +98,8 @@ def ensure_models(on_log=None) -> tuple[Path, Path]:
                 if member.size > MAX_SEG_BYTES:
                     raise RuntimeError("segmentation モデルが大きすぎます（改ざんの可能性）")
                 src = tf.extractfile(member)
+                if src is None:
+                    raise RuntimeError("segmentation モデルが、ファイルとして読めません（改ざんの可能性）")
                 seg.write_bytes(src.read())
         finally:
             archive.unlink(missing_ok=True)
@@ -214,7 +216,7 @@ def merge_similar_small_labels(turns, vectors: dict, *, min_seconds: float = EMB
         if v >= min_seconds or k not in vectors or not big:
             continue
         sims = {b: float(np.dot(vectors[k], vectors[b])) for b in big}
-        best = max(sims, key=sims.get)
+        best = max(sims, key=lambda b: sims[b])
         if sims[best] >= min_similarity:
             mapping[k] = best
     return [(s, e, mapping.get(k, k)) for s, e, k in turns]

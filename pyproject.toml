@@ -32,7 +32,7 @@ dependencies = [
 
 [project.optional-dependencies]
 build = ["pyinstaller>=6,<7"]
-dev = ["pytest>=7", "ruff>=0.6"]
+dev = ["pytest>=7", "ruff>=0.6", "ty==0.0.107"]  # ty は 1.0 前で、版が上がると判定が変わりうるので固定する
 # Opt-in GPU (CUDA 12) acceleration for faster-whisper on Windows. These wheels
 # ship cuBLAS/cuDNN/cudart DLLs *inside* the venv (site-packages/nvidia/*/bin) so
 # the host stays clean. subtitles.add_cuda_dll_dirs() registers them at runtime.
@@ -55,6 +55,11 @@ snipsync = ["assets/**/*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.ty.src]
+# 型の検査（ty）。画面（gui/）は、Qt の型定義との食い違いが多いので、まだ外す
+include = ["src"]
+exclude = ["src/snipsync/gui"]
 
 [tool.ruff]
 line-length = 100

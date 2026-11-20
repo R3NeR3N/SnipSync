@@ -17,6 +17,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 
@@ -156,7 +157,7 @@ def download_model(key: str, *, on_progress=None, should_stop=None, poll: float 
 
     spec = get_spec(key)
     repo = repo_id(spec)
-    kwargs = {"allow_patterns": ALLOW_PATTERNS}
+    kwargs: dict[str, Any] = {"allow_patterns": ALLOW_PATTERNS}
     target = None
     if spec.local_dir:
         target = models_dir() / spec.local_dir
@@ -169,7 +170,7 @@ def download_model(key: str, *, on_progress=None, should_stop=None, poll: float 
     try:
         from tqdm.auto import tqdm
 
-        class _Progress(tqdm):
+        class _Progress(tqdm):  # ty: ignore[unsupported-base]  tqdm.auto の tqdm は、環境で選ばれる 2 つのクラスのどちらか
             """Hugging Face の進捗を受け取る。表示はせず、バイト数だけを読み、キャンセルを伝える。"""
 
             def __init__(self, *a, **k):
@@ -285,8 +286,8 @@ def local_revision(key: str) -> str | None:
         return None
 
 
-def _remote_info(repo: str) -> tuple[str, int]:
-    """(最新のコミット, model.bin の大きさ)。通信できなければ例外。"""
+def _remote_info(repo: str) -> tuple[str | None, int]:
+    """(最新のコミット, model.bin の大きさ)。コミットが分からなければ None。通信できなければ例外。"""
     from huggingface_hub import HfApi
     info = HfApi().model_info(repo, files_metadata=True, timeout=INFO_TIMEOUT)  # nosec B615 - 読み取りだけ
     size = next((int(s.size or 0) for s in (info.siblings or []) if s.rfilename == "model.bin"), 0)

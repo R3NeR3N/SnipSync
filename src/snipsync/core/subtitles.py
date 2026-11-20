@@ -27,7 +27,7 @@ def add_cuda_dll_dirs() -> None:
         return
     dirs = []
     try:
-        import nvidia
+        import nvidia  # ty: ignore[import-not-found]  GPU 用の任意の依存（.[gpu]）。無ければ下の except へ
         dirs += [sub / "bin" for sub in Path(list(nvidia.__path__)[0]).iterdir()]
     except ImportError:
         pass
@@ -318,7 +318,7 @@ def smooth_word_speakers(words, lang: str | None = None):
             offset += len(words[j][2]) or 1
             j += 1
         if j > i:
-            pick = max(weight, key=weight.get)
+            pick = max(weight, key=lambda s: weight[s])
             for k in range(i, j):
                 speakers[k] = pick
         i = j

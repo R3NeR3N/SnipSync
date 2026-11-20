@@ -191,6 +191,31 @@ def test_ensure_models_refuses_an_oversized_member_before_reading_it(tmp_path, m
     assert not (diarize.diarization_dir() / "segmentation.tar.bz2").exists()  # アーカイブも残さない
 
 
+def test_ensure_models_refuses_a_member_that_is_not_a_file(tmp_path, monkeypatch):
+    """取り出す部品がファイルでない（フォルダなど）アーカイブは、理由の分かる例外で止める。"""
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    monkeypatch.setattr(diarize, "EMB_SHA256", hashlib.sha256(b"emb").hexdigest())
+    import io
+    import tarfile
+
+    def fake_download(url, dest):
+        if url == diarize.EMB_URL:
+            Path(dest).write_bytes(b"emb")
+            return
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:bz2") as tf:
+            info = tarfile.TarInfo(diarize.SEG_MEMBER)
+            info.type = tarfile.DIRTYPE
+            tf.addfile(info)
+        Path(dest).write_bytes(buf.getvalue())
+
+    monkeypatch.setattr(diarize, "_download", fake_download)
+    with pytest.raises(RuntimeError, match="ファイルとして読めません"):
+        diarize.ensure_models()
+    assert not (diarize.diarization_dir() / diarize.SEG_FILE).exists()
+    assert not (diarize.diarization_dir() / "segmentation.tar.bz2").exists()
+
+
 def test_render_cut_audio_places_sped_chunks_by_cumulative_frames():
     sr = 3000
     samples = np.zeros(10 * sr, dtype=np.float32)

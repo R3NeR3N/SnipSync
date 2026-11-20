@@ -1,8 +1,13 @@
 #!/bin/sh
-# コミットの前に ruff を当てる。有効にするには、クローンごとに 1 回: git config core.hooksPath .githooks
+# コミットの前に ruff と ty（型の検査。範囲は pyproject.toml の [tool.ty.src]）を当てる。
+# 有効にするには、クローンごとに 1 回: git config core.hooksPath .githooks
 # どうしても今だけ止めたくないときは git commit --no-verify（理由をコミットメッセージに書く）。
 . "$(dirname "$0")/_python.sh"
 if ! "$PY" -m ruff check .; then
   echo "pre-commit: ruff が通らないので、コミットを止めた。" >&2
+  exit 1
+fi
+if ! "$PY" -m ty check --output-format concise; then
+  echo "pre-commit: ty（型の検査）が通らないので、コミットを止めた。ty が無いときは、開発用の依存（.[dev]）を入れ直す。" >&2
   exit 1
 fi

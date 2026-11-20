@@ -81,7 +81,7 @@ def transcribe_mixed(model, samples, speech, kwargs: dict, *, should_stop=None):
     base["condition_on_previous_text"] = False         # 前のまとまり（別の言語かもしれない）の文を、引き継がない
 
     def run():
-        seen: Counter = Counter()
+        seen: Counter[str | None] = Counter()
         for a, b in chunk_ranges(speech, total):
             if should_stop is not None and should_stop():
                 return
@@ -99,7 +99,7 @@ def transcribe_mixed(model, samples, speech, kwargs: dict, *, should_stop=None):
             segs = list(segs)
             lead = PAD if a > 0 else min(PAD, speech[0][0])               # まとまりの頭から、声が始まるまでの秒数
             for n, seg in enumerate(segs):
-                seen[lang] += max(0.0, seg.end - seg.start)
+                seen[lang] += max(0.0, seg.end - seg.start)  # ty: ignore[invalid-assignment]  秒（小数）を数える。Counter の型の定義は整数だけを認める
                 yield _shift(_not_before(seg, lead) if n == 0 else seg, a)
         if seen:
             info.language = seen.most_common(1)[0][0]

@@ -156,7 +156,7 @@ def cues_to_md(cues: list[Cue], *, title: str, timestamps: bool = True, speakers
     out.append("")
     for t in turns:
         stamp = f"`{hms(t.start)}`" if timestamps else ""
-        texts = [p[1] for p in t.paras] if reading else [t.text]
+        texts = [p[1] for p in t.paras] if isinstance(t, Passage) else [t.text]
         if speakers and t.speaker is not None:
             out.append(f"## {speaker_label(t.speaker, ui_lang, names)} {stamp}".rstrip())
             for text in texts:
