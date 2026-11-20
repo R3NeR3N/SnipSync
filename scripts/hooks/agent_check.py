@@ -68,18 +68,25 @@ GENERATED = ("dist", "build")  # 生成物の置き場。作り直すと消え�
 TRACKED_IN_BUILD = ("build/app.spec",)
 
 
+def canonical(path: str | Path) -> str:
+    """実際の置き場所のパス。リンク（ジャンクション）と短い名前（8.3 形式）を解き、先頭の \\\\?\\ を外す。"""
+    full = os.path.realpath(os.path.abspath(path))
+    if full.startswith("\\\\?\\") and not full.startswith("\\\\?\\UNC\\"):
+        full = full[4:]  # realpath は、末尾に空白のある名前などで、この形を返す
+    return full
+
+
 def pre_edit(data: dict) -> int:
+    """生成物への書き込みを止める。AI がうっかり書くのを防ぐためのもので、わざとの回り道（シェルのコマンドなど）は防がない。"""
     tool_input = data.get("tool_input", {})
     raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
     if not raw:
         return 0
-    # resolve() は、末尾に空白のある名前で \\?\ 付きのパスを返し、ROOT との比較が外れる。abspath で形だけを整える
-    full = os.path.abspath(raw)
-    if full.startswith("\\\\?\\"):
-        full = full[4:]
     try:
-        rel = Path(full).relative_to(ROOT).as_posix()
+        rel = os.path.relpath(canonical(raw), canonical(ROOT)).replace("\\", "/")
     except ValueError:
+        return 0  # 別のドライブ
+    if rel == ".." or rel.startswith("../"):
         return 0  # リポジトリの外（メモや別のフォルダ）は、この検査の対象ではない
     # Windows は名前の末尾の点と空白を捨て（"dist /x" も "dist./x" も dist/ に書く）、大文字小文字を区別しない。
     # resolve() は、まだ無いフォルダの名前を直さないので、ここで同じように揃えてから比べる（normcase は Windows でだけ小文字にする）。
