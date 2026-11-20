@@ -69,19 +69,25 @@ TRACKED_IN_BUILD = ("build/app.spec",)
 
 
 def strip_device_prefix(path: str) -> str:
-    """\\\\?\\D:\\... を D:\\... にする。realpath は、末尾に空白のある名前などで、この形を返す。"""
-    if path.startswith("\\\\?\\") and path[4:5].isalpha() and path[5:6] == ":":
-        return path[4:]
+    """\\\\?\\D:\\... と \\\\.\\D:\\... を D:\\... に、\\\\?\\UNC\\... を \\\\... にする（realpath も、末尾に空白のある名前などで前者を返す）。"""
+    for prefix in ("\\\\?\\", "\\\\.\\"):
+        if path.startswith(prefix):
+            rest = path[4:]
+            if rest[:1].isalpha() and rest[1:2] == ":":
+                return rest
+            if rest[:4].upper() == "UNC\\":
+                return "\\\\" + rest[4:]
     return path
 
 
-def canonical(path: str | Path) -> str | None:
-    """実際の置き場所のパス。リンク（ジャンクション）と短い名前（8.3 形式）を解く。
-    ネットワークの共有（\\\\server\\share）などドライブ文字の無いパスは None を返し、ファイルシステムに触れない
-    （realpath が SMB の接続を始め、利用者が書き込みを断っても、資格情報が外に出うるため）。"""
+def canonical(path: str | Path) -> str:
+    """実際の置き場所のパス。ローカルのドライブでは、リンク（ジャンクション）と短い名前（8.3 形式）を解く。
+    ネットワークの共有（\\\\server\\share）は、文字の上で整えるだけで、ファイルシステムに触れない
+    （realpath が SMB の接続を始め、利用者が書き込みを断っても、資格情報が外に出うるため）。
+    abspath は、Windows では文字の上の処理（GetFullPathNameW）で、ディスクにもネットワークにも触れない。"""
     full = strip_device_prefix(os.path.abspath(path))
     if full.startswith("\\\\"):
-        return None
+        return full
     return strip_device_prefix(os.path.realpath(full))
 
 
@@ -91,13 +97,10 @@ def pre_edit(data: dict) -> int:
     raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
     if not raw:
         return 0
-    target, root = canonical(raw), canonical(ROOT)
-    if target is None or root is None:
-        return 0  # ネットワークの共有など。リポジトリの生成物ではない
     try:
-        rel = os.path.relpath(target, root).replace("\\", "/")
+        rel = os.path.relpath(canonical(raw), canonical(ROOT)).replace("\\", "/")
     except ValueError:
-        return 0  # 別のドライブ
+        return 0  # 別のドライブか、別の共有
     if rel == ".." or rel.startswith("../"):
         return 0  # リポジトリの外（メモや別のフォルダ）は、この検査の対象ではない
     # Windows は名前の末尾の点と空白を捨て（"dist /x" も "dist./x" も dist/ に書く）、大文字小文字を区別しない。
