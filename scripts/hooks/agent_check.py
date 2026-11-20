@@ -91,14 +91,25 @@ def canonical(path: str | Path) -> str:
     return strip_device_prefix(os.path.realpath(full))
 
 
+def is_device_path(path: str) -> bool:
+    """\\\\?\\Volume{…}\\ や \\\\?\\GLOBALROOT\\… のように、ドライブ文字でも共有でもない装置の名前で書いたパスか。
+    どのドライブを指すかは、開いてみないと分からない（ネットワークに出ることもある）ので、判定しない。"""
+    return path.startswith(("\\\\?\\", "\\\\.\\"))
+
+
 def pre_edit(data: dict) -> int:
     """生成物への書き込みを止める。AI がうっかり書くのを防ぐためのもので、わざとの回り道（シェルのコマンドなど）は防がない。"""
     tool_input = data.get("tool_input", {})
     raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
     if not raw:
         return 0
+    target = canonical(raw)
+    if is_device_path(target):
+        print(f"{raw} は装置の名前で書いたパスで、生成物の置き場かどうかを判定できない。ドライブ文字の形（D:\\…）で書く。",
+              file=sys.stderr)
+        return 2
     try:
-        rel = os.path.relpath(canonical(raw), canonical(ROOT)).replace("\\", "/")
+        rel = os.path.relpath(target, canonical(ROOT)).replace("\\", "/")
     except ValueError:
         return 0  # 別のドライブか、別の共有
     if rel == ".." or rel.startswith("../"):
