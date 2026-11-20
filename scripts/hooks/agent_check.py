@@ -13,6 +13,7 @@ pyproject.toml の unfixable でも止めてある。
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -72,12 +73,20 @@ def pre_edit(data: dict) -> int:
     raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
     if not raw:
         return 0
+    # resolve() は、末尾に空白のある名前で \\?\ 付きのパスを返し、ROOT との比較が外れる。abspath で形だけを整える
+    full = os.path.abspath(raw)
+    if full.startswith("\\\\?\\"):
+        full = full[4:]
     try:
-        rel = Path(raw).resolve().relative_to(ROOT).as_posix()
+        rel = Path(full).relative_to(ROOT).as_posix()
     except ValueError:
         return 0  # リポジトリの外（メモや別のフォルダ）は、この検査の対象ではない
-    # Windows は大文字小文字を区別しない。dist/ がまだ無いと resolve() は綴りを直さないので、小文字で比べる
-    if rel.split("/")[0].lower() in GENERATED and rel.lower() not in TRACKED_IN_BUILD:
+    # Windows は名前の末尾の点と空白を捨て（"dist /x" も "dist./x" も dist/ に書く）、大文字小文字を区別しない。
+    # resolve() は、まだ無いフォルダの名前を直さないので、ここで同じように揃えてから比べる（normcase は Windows でだけ小文字にする）。
+    parts = [part.rstrip(" .") for part in rel.split("/")]
+    top = os.path.normcase(parts[0])
+    exempt = {os.path.normcase(path) for path in TRACKED_IN_BUILD}
+    if top in GENERATED and os.path.normcase("/".join(parts)) not in exempt:
         print(
             f"{rel} は生成物で、作り直すと消える。元を直す（ソースは src/、ビルドの設定は build/app.spec）。",
             file=sys.stderr,
