@@ -1,0 +1,8 @@
+#!/bin/sh
+# push の前に全テストを通す（数分かかる）。有効にするには、クローンごとに 1 回: git config core.hooksPath .githooks
+# どうしても今だけ止めたくないときは git push --no-verify。
+. "$(dirname "$0")/_python.sh"
+if ! QT_QPA_PLATFORM=offscreen "$PY" -m pytest -q; then
+  echo "pre-push: テストが通らないので、push を止めた。" >&2
+  exit 1
+fi

@@ -1,0 +1,125 @@
+"""Claude Code の hook から呼ぶ検査（.claude/settings.json が指定する）。
+
+    python scripts/hooks/agent_check.py post-edit   書いた直後: そのファイルに ruff を当てる
+    python scripts/hooks/agent_check.py stop        終える直前: リポジトリ全体に ruff を当てる
+
+違反があれば終了コード 2 を返し、標準エラーの文面が AI に戻る（AI はそれを読んで直す）。
+stop は 3 回続けて通らなければ、直すのをやめて報告するよう AI に伝え、4 回目は終わらせる。
+ruff の自動修正（--fix）は使わない。F401 の自動修正が、再エクスポートの import を消すため（PITFALLS 2026-06-18）。
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+MAX_ATTEMPTS = 3
+
+
+def python_exe() -> str:
+    for rel in (".venv/Scripts/python.exe", ".venv/bin/python"):
+        candidate = ROOT / rel
+        if candidate.exists():
+            return str(candidate)
+    return sys.executable
+
+
+def ruff(*args: str) -> tuple[int, str]:
+    proc = subprocess.run(
+        [python_exe(), "-m", "ruff", "check", "--output-format", "concise", *args],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    return proc.returncode, (proc.stdout + proc.stderr).strip()
+
+
+def read_input() -> dict:
+    try:
+        return json.loads(sys.stdin.buffer.read().decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError, ValueError):
+        return {}
+
+
+def post_edit(data: dict) -> int:
+    path = Path(data.get("tool_input", {}).get("file_path", ""))
+    if path.suffix != ".py" or not path.exists():
+        return 0
+    try:
+        path.resolve().relative_to(ROOT)
+    except ValueError:
+        return 0
+    code, out = ruff("--force-exclude", str(path))
+    if code == 0:
+        return 0
+    if code == 1:
+        print(f"ruff の違反がある。次へ進む前に直す:\n{out}", file=sys.stderr)
+        return 2
+    print(f"ruff を実行できなかった:\n{out}", file=sys.stderr)
+    return 1
+
+
+def counter_file(session_id: str) -> Path:
+    safe = re.sub(r"[^A-Za-z0-9_-]", "_", session_id or "nosession")
+    return Path(tempfile.gettempdir()) / f"claude-stop-snipsync-{safe}"
+
+
+def python_files_changed() -> bool:
+    proc = subprocess.run(
+        ["git", "status", "--porcelain", "--", "*.py"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    return bool(proc.stdout.strip())
+
+
+def stop(data: dict) -> int:
+    counter = counter_file(data.get("session_id", ""))
+    if not python_files_changed():
+        counter.unlink(missing_ok=True)
+        return 0
+    code, out = ruff(".")
+    if code == 0:
+        counter.unlink(missing_ok=True)
+        return 0
+    if code != 1:
+        print(f"ruff を実行できなかった:\n{out}", file=sys.stderr)
+        return 1
+    attempt = int(counter.read_text()) + 1 if counter.exists() else 1
+    if attempt > MAX_ATTEMPTS:
+        counter.unlink(missing_ok=True)
+        return 0
+    counter.write_text(str(attempt))
+    if attempt < MAX_ATTEMPTS:
+        print(f"終える前の検査（ruff）が通っていない（{attempt} 回目）。直してから終える:\n{out}", file=sys.stderr)
+    else:
+        print(
+            f"{MAX_ATTEMPTS} 回目も通らない。これ以上直そうとせず、失敗の出力と状況を報告して終える:\n{out}",
+            file=sys.stderr,
+        )
+    return 2
+
+
+def main() -> int:
+    # Windows では標準エラーが UTF-8 以外になり、AI に戻る文面が化けるため固定する。
+    sys.stderr.reconfigure(encoding="utf-8")
+    mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    data = read_input()
+    if mode == "post-edit":
+        return post_edit(data)
+    if mode == "stop":
+        return stop(data)
+    print(f"使い方: agent_check.py post-edit|stop（受け取った値: {mode!r}）", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

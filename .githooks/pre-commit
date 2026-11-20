@@ -1,0 +1,8 @@
+#!/bin/sh
+# コミットの前に ruff を当てる。有効にするには、クローンごとに 1 回: git config core.hooksPath .githooks
+# どうしても今だけ止めたくないときは git commit --no-verify（理由をコミットメッセージに書く）。
+. "$(dirname "$0")/_python.sh"
+if ! "$PY" -m ruff check .; then
+  echo "pre-commit: ruff が通らないので、コミットを止めた。" >&2
+  exit 1
+fi

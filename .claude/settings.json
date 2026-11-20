@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/scripts/hooks/agent_check.py\" post-edit",
+            "statusMessage": "ruff で書いたファイルを検査中..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/scripts/hooks/agent_check.py\" stop",
+            "statusMessage": "終える前の検査（ruff）..."
+          }
+        ]
+      }
+    ]
+  }
+}
