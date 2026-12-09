@@ -420,6 +420,25 @@ def test_dropping_files_replaces_the_list_and_dropping_a_subtitle_opens_it(win, 
     assert win.project.current.sub is not None and win.project.current.sub.editor.cue(0).text == "こんにちは"
 
 
+def test_reopening_an_srt_without_its_video_goes_to_its_own_entry(win, qapp, tmp_path):
+    """元の動画が無い .srt を開き直したら、その .srt の欄に載せる（いま選んでいる別のファイルを上書きしない）。"""
+    srt = tmp_path / "solo.srt"
+    srt.write_text("1\n00:00:00,000 --> 00:00:01,000\nこんにちは\n", encoding="utf-8")
+    assert win.open_subtitle_path(srt)
+    pump(qapp)
+    (tmp_path / "other.wav").write_bytes(b"")
+    win.project.add_files([str(tmp_path / "other.wav")])                    # 一覧に足す（選び直さない）
+    win.project.select(win.project.index_of(str(tmp_path / "other.wav")))
+    pump(qapp)
+    other = win.project.current
+    assert other.name == "other.wav" and len(win.project.files) == 2
+    assert win.open_subtitle_path(srt)
+    pump(qapp)
+    assert other.sub is None
+    solo = win.project.doc_for(str(srt))
+    assert solo is not None and solo.sub is not None and win.project.current is solo
+
+
 def test_opening_a_session_restores_the_source_the_manual_cuts_and_the_subtitles(win, qapp, tmp_path):
     media = tmp_path / "talk.wav"
     media.write_bytes(b"")

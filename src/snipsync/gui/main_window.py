@@ -316,9 +316,12 @@ class MainWindow(QMainWindow):
             self.project.select(self.project.index_of(source))
             doc.reset_manual(manual_from_json(sub.settings.get("manual")))
         else:
-            added = self.project.add_files([str(path)])
-            doc = self.project.files[-1] if added else self.project.current
-            self.project.select(len(self.project.files) - 1)
+            self.project.add_files([str(path)])
+            index = self.project.index_of(str(path))          # 開き直しなら、すでにある欄（いま選んでいる別のファイルではない）
+            if index is None:
+                return False
+            doc = self.project.files[index]
+            self.project.select(index)
         doc.sub = sub
         doc.set_status(SAVED)
         doc.changed.emit("subs")
