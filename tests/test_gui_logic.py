@@ -475,6 +475,15 @@ def test_the_vendor_is_read_from_the_pci_id_and_software_adapters_are_ignored():
     assert summarize([], False) == ("none", "")
 
 
+def test_batch_output_names_are_unique_per_output_folder(tmp_path):
+    """同じフォルダーの clip.mp4 と clip.wav は、出力先を指定しなくても、同じ名前に書かない。"""
+    from snipsync.gui.runner import batch_out_stems
+    a, b, c = tmp_path / "clip.mp4", tmp_path / "clip.wav", tmp_path / "sub" / "clip.mp4"
+    assert batch_out_stems([a, b, c], None) == ["clip_1", "clip_2", None]       # 別のフォルダーなら、ぶつからない
+    assert batch_out_stems([a, c], tmp_path / "out") == ["clip_1", "clip_2"]     # 出力先が同じなら、フォルダーが違っても
+    assert batch_out_stems([a], None) == [None]
+
+
 def test_every_setting_survives_the_round_trip_through_last_used():
     """設定の欄（Settings）と、保存するキー（presets.SETTING_KEYS）がずれると、その設定は起動のたびに既定へ戻る。"""
     from snipsync.gui.settings import Settings

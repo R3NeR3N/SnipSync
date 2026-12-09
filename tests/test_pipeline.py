@@ -551,6 +551,35 @@ def test_pipeline_tracks_relocated_fcpxml(temp_dirs, monkeypatch):
     assert old_fwd not in fcpxml_text
 
 
+def test_pipeline_tracks_follow_the_output_name_and_leave_another_files_tracks_alone(temp_dirs, monkeypatch):
+    """同じフォルダーの clip.mp4 と clip.wav のように幹が同じとき、出力名（out_stem）で _tracks を分ける。
+    先に書いた別のファイルの _tracks を消さない（消すと、そのタイムラインが音声を見失う）。"""
+    inp, out_dir = temp_dirs
+    tracks_dir = inp.parent / "input_tracks"
+    other = out_dir / "input_tracks"
+    other.mkdir()
+    (other / "input_1.wav").write_bytes(b"other file")
+
+    def mock_write(cmd):
+        tracks_dir.mkdir(exist_ok=True)
+        (tracks_dir / "input_1.wav").write_bytes(b"audio")
+        if "--output" in cmd:
+            old_fwd = str(tracks_dir).replace(chr(92), "/")
+            Path(cmd[cmd.index("--output") + 1]).write_text(f'<media-rep src="file:///{old_fwd}/input_1.wav" />',
+                                                           encoding="utf-8")
+
+    monkeypatch.setattr(subprocess, "Popen", make_mock_popen(stdout_lines=["progress"], write_output=mock_write))
+    params = PipelineParams(margin=0.2, threshold=4.0, export_key="resolve", do_srt=False, model_size="small",
+                            out_stem="input_2")
+    res = run_pipeline(ae_path="dummy-ae", inp=inp, out_dir=out_dir, params=params, on_log=lambda m, lvl="": None,
+                       should_stop=lambda: False, tr=stub_tr)
+    assert res.ok is True
+    assert (other / "input_1.wav").read_bytes() == b"other file"
+    dest = out_dir / "input_2_tracks"
+    assert (dest / "input_1.wav").read_bytes() == b"audio"
+    assert str(dest).replace(chr(92), "/") in res.timeline_path.read_text(encoding="utf-8")
+
+
 def test_pipeline_tracks_cleanup_premiere(temp_dirs, monkeypatch):
     """premiere(.xml) は元動画を直接参照し _tracks は不要 → 従来どおり掃除する。"""
     inp, out_dir = temp_dirs

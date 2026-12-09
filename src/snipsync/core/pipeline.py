@@ -666,7 +666,7 @@ def run_pipeline(
                 # 既に .fcpxml と同じ場所にある → 参照アセットとしてそのまま残す
                 tracks_keep_in_place = True
             else:
-                dest = out_dir / tracks_dir.name
+                dest = out_dir / f"{name}_tracks"       # 出力名に合わせる（幹が同じ別のファイルの _tracks を上書きしない）
                 try:
                     if dest.exists():
                         shutil.rmtree(dest, ignore_errors=True)
