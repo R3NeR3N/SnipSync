@@ -226,3 +226,32 @@ def test_failed_model_download_is_logged_with_a_friendly_reason(monkeypatch):
     res, logs, attempts, out = _run_with_failing_model(monkeypatch, models.DownloadFailed("stalled"))
     assert res.ok and not res.stopped                                  # カット自体は成功している
     assert any(m.startswith("log_model_failed") for m, _ in logs)
+
+
+def test_a_model_cached_for_another_device_still_gets_its_local_folder(monkeypatch):
+    """GPU で読み込んだモデルが残っていても、CPU で読み込むときは、生の名前（kotoba-ja など）ではなく、
+    prepare_model が返すフォルダを WhisperModel に渡す。"""
+    from snipsync.core import pipeline as pl
+    from test_pipeline_v2 import Recorder, base_params, run
+
+    np = pytest.importorskip("numpy")
+    monkeypatch.setattr(pl, "probe_fps", lambda p: 10.0)
+    monkeypatch.setattr(pl, "decode_mix", lambda p, sr=16000: np.zeros(20 * sr, dtype=np.float32))
+    monkeypatch.setattr(pl, "needs_download", lambda key: False)
+    monkeypatch.setattr(pl, "prepare_model", lambda key, **kw: f"C:/models/{key}")
+    loaded = []
+
+    def fake_whisper(path, device, compute_type, **kw):
+        loaded.append((path, device))
+        raise RuntimeError("stop here")
+
+    monkeypatch.setitem(sys.modules, "faster_whisper", types.SimpleNamespace(WhisperModel=fake_whisper))
+    d = Path(tempfile.mkdtemp())
+    inp = d / "input.mp4"
+    inp.write_bytes(b"x")
+    out = d / "out"
+    out.mkdir()
+    cache = {("kotoba-ja", "cuda", "float16"): object()}
+    run((inp, out), monkeypatch, base_params(do_srt=True, snap_srt=False, model_size="kotoba-ja", use_gpu=False),
+        Recorder(v1_chunks=[[0, 60, 1.0]]), transcribe=None, model_cache=cache)
+    assert loaded and loaded[0] == ("C:/models/kotoba-ja", "cpu")

@@ -774,8 +774,9 @@ def run_pipeline(
 
                     # モデルの取得は、デコードの試行（GPU 失敗時の CPU やり直し）より前に1回だけ行う。
                     # 取得の停止や失敗が「GPU の失敗」と取り違えられ、同じ取得をやり直さないようにするため。
+                    # 別の装置（GPU）で読み込んだモデルが残っていても、ここは飛ばさない（取得済みなら、フォルダを返すだけ）。
                     model_path = params.model_size
-                    if transcribe is None and not (model_cache and any(k[0] == params.model_size for k in model_cache)):
+                    if transcribe is None:
                         if needs_download(params.model_size):
                             on_log(tr("log_model_download", spec.source), "info")
                         model_path = prepare_model(
