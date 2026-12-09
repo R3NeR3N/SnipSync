@@ -83,3 +83,6 @@ tests/*.mkv
 /CONTRIBUTING.md
 /docs/handoff/
 /docs/superpowers/
+
+# Rust のビルド生成物
+/rust/target/

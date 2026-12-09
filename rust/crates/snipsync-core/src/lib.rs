@@ -1,0 +1,39 @@
+//! SnipSync の画面を知らない処理。Python 版 `src/snipsync/core/` からの移植で、`rust/golden/` の正解データと
+//! 同じ値を返すことを `tests/golden.rs` が確かめる。
+//!
+//! 区間（chunk）は、auto-editor の v1 JSON と同じ「開始フレーム・終了フレーム・速度」。速度 [`CUT_SPEED`] はカット。
+
+pub mod boundaries;
+pub mod manualcuts;
+pub mod pyround;
+pub mod timemap;
+
+/// この速度の区間は、カット（auto-editor の v1 JSON の決まり）。
+pub const CUT_SPEED: f64 = 99999.0;
+
+/// 区間。フレームは元の動画の、速度は 1.0 が等速、[`CUT_SPEED`] がカット。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Chunk {
+    pub start: i64,
+    pub end: i64,
+    pub speed: f64,
+}
+
+impl Chunk {
+    pub const fn new(start: i64, end: i64, speed: f64) -> Self {
+        Self { start, end, speed }
+    }
+
+    pub fn is_cut(&self) -> bool {
+        self.speed >= CUT_SPEED
+    }
+}
+
+/// 字幕 1 件。時刻は編集後（カット後）の秒。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Cue {
+    pub start: f64,
+    pub end: f64,
+    pub text: String,
+    pub speaker: Option<i64>,
+}

@@ -1,0 +1,16 @@
+# SnipSync の Rust 版（移行中）。Python 版（src/snipsync/）が正解の参照で、rust/golden/ の正解データと突き合わせて移植する。
+# 置き場と進め方: docs/handoff/2026-12-10-rust-migration-handoff.md（git の外）と MEMORY.md。
+[workspace]
+resolver = "3"
+members = ["crates/snipsync-core"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+float_cmp = "allow"     # Python 版と同じ値になることを、ちょうど一致で確かめるため
