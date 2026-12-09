@@ -52,7 +52,7 @@ WHEELS = (
           "8e018af8fa02363876860388bd10ccb89eb9ab8fb0aa749aaf58430a9f7c4891", 3591604),
 )
 TOTAL_BYTES = sum(w.size for w in WHEELS)
-REQUIRED_DLLS = ("cublas64_12.dll", "cublasLt64_12.dll", "cudnn64_9.dll", "nvrtc64_120_0.dll")
+REQUIRED_DLLS = ("cublas64_12.dll", "cublasLt64_12.dll", "cudnn64_9.dll", "nvrtc64_120_0.dll", "cudart64_12.dll")
 _DLL_IN_WHEEL = re.compile(r"^nvidia/[A-Za-z0-9_]+/bin/([A-Za-z0-9_.\-]+\.dll)$")
 
 
@@ -136,7 +136,7 @@ def download_libs(*, on_progress=None, should_stop=None, opener=urllib.request.u
     """cuBLAS・cuDNN などの DLL を取得して cuda_bin_dir() に置く。on_progress(取得済み, 全体バイト)。
 
     成功すると DLL の置き場を返す。途中で止めたり失敗したりしても、そろっていない DLL は
-    置かない（libs_present は、4 つそろったときだけ True）。
+    置かない（libs_present は、REQUIRED_DLLS がすべてそろったときだけ True）。
     """
     bin_dir = cuda_bin_dir()
     bin_dir.mkdir(parents=True, exist_ok=True)

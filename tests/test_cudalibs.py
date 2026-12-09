@@ -50,6 +50,7 @@ ALL_DLLS = {
     "a": {"nvidia/cublas/bin/cublas64_12.dll": b"1", "nvidia/cublas/bin/cublasLt64_12.dll": b"2"},
     "b": {"nvidia/cudnn/bin/cudnn64_9.dll": b"3", "nvidia/cudnn/bin/cudnn_ops64_9.dll": b"4"},
     "c": {"nvidia/cuda_nvrtc/bin/nvrtc64_120_0.dll": b"5", "nvidia/cuda_nvrtc/include/nvrtc.h": b"x"},
+    "d": {"nvidia/cuda_runtime/bin/cudart64_12.dll": b"6"},
 }
 
 
@@ -105,7 +106,7 @@ def test_download_extracts_dlls_reports_progress_and_signals_the_end():
     assert seen[-1] == (None, None)
 
 
-def test_libs_present_needs_all_four_key_dlls(tmp_path):
+def test_libs_present_needs_all_key_dlls(tmp_path):
     assert not cudalibs.libs_present()
     b = cudalibs.cuda_bin_dir()
     b.mkdir(parents=True)
@@ -196,3 +197,20 @@ def test_dll_dirs_are_registered_again_after_a_later_download(tmp_path, monkeypa
     cudalibs.cuda_bin_dir().mkdir(parents=True)
     subtitles.add_cuda_dll_dirs()
     assert added == [cudalibs.cuda_bin_dir()]
+
+
+def test_cuda_runtime_is_required_because_cublas_depends_on_it():
+    """cublas64_12.dll は cudart64_12.dll に依存する（PITFALLS 2026-06-19）。cudart の wheel だけ取れなかったとき、
+    準備完了と判定してはいけない。"""
+    assert "cudart64_12.dll" in cudalibs.REQUIRED_DLLS
+    wheels, blobs = fake_set()
+    rt = wheels[-1]                                                 # 最後の wheel（cudart）だけ通信に失敗する
+
+    def opener(url, timeout=None):
+        if url == rt.url:
+            raise TimeoutError("timed out")
+        return FakeResponse(blobs[url])
+
+    with pytest.raises(cudalibs.CudaLibsFailed):
+        cudalibs.download_libs(wheels=wheels, opener=opener)
+    assert not cudalibs.libs_present()
