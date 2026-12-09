@@ -37,3 +37,16 @@ pub struct Cue {
     pub text: String,
     pub speaker: Option<i64>,
 }
+
+/// 話者の表示名（Python 版 `subtitles.speaker_label`）。names（番号 → 名前）に名前があればそれ、無ければ「話者N」。
+/// lang が "ja" 以外なら「Speaker N」。
+pub fn speaker_label(
+    index: i64,
+    lang: &str,
+    names: Option<&std::collections::HashMap<i64, String>>,
+) -> String {
+    if let Some(name) = names.and_then(|n| n.get(&index)).filter(|n| !n.is_empty()) {
+        return name.clone();
+    }
+    if lang == "ja" { format!("話者{}", index + 1) } else { format!("Speaker {}", index + 1) }
+}
