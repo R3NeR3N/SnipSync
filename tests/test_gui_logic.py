@@ -447,3 +447,17 @@ def test_the_vendor_is_read_from_the_pci_id_and_software_adapters_are_ignored():
     amd_only = [g for g in found if g.vendor == "amd"]
     assert summarize(amd_only, False) == ("unsupported", "AMD Radeon(TM) Graphics")
     assert summarize([], False) == ("none", "")
+
+
+def test_every_setting_survives_the_round_trip_through_last_used():
+    """設定の欄（Settings）と、保存するキー（presets.SETTING_KEYS）がずれると、その設定は起動のたびに既定へ戻る。"""
+    from snipsync.gui.settings import Settings
+    from snipsync.presets import SETTING_KEYS, set_last_used
+    assert set(SETTING_KEYS) == set(Settings.__dataclass_fields__)
+    model = SettingsModel()
+    model.set(language="en", multilingual=True, review=False)
+    store = {"last_used": {}, "presets": {}}
+    set_last_used(store, model.to_dict())
+    again = SettingsModel()
+    again.apply_dict(store["last_used"])
+    assert (again.language, again.multilingual, again.review) == ("en", True, False)
