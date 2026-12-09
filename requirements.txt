@@ -6,8 +6,6 @@ certifi==2026.4.22
 click==8.3.3
 colorama==0.4.6
 ctranslate2==4.7.1
-customtkinter==5.2.2
-darkdetect==0.8.0
 faster-whisper==1.2.1
 filelock==3.29.0
 flatbuffers==25.12.19
@@ -33,7 +31,6 @@ PyYAML==6.0.3
 rich==15.0.0
 setuptools==82.0.1
 shellingham==1.5.4
-tkinterdnd2==0.4.3
 tokenizers==0.23.1
 tqdm==4.67.3
 typer==0.25.1
@@ -42,5 +39,7 @@ budoux==0.9.3
 sherpa-onnx==1.13.8
 sherpa-onnx-core==1.13.8
 sounddevice==0.5.6
+PySide6_Essentials==6.12.0
+shiboken6==6.12.0
 cffi==2.1.1
 pycparser==3.0

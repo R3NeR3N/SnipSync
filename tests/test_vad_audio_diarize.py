@@ -191,9 +191,78 @@ def test_ensure_models_refuses_an_oversized_member_before_reading_it(tmp_path, m
     assert not (diarize.diarization_dir() / "segmentation.tar.bz2").exists()  # アーカイブも残さない
 
 
+def test_ensure_models_refuses_a_member_that_is_not_a_file(tmp_path, monkeypatch):
+    """取り出す部品がファイルでない（フォルダなど）アーカイブは、理由の分かる例外で止める。"""
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    monkeypatch.setattr(diarize, "EMB_SHA256", hashlib.sha256(b"emb").hexdigest())
+    import io
+    import tarfile
+
+    def fake_download(url, dest):
+        if url == diarize.EMB_URL:
+            Path(dest).write_bytes(b"emb")
+            return
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:bz2") as tf:
+            info = tarfile.TarInfo(diarize.SEG_MEMBER)
+            info.type = tarfile.DIRTYPE
+            tf.addfile(info)
+        Path(dest).write_bytes(buf.getvalue())
+
+    monkeypatch.setattr(diarize, "_download", fake_download)
+    with pytest.raises(RuntimeError, match="ファイルとして読めません"):
+        diarize.ensure_models()
+    assert not (diarize.diarization_dir() / diarize.SEG_FILE).exists()
+    assert not (diarize.diarization_dir() / "segmentation.tar.bz2").exists()
+
+
 def test_render_cut_audio_places_sped_chunks_by_cumulative_frames():
     sr = 3000
     samples = np.zeros(10 * sr, dtype=np.float32)
     # 29f を 8倍速 = 3.625f、2f を 8倍速 = 0.25f、30f 等速: 合計 33.875f = 1.12917s
     out = render_cut_audio(samples, [(0, 29, 8.0), (29, 31, 8.0), (31, 61, 1.0)], tb=30, sr=sr)
     assert len(out) == round(33.875 / 30 * sr)
+
+
+# ── 多トラックの音声を、トラックごとに別のプロセスで読む（長い収録の取り込みを速くする）──────────────────
+def _two_track_file(path, seconds=3, sr=16000):
+    import av
+    with av.open(str(path), "w", format="matroska") as out:
+        streams = [out.add_stream("pcm_s16le", rate=sr, layout="mono") for _ in range(2)]
+        for k, s in enumerate(streams):
+            t = np.arange(sr * seconds) / sr
+            wave_ = (0.2 * np.sin(2 * np.pi * (300 + 200 * k) * t) * 32767).astype(np.int16)
+            for i in range(0, len(wave_), 1024):
+                frame = av.AudioFrame.from_ndarray(wave_[i:i + 1024].reshape(1, -1), format="s16", layout="mono")
+                frame.sample_rate, frame.pts = sr, i
+                for pkt in s.encode(frame):
+                    out.mux(pkt)
+        for s in streams:
+            for pkt in s.encode(None):
+                out.mux(pkt)
+
+
+def test_parallel_decode_gives_the_same_mix_as_decoding_the_tracks_one_by_one(tmp_path):
+    from snipsync.core.vad import decode_mix
+    f = tmp_path / "two.mkv"
+    _two_track_file(f)
+    serial = decode_mix(f, 16000, parallel_min=1e12)
+    parallel = decode_mix(f, 16000, parallel_min=0)
+    assert len(serial) == pytest.approx(3 * 16000, abs=2048)
+    assert serial.shape == parallel.shape and np.allclose(serial, parallel, atol=1e-6)
+    assert float(np.abs(serial).max()) > 0.3                      # 2 つのトラックが、足されている（1 つなら 0.2 まで）
+
+
+def test_decode_falls_back_to_one_by_one_when_a_process_pool_cannot_start(tmp_path, monkeypatch):
+    import concurrent.futures as cf
+
+    from snipsync.core.vad import decode_mix
+    f = tmp_path / "two.mkv"
+    _two_track_file(f, seconds=1)
+
+    class Broken:
+        def __init__(self, *a, **k):
+            raise OSError("no processes")
+    monkeypatch.setattr(cf, "ProcessPoolExecutor", Broken)
+    out = decode_mix(f, 16000, parallel_min=0)
+    assert len(out) > 0 and float(np.abs(out).max()) > 0.3

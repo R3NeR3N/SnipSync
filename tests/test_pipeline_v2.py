@@ -646,3 +646,116 @@ def test_fetch_script_prints_japanese_even_on_a_cp1252_console(monkeypatch):
     mod._utf8_console()
     print("auto-editor を取得しています")
     assert "取得".encode() in raw.getvalue()
+
+
+# ── 字幕は、手動のカット・倍速を重ねる前の区間で作り、重ねたあとの区間へ付け直す ─────────────────────────
+
+def test_subtitles_are_made_from_the_audio_before_the_manual_edits_and_then_retimed(dirs, monkeypatch):
+    """手動の倍速をかけた所の声は、速すぎて、文字にならなかった。手動のカットで切った所は、字幕を作る音声に、入らなかった。"""
+    from snipsync.core.manualcuts import CUT, SPEED, ManualEdit
+    monkeypatch.setattr(pl, "probe_fps", lambda p: 30.0)
+    monkeypatch.setattr(pl, "decode_mix", lambda p, sr=16000: np.zeros(20 * sr, dtype=np.float32))
+    seen = {}
+
+    def transcribe(wav, model):
+        with wave.open(str(wav)) as w:
+            seen["dur"] = w.getnframes() / w.getframerate()
+        segs = [DummySegment(3.0, 5.0, "倍速の中"), DummySegment(7.2, 7.8, "カットの中"), DummySegment(8.5, 9.5, "あと")]
+        return iter(segs), type("I", (), {"language": "ja", "language_probability": 1.0})()
+
+    rec = Recorder(v1_chunks=[[0, 300, 1.0]], xml=True)
+    params = base_params(do_srt=True, snap_srt=False, refine_timing=False, punctuate=False,
+                         manual_edits=(ManualEdit(2.0, 6.0, SPEED, 4.0), ManualEdit(7.0, 8.0, CUT)))
+    res, _ = run(dirs, monkeypatch, params, rec, transcribe=transcribe)
+    assert res.ok
+    assert seen["dur"] == pytest.approx(10.0)                                    # 倍速も、カットも、かけない音声（10 秒）
+    assert [c.text for c in res.base_cues] == ["倍速の中", "カットの中", "あと"]     # 重ねる前の区間での字幕
+    assert [c.text for c in res.cues] == ["倍速の中", "あと"]                       # 重ねたあとの区間では、カットの中の字幕は無い
+    speedy = res.cues[0]
+    assert speedy.end - speedy.start == pytest.approx(0.5, abs=0.05)               # 4 倍速なので、2 秒の字幕が、0.5 秒になる
+    assert res.base_chunks and res.chunks != res.base_chunks
+
+
+def test_without_manual_edits_nothing_changes_and_there_are_no_base_cues(dirs, monkeypatch):
+    monkeypatch.setattr(pl, "probe_fps", lambda p: 30.0)
+    monkeypatch.setattr(pl, "decode_mix", lambda p, sr=16000: np.zeros(20 * sr, dtype=np.float32))
+
+    def transcribe(wav, model):
+        return iter([DummySegment(1.0, 2.0, "Hi")]), type("I", (), {"language": "en", "language_probability": 1.0})()
+
+    res, _ = run(dirs, monkeypatch, base_params(do_srt=True, snap_srt=False, refine_timing=False, punctuate=False),
+                 Recorder(v1_chunks=[[0, 300, 1.0]], xml=True), transcribe=transcribe)
+    assert res.ok and res.base_cues == [] and [c.text for c in res.cues] == ["Hi"]
+
+
+def test_speaker_separation_runs_at_the_same_time_as_transcription(dirs, monkeypatch):
+    """文字起こし（GPU）と話者分離（CPU）は、同じ音声を使い、たがいに待たない。同時に走らせて、全体の時間を短くする。"""
+    import threading
+    monkeypatch.setattr(pl, "probe_fps", lambda p: 10.0)
+    monkeypatch.setattr(pl, "decode_mix", lambda p, sr=16000: np.zeros(20 * sr, dtype=np.float32))
+    monkeypatch.setattr(pl, "sherpa_available", lambda: True)
+    started, order = threading.Event(), []
+
+    def fake_diarize(samples, **k):
+        order.append("diarize-start")
+        started.set()
+        return [(0.0, 2.5, 5), (2.5, 6.0, 9)]
+
+    def transcribe(wav, model):
+        order.append("transcribe-start")
+        assert started.wait(5.0), "文字起こしが始まっても、話者分離が始まっていない（同時に走っていない）"
+        return _transcribe_two_speakers(wav, model)
+
+    monkeypatch.setattr(pl, "diarize", fake_diarize)
+    rec = Recorder(v1_chunks=[[0, 60, 1.0]], xml=True)
+    res, _ = run(dirs, monkeypatch, base_params(do_srt=True, snap_srt=False, diarize=True), rec, transcribe=transcribe)
+    assert res.ok and "話者1：こんにちは" in res.srt_path.read_text(encoding="utf-8")
+    assert set(order) == {"diarize-start", "transcribe-start"}
+
+
+def test_diarize_can_be_stopped_midway_and_uses_several_threads():
+    from snipsync.core import diarize as dz
+    assert 1 <= dz.worker_threads() <= 8
+
+
+def test_cpu_transcription_uses_more_threads_but_the_gpu_is_left_alone():
+    assert pl._cpu_kwargs("cuda") == {}
+    assert 4 <= pl._cpu_kwargs("cpu")["cpu_threads"] <= 8
+
+
+def test_the_settings_that_were_applied_are_logged_for_each_finished_file(dirs, monkeypatch):
+    monkeypatch.setattr(pl, "probe_fps", lambda p: 10.0)
+    monkeypatch.setattr(pl, "decode_mix", lambda p, sr=16000: np.zeros(20 * sr, dtype=np.float32))
+    monkeypatch.setattr(pl, "sherpa_available", lambda: True)
+    monkeypatch.setattr(pl, "diarize", lambda samples, **k: [(0.0, 2.5, 5), (2.5, 6.0, 9)])
+    rec = Recorder(v1_chunks=[[0, 60, 1.0]], xml=True)
+    params = base_params(do_srt=True, snap_srt=False, diarize=True, line_chars=20, hotwords="Snip, Sync", refine_timing=False)
+    res, logs = run(dirs, monkeypatch, params, rec, transcribe=_transcribe_two_speakers)
+    texts = [m for m, _lvl in logs]
+    at = texts.index("log_settings")
+    block = [t.strip() for t in texts[at + 1:at + 7]]
+    assert block[0] == "set_model:small,CPU"
+    assert block[1].startswith("set_lang:")
+    assert block[2] == "set_layout:set_chars:20,set_on"                       # 1 行 20 字・句読点を補う
+    assert block[3] == "set_timing:set_off,set_off"                           # snap_srt も refine_timing も切っている
+    assert block[4] == "set_speakers:set_speakers_n:2,set_on"                 # 2 人・話者名を付ける
+    assert block[5] == "set_extra:set_hot_n:2,set_off"                        # 用語辞書 2 語・手動の区間なし
+
+
+def test_no_settings_are_logged_when_no_subtitles_are_made(dirs, monkeypatch):
+    rec = Recorder(v1_chunks=[[0, 60, 1.0]], xml=True)
+    res, logs = run(dirs, monkeypatch, base_params(), rec)
+    assert "log_settings" not in [m for m, _lvl in logs]
+
+
+def test_settings_lines_describe_language_modes():
+    tr = stub_tr
+    p = base_params(language="ja")
+    lines = pl.settings_lines(tr, p, device="cuda", language="ja", aligned=True, refined=False, speakers=0, manual=True)
+    assert lines[0] == "set_model:small,GPU" and lines[1] == "set_lang:set_lang_fixed:ja"
+    assert lines[4] == "set_speakers:set_off" and lines[5] == "set_extra:set_off,set_on"
+    mixed = pl.settings_lines(tr, base_params(multilingual=True), device="cpu", language="ja", aligned=False,
+                              refined=False, speakers=0, manual=False)
+    assert mixed[1] == "set_lang:set_lang_mixed:ja"
+    auto = pl.settings_lines(tr, base_params(), device="cpu", language="en", aligned=False, refined=False, speakers=0, manual=False)
+    assert auto[1] == "set_lang:set_lang_auto:en"

@@ -3,9 +3,11 @@ import shutil
 import subprocess
 import sys
 import traceback
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from snipsync.core import safexml
 from snipsync.core.audiocut import render_cut_audio, write_wav
@@ -26,14 +28,24 @@ from snipsync.core.autoeditor import (
     probe_fps,
     probe_resolution,
 )
-from snipsync.core.diarize import diarize, sherpa_available
+from snipsync.core.diarize import (
+    diarize,
+    label_embeddings,
+    merge_similar_small_labels,
+    sherpa_available,
+)
+from snipsync.core.gapfill import fill_gaps
+from snipsync.core.manualcuts import apply_manual_edits
 from snipsync.core.markers import (
     add_markers,
     cut_point_markers,
+    merge_head_marker,
     resolve_marks,
     speaker_turn_markers,
+    subtitle_head_marker,
     write_marker_edl,
 )
+from snipsync.core.mixedlang import transcribe_mixed
 from snipsync.core.models import (
     DownloadCancelled,
     DownloadFailed,
@@ -42,6 +54,7 @@ from snipsync.core.models import (
     needs_download,
     prepare_model,
 )
+from snipsync.core.punctuation import prompt_for, punctuate_words, strip_subtitle_punctuation
 from snipsync.core.subtitles import (
     add_cuda_dll_dirs,
     build_cut_aligned_cues,
@@ -54,6 +67,7 @@ from snipsync.core.subtitles import (
     resolve_device,
     tag_words,
 )
+from snipsync.core.timemap import TimeMap, retime_cues
 from snipsync.core.transcript import write_transcripts
 from snipsync.core.vad import (
     SAMPLE_RATE,
@@ -96,6 +110,7 @@ def _run_streaming(cmd, *, on_log, should_stop) -> tuple[int, bool]:
 
     stopped = False
 
+    assert proc.stdout is not None      # stdout=PIPE で起動したので、必ずある
     try:
         for line in proc.stdout:
             if should_stop():
@@ -266,6 +281,13 @@ class PipelineParams:
     txt: bool = False                # 文字起こしを .txt でも書き出す
     md: bool = False                 # 文字起こしを .md でも書き出す
     refine_timing: bool = True       # 字幕の時刻を、実際に声がある区間（VAD）に合わせて補正する
+    tidy_speakers: bool = True       # 人数が自動のとき、発話の少ないラベルを、声が近い大きなラベルへ寄せる
+    keep_chunks: bool = False        # 結果に、タイムラインの元になった区間（chunks）を入れる（字幕を作るときは、いつも入る）
+    manual_edits: tuple = ()         # 手動のカット・倍速（manualcuts.ManualEdit）。自動の判定に重ねる
+    reading: bool = True             # 文字起こし（.txt / .md）を、読みやすく整える（あいづちを本文に入れる・段落に分ける）
+    language: str = "auto"           # 録音の言語。"auto" は、冒頭 30 秒から決めて、全体に使う（Whisper の既定）
+    multilingual: bool = False       # 言語が混ざっている録音: 区間ごとに言語を判定する（見本文は付けない。遅くなる）
+    punctuate: bool = True           # 句読点を補う（日本語。文字起こしと編集画面の本文。字幕 .srt には付けない）
     hold_subtitles: bool = False     # 字幕（.srt/.txt/.md）をここでは書かず、確認・編集してから呼び出し側が保存する
     out_stem: str | None = None      # 出力ファイル名の幹（バッチで同名を避ける用）
     ui_lang: str = "ja"
@@ -287,6 +309,10 @@ class PipelineResult:
     markers_added: int = 0
     marker_edl_path: Path | None = None     # DaVinci Resolve 用: マーカーを書いた EDL（.fcpxml のマーカーは Resolve が読まない）
     marker_cuts: list = field(default_factory=list)   # 同: カット点のマーカー（話者交代を足して、EDL を書き直すため）
+    chunks: list = field(default_factory=list)        # タイムラインの元になった区間 [[開始フレーム, 終了フレーム, 速度]]（手動のカット・倍速を重ねたあと）
+    chunks_tb: float = 0.0                            # chunks のフレームレート
+    base_cues: list = field(default_factory=list)     # 手動のカット・倍速を重ねる前の区間（base_chunks）での字幕。cues は、これを、重ねたあとの区間へ付け直したもの（無ければ、空）
+    base_chunks: list = field(default_factory=list)   # 同じ形式で、手動のカット・倍速を重ねる前（自動の判定だけ）。手動の区間を、あとから足し引きして、時刻を付け直すのに使う
     speaker_markers_pending: bool = False   # hold_subtitles のとき: 話者交代のマーカーは、確認・編集後の字幕で入れる
 
 
@@ -306,10 +332,112 @@ def _output_ext(export_key: str, inp: Path) -> str:
     }.get(export_key, ".xml")
 
 
+def transcribe_kwargs(params, spec, want_words: bool, detect_language) -> dict:
+    """faster-whisper の transcribe に渡す、言語まわりの引数を決める。
+
+    ・言語が決まっているモデル（kotoba・英語専用）: モデルの決めたとおり（利用者の指定は使わない）。
+    ・「言語が混ざっている録音」: 言語は決めない（発言のまとまりごとに、mixedlang が、判定して文字にする）。
+      言語を 1 つに決めると、別の言語の発言が、落ちたり、その言語に訳されたりする。日本語の見本文も付けない。
+    ・言語を指定: その言語で。日本語なら、句読点を増やす見本文も付ける（句読点を補う設定のとき）。
+    ・自動: 冒頭 30 秒から決める（Whisper の既定）。句読点を補うときは、先に判定して、日本語なら見本文を付ける。
+    detect_language は、判定が必要なときだけ呼ぶ（引数なしの関数）。"""
+    kwargs: dict[str, Any] = dict(beam_size=5, language=None, word_timestamps=want_words)
+    kwargs.update(spec.transcribe_kwargs)
+    if "language" in spec.transcribe_kwargs or spec.langs != "multi":
+        return kwargs
+    if params.multilingual:
+        return kwargs
+    elif params.language and params.language != "auto":
+        kwargs["language"] = params.language
+        prompt = prompt_for(params.language) if params.punctuate else None
+        if prompt:
+            kwargs["initial_prompt"] = prompt
+    elif params.punctuate:
+        lang = detect_language()
+        prompt = prompt_for(lang)
+        if prompt:                       # 句読点入りの見本文で、句読点を増やす（日本語のみ）
+            kwargs.update(initial_prompt=prompt, language=lang)
+    return kwargs
+
+
+def _cpu_kwargs(device: str) -> dict:
+    """CPU で文字起こしするときのスレッド数。コアの半分（4〜8）。既定より、2 割ほど速い（実測: large-v3・int8・38 秒の音声で 19.7 秒 → 15.9 秒）。"""
+    if device != "cpu":
+        return {}
+    import os
+    return {"cpu_threads": max(4, min(8, (os.cpu_count() or 8) // 2))}
+
+
+def _detect_language(model, wav_path):
+    """冒頭 30 秒から、言語を判定する（失敗したら None）。見本文を、言語に合わせて選ぶために使う。"""
+    try:
+        from faster_whisper.audio import decode_audio
+        audio = decode_audio(str(wav_path), sampling_rate=16000)[:30 * 16000]
+        return model.detect_language(audio)[0]
+    except Exception:
+        return None
+
+
+def _tidy_labels(samples, turns, on_log, tr):
+    """発話の少ないラベルを、声の特徴が近い大きなラベルへ寄せる。失敗しても、寄せる前の結果のまま進む。"""
+    try:
+        merged = merge_similar_small_labels(turns, label_embeddings(samples, turns, on_log=on_log))
+    except Exception:
+        on_log(tr("log_speaker_tidy_fail", traceback.format_exc().splitlines()[-1][:160]), "warn")
+        return turns
+    before, after = len({t[2] for t in turns}), len({t[2] for t in merged})
+    if after < before:
+        on_log(tr("log_speaker_tidy", before - after), "muted")
+    return merged
+
+
+def _fill_transcript_gaps(segments, samples, ctx, lang, should_stop, on_log, tr):
+    """声があるのに字幕が無い区間を、見本文なしの文字起こしで、やり直して足す（gapfill.fill_gaps）。"""
+    speech = detect_speech(samples, SAMPLE_RATE)
+    total = len(samples) / SAMPLE_RATE
+    kwargs = dict(ctx["kwargs"])
+    if lang and kwargs.get("language") is None:
+        kwargs["language"] = lang
+
+    def window(a, b):
+        if should_stop():
+            raise Stopped()
+        seg_iter, _info = ctx["model"].transcribe(samples[int(a * SAMPLE_RATE):int(b * SAMPLE_RATE)], **kwargs)
+        return list(seg_iter)
+
+    merged, count, seconds = fill_gaps(segments, speech, total, window)
+    if count:
+        on_log(tr("log_srt_gaps_filled", count, f"{seconds:.0f}"), "muted")
+    return merged
+
+
 def _hotwords(text: str) -> str | None:
     words = [w.strip() for w in text.replace("\n", ",").replace("、", ",").split(",")]
     words = [w for w in words if w]
     return ", ".join(words) if words else None
+
+
+def settings_lines(tr, params, *, device: str, language: str | None, aligned: bool, refined: bool,
+                   speakers: int, manual: bool) -> list[str]:
+    """処理が終わったファイルのログに出す、適用した字幕設定（1 行ずつ）。設定の値ではなく、実際に効いたものを書く。"""
+    on, off = tr("set_on"), tr("set_off")
+    if params.multilingual:
+        lang = tr("set_lang_mixed", language or "?")
+    elif params.language and params.language != "auto":
+        lang = tr("set_lang_fixed", language or params.language)
+    else:
+        lang = tr("set_lang_auto", language or "?")
+    hot = len([w for w in (_hotwords(params.hotwords) or "").split(", ") if w])
+    lines = [
+        tr("set_model", params.model_size, "GPU" if device == "cuda" else "CPU"),
+        tr("set_lang", lang),
+        tr("set_layout", tr("set_chars", params.line_chars) if params.line_chars > 0 else off,
+           on if params.punctuate else off),
+        tr("set_timing", on if aligned else off, on if refined else off),
+        tr("set_speakers", tr("set_speakers_n", speakers, on if params.speaker_labels else off) if speakers else off),
+        tr("set_extra", tr("set_hot_n", hot) if hot else off, on if manual else off),
+    ]
+    return lines
 
 
 def run_folder_name(model_key, when, *, with_model: bool = True) -> str:
@@ -322,14 +450,14 @@ def run_folder_name(model_key, when, *, with_model: bool = True) -> str:
     return f"{stamp}_{safe}" if (with_model and safe) else stamp
 
 
-def _prepare_vad_cuts(inp, out_dir, name, params, *, on_log, tr, audio_only):
+def _prepare_vad_cuts(inp, out_dir, name, params, *, on_log, tr, audio_only, get_samples=None):
     """VAD でカット区間を決め、v1 JSON を書く。戻り値 (json_path, fps)。失敗/発話なしは (None, None)。"""
     fps = AUDIO_ONLY_TIMEBASE if audio_only else probe_fps(inp)
     if not fps:
         on_log(tr("log_vad_no_fps"), "warn")
         return None, None
     on_log(tr("log_vad_start"), "info")
-    samples = decode_mix(inp)
+    samples = get_samples() if get_samples is not None else decode_mix(inp)
     duration = probe_duration(inp) or len(samples) / SAMPLE_RATE
     ranges = detect_speech(samples)
     chunks = speech_to_chunks(ranges, duration, fps, margin=params.margin,
@@ -355,8 +483,16 @@ def run_pipeline(
     model_cache=None,        # dict を渡すと WhisperModel を使い回す（バッチ処理用）
     on_progress=None,        # (kind, done, total) -> None。kind は "model"（取得。バイト）/ "load"（読み込み中）/
                              # "transcribe"（文字起こし。秒）。終わりは done=None
+    audio_samples=None,      # 読み込み済みの音声（16 kHz・mono・float32）。あれば、長い音声を、また読み込まずに済む
 ) -> PipelineResult:
     result = PipelineResult(ok=False, stopped=False, timeline_path=None, srt_path=None)
+    mixed: dict = {"samples": audio_samples}
+
+    def mix_samples():
+        """入力の全音声（16 kHz・mono）。この処理の中で、1 回だけ読み込んで、使い回す（声の区間を探す・字幕用の音声を作る）。"""
+        if mixed["samples"] is None:
+            mixed["samples"] = decode_mix(inp, SAMPLE_RATE)
+        return mixed["samples"]
 
     name = params.out_stem or inp.stem
     ext = _output_ext(params.export_key, inp)
@@ -416,17 +552,54 @@ def run_pipeline(
                 pass
         return chunks_cache, chunks_tb
 
+    base_chunks: list = []                       # 手動の区間を重ねる前の chunks（重ねなかったときは、空 = 結果の chunks と同じ）
+
+    def apply_manual() -> None:
+        """手動のカット・倍速を、自動の判定（音量・声）の区間に重ねて、v1 JSON に書き、以降の全処理で共有する。"""
+        nonlocal vad_json, cut_tb, chunks_cache, chunks_tb
+        nonlocal base_chunks
+        chunks, tb = get_chunks()
+        if not chunks or not tb:
+            on_log(tr("log_manual_skipped"), "warn")
+            return
+        base_chunks = [list(c) for c in chunks]
+        merged = apply_manual_edits(chunks, tb, params.manual_edits)
+        if merged == [tuple(c) for c in chunks]:
+            on_log(tr("log_manual_nochange"), "muted")
+            return
+        previous = vad_json
+        vad_json = write_v1(out_dir / f"{name}_cuts_manual.json", inp, [list(c) for c in merged])
+        cut_tb = tb
+        if previous is not None and Path(previous) != Path(vad_json):
+            Path(previous).unlink(missing_ok=True)   # 声方式の区間の中間ファイルは、もう使わないので、ここで消す
+        chunks_cache = None                      # 次の get_chunks は、書いた JSON（重ねたあと）から読む
+        on_log(tr("log_manual_applied", len(params.manual_edits)), "muted")
+
     def get_boundaries() -> list:
         """タイムライン上のカット境界(秒)。"""
         chunks, tb = get_chunks()
         return chunks_to_boundaries(chunks, tb)
 
-    def render_audio(sr: int):
-        """カット後の音声を自前で組み立てる。作れなければ None。"""
+    def get_text_chunks():
+        """(chunks, tb, 手動の区間を重ねる前か)。字幕を作る音声は、手動のカット・倍速を重ねる前の区間から作る。
+
+        手動のカットで切った所の字幕が、あとで手動のカットを外しても、戻らない。手動の倍速をかけた所は、声が速すぎて、文字にできない。
+        自動の判定だけの区間で字幕を作り、できた字幕を、重ねたあとの区間へ付け直せば、どちらも、あとから外せる。"""
         chunks, tb = get_chunks()
+        if base_chunks and chunks and [list(c) for c in chunks] != base_chunks:
+            return [tuple(c) for c in base_chunks], tb, True
+        return chunks, tb, False
+
+    def text_boundaries() -> list:
+        chunks, tb, _ = get_text_chunks()
+        return chunks_to_boundaries(chunks, tb)
+
+    def render_audio(sr: int):
+        """字幕用の、カット後の音声を自前で組み立てる。作れなければ None。"""
+        chunks, tb, _ = get_text_chunks()
         if not chunks or not tb:
             return None
-        audio = render_cut_audio(decode_mix(inp, sr), chunks, tb, sr)
+        audio = render_cut_audio(mix_samples() if sr == SAMPLE_RATE else decode_mix(inp, sr), chunks, tb, sr)
         return audio if len(audio) else None
 
     try:
@@ -440,9 +613,15 @@ def run_pipeline(
         if params.cut_mode == "vad":
             try:
                 vad_json, cut_tb = _prepare_vad_cuts(
-                    inp, out_dir, name, params, on_log=on_log, tr=tr, audio_only=audio_only)
+                    inp, out_dir, name, params, on_log=on_log, tr=tr, audio_only=audio_only, get_samples=mix_samples)
             except Exception:
                 vad_json, cut_tb = None, None
+                on_log(tr("log_unexpected", traceback.format_exc()), "error")
+
+        if params.manual_edits:
+            try:
+                apply_manual()
+            except Exception:
                 on_log(tr("log_unexpected", traceback.format_exc()), "error")
 
         # メディア書き出しだけ: ライセンスキー無しの auto-editor は大きい解像度のレンダリングを縮小する。
@@ -562,12 +741,35 @@ def run_pipeline(
                 result.stopped = True
                 on_log(tr("log_stopped"), "warn")
 
+            # 話者分離は、文字起こしと、同じ音声を使い、たがいに待たなくてよい（文字起こしは GPU、話者分離は CPU）。
+            # だから、文字起こしを始める前に、別のスレッドで始めておく。長い録音では、話者分離のほうが長くかかるので、
+            # 同時に走らせると、全体の時間は、長いほうだけになる。
+            diar_job = None
+            if params.diarize and temp_success and params.do_srt and not result.stopped and sherpa_available():
+                diar_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="diarize")
+
+                def run_diarization():
+                    on_log(tr("log_speaker_start"), "info")
+                    diar_samples = cut_samples if cut_samples is not None else decode_mix(temp_wav)
+                    turns_raw = diarize(diar_samples, num_speakers=params.num_speakers, on_log=on_log,
+                                        progress=lambda _f: should_stop())
+                    if should_stop():
+                        return None
+                    if params.tidy_speakers and params.num_speakers <= 0:
+                        turns_raw = _tidy_labels(diar_samples, turns_raw, on_log, tr)
+                    found = normalize_turns(turns_raw)
+                    on_log(tr("log_speaker_done", len({t[2] for t in found})), "muted")
+                    return found
+
+                diar_job = diar_pool.submit(run_diarization)
+
             # 2b. Transcribe Temp WAV
+            device = "cpu"
             if temp_success and not result.stopped:
                 on_log(tr("log_srt_analyze", params.model_size), "info")
                 try:
                     device, compute_type = resolve_device(params.use_gpu)
-                    want_words = params.snap_srt or params.diarize or params.line_chars > 0
+                    want_words = params.snap_srt or params.diarize or params.line_chars > 0 or params.punctuate
                     spec = get_spec(params.model_size)
 
                     # モデルの取得は、デコードの試行（GPU 失敗時の CPU やり直し）より前に1回だけ行う。
@@ -590,7 +792,7 @@ def run_pipeline(
                         if on_progress:
                             on_progress("load", 0, 0)       # 大きなモデルの読み込みは数十秒かかる。止まって見えないように知らせる
                         try:
-                            model = WhisperModel(model_path, device=dev, compute_type=ctype)
+                            model = WhisperModel(model_path, device=dev, compute_type=ctype, **_cpu_kwargs(dev))
                         finally:
                             if on_progress:
                                 on_progress("load", None, None)
@@ -600,6 +802,8 @@ def run_pipeline(
                             model_cache[key] = model
                         return model
 
+                    decode_ctx: dict = {}              # 抜けの埋め直しに使う（モデルと、見本文なしの設定）
+
                     def _decode(dev, ctype):
                         # transcribe を呼び、ジェネレータをリスト化して“この場で”デコードを完走させる。
                         # → CUDA 実行時エラーをこの try 内で確実に捕捉できる。
@@ -607,12 +811,19 @@ def run_pipeline(
                             seg_iter, inf = transcribe(temp_wav, params.model_size)
                         else:
                             model = _get_model(dev, ctype)
-                            kwargs = dict(beam_size=5, language=None, word_timestamps=want_words)
-                            kwargs.update(spec.transcribe_kwargs)
+                            kwargs = transcribe_kwargs(params, spec, want_words, lambda: _detect_language(model, temp_wav))
+                            mixed = params.multilingual and "language" not in spec.transcribe_kwargs and spec.langs == "multi"
                             hot = _hotwords(params.hotwords)
                             if hot:
                                 kwargs["hotwords"] = hot
-                            seg_iter, inf = model.transcribe(str(temp_wav), **kwargs)
+                            if mixed:      # 発言のまとまりごとに、言語を判定して、文字にする（抜けの埋め直しは、要らない）
+                                mix_samples = cut_samples if cut_samples is not None else decode_mix(temp_wav)
+                                seg_iter, inf = transcribe_mixed(
+                                    model, mix_samples, detect_speech(mix_samples, SAMPLE_RATE), kwargs, should_stop=should_stop)
+                            else:
+                                decode_ctx["model"] = model
+                                decode_ctx["kwargs"] = {k: v for k, v in kwargs.items() if k != "initial_prompt"}
+                                seg_iter, inf = model.transcribe(str(temp_wav), **kwargs)
                         # セグメントを1つずつ取り出し、そのつど停止を確かめて、進み具合を知らせる。
                         # （まとめて list() すると、長い音声では終わるまで「停止」が効かない）
                         # 取り出しきる＝デコード完走なので、CUDA の実行時エラーもこの try 内で捕捉できる。
@@ -652,6 +863,18 @@ def run_pipeline(
                     on_log(tr("log_lang_detected", info.language, info.language_probability), "muted")
                     detected_lang = getattr(info, "language", None) or detected_lang
 
+                    # Whisper が、ある区間をまとめて飛ばすことがある（見本文を付けたとき、朗読の約 28 秒が字幕にならなかった）。
+                    # 声があるのに字幕が無い区間だけ、見本文なしで、やり直して足す。失敗しても、元の字幕で続ける。
+                    if decode_ctx.get("model") is not None and not should_stop():
+                        try:
+                            segments = _fill_transcript_gaps(
+                                segments, cut_samples if cut_samples is not None else decode_mix(temp_wav), decode_ctx,
+                                detected_lang, should_stop, on_log, tr)
+                        except Stopped:
+                            raise
+                        except Exception:
+                            on_log(tr("log_unexpected", traceback.format_exc()), "warn")
+
                     srt_natural_segs = [(s.start, s.end) for s in segments]
                     srt_words = []
                     for s in segments:
@@ -672,7 +895,7 @@ def run_pipeline(
                                 break
                             start = format_timestamp(segment.start)
                             end = format_timestamp(segment.end)
-                            text = segment.text.strip()
+                            text = strip_subtitle_punctuation(segment.text.strip())
                             if srt_file:
                                 srt_file.write(f"{i}\n{start} --> {end}\n{text}\n\n")
                             on_log(f"  [{start} -> {end}] {text}", "muted")
@@ -696,20 +919,17 @@ def run_pipeline(
                 except Exception:
                     on_log(tr("log_unexpected", traceback.format_exc()), "error")
 
-            # 2b'. 話者分離（カット済み WAV＝タイムライン基準の音声に対して実行）
-            if params.diarize and temp_success and result.srt_path and not result.stopped:
+            # 2b'. 話者分離（カット済み音声＝タイムライン基準の音声に対して実行。上で、文字起こしと同時に始めてある）
+            if diar_job is not None:
                 try:
-                    if not sherpa_available():
-                        on_log(tr("log_diar_unavailable"), "warn")
-                    else:
-                        on_log(tr("log_speaker_start"), "info")
-                        turns_raw = diarize(decode_mix(temp_wav), num_speakers=params.num_speakers,
-                                            on_log=on_log)
-                        turns = normalize_turns(turns_raw)
-                        on_log(tr("log_speaker_done", len({t[2] for t in turns})), "muted")
+                    turns = diar_job.result()
                 except Exception:
                     turns = None
                     on_log(tr("log_speaker_fail", traceback.format_exc()), "warn")
+                finally:
+                    diar_pool.shutdown(wait=True)
+            elif params.diarize and temp_success and result.srt_path and not result.stopped and not sherpa_available():
+                on_log(tr("log_diar_unavailable"), "warn")
 
             # 2c'. 字幕の時刻の補正に使う、実際に声がある区間（Silero VAD）。失敗しても、補正を省くだけ。
             speech_ranges, cut_total = None, None
@@ -735,9 +955,11 @@ def run_pipeline(
                     cues = None
                     aligned = False
                     if params.snap_srt and srt_words:
-                        boundaries = get_boundaries()
+                        boundaries = text_boundaries()
                         if boundaries:
-                            words = tag_words(srt_words, turns) if turns else srt_words
+                            words = tag_words(srt_words, turns, detected_lang) if turns else srt_words
+                            if params.punctuate:
+                                words = punctuate_words(words, detected_lang)
                             cues = build_cut_aligned_cues(
                                 words, srt_natural_segs, boundaries,
                                 max_chars=params.line_chars, lang=detected_lang) or None
@@ -746,11 +968,11 @@ def run_pipeline(
                                 on_log(tr("log_srt_cut_aligned"), "muted")
                     if cues is None:
                         cues = cues_from_segments(seg_tuples, turns, max_chars=params.line_chars,
-                                                  lang=detected_lang)
+                                                  lang=detected_lang, punctuate=params.punctuate)
                     refined = False
                     if cues and speech_ranges:
                         try:
-                            cut_points = get_boundaries()
+                            cut_points = text_boundaries()
                         except Exception:
                             cut_points = []
                         better = refine_cue_times(cues, speech_ranges, cut_points, cut_total)
@@ -758,13 +980,28 @@ def run_pipeline(
                         cues = better
                         if refined:
                             on_log(tr("log_srt_refined"), "muted")
+                    converted = False
+                    text_chunks, text_tb, differs = get_text_chunks()
+                    if cues and differs:
+                        # 手動のカット・倍速を重ねたあとの区間へ、付け直す（カットに飲まれた字幕は、ここでは除く。
+                        # 画面は、除かずに取っておくため、重ねる前の字幕も、結果に付ける）
+                        final_chunks, final_tb = get_chunks()
+                        result.base_cues = cues
+                        cues = retime_cues(cues, TimeMap(text_chunks, text_tb), TimeMap(final_chunks, final_tb))
+                        converted = True
                     result.cues = cues
-                    if cues and not params.hold_subtitles and (aligned or turns or refined or params.line_chars > 0):
+                    if cues and not params.hold_subtitles and (aligned or turns or refined or converted or params.line_chars > 0):
                         srt = format_srt(cues, max_chars=params.line_chars, lang=detected_lang,
                                          speaker_labels=bool(turns) and params.speaker_labels,
-                                         ui_lang=params.ui_lang)
+                                         ui_lang=params.ui_lang, strip_punct=True)
                         if srt.strip():
                             result.srt_path.write_text(srt, encoding="utf-8")
+                    if cues:
+                        on_log(tr("log_settings"), "info")
+                        for line in settings_lines(tr, params, device=device, language=detected_lang, aligned=aligned,
+                                                   refined=refined, speakers=len({t[2] for t in turns}) if turns else 0,
+                                                   manual=bool(params.manual_edits)):
+                            on_log("   " + line, "muted")
                 except Exception:
                     on_log(tr("log_unexpected", traceback.format_exc()), "error")
 
@@ -780,7 +1017,7 @@ def run_pipeline(
             try:
                 paths = write_transcripts(
                     result.cues, out_dir / name, title=name, want_txt=params.txt, want_md=params.md,
-                    speakers=bool(turns) and params.speaker_labels, ui_lang=params.ui_lang)
+                    speakers=bool(turns) and params.speaker_labels, ui_lang=params.ui_lang, reading=params.reading)
                 result.extra_paths = paths
                 for p in paths:
                     on_log(tr("log_transcript_written", p.name), "success")
@@ -793,13 +1030,15 @@ def run_pipeline(
                 and result.timeline_path.exists()):
             try:
                 marks = cut_point_markers(get_boundaries(), tr("marker_cut"))
-                speaker_marks = []
+                speaker_marks, head_marks = [], []
                 if result.pending_paths:
                     # 字幕は確認・編集のあとに保存される。話者交代のマーカーは、編集後の字幕から入れる
                     # （いま入れると、確認画面で話者を直しても、マーカーが古いままになる）。
                     result.speaker_markers_pending = True
                 elif turns and result.cues:
                     speaker_marks = speaker_turn_markers(result.cues, params.ui_lang)
+                if result.cues and not result.pending_paths:      # 確認・編集のあとに保存するときは、保存後に足す
+                    head_marks = subtitle_head_marker(result.cues, tr("marker_srt_head"))
                 if params.export_key == "resolve":
                     # Resolve は .fcpxml のマーカーを読み込まない。EDL に書き、読み込み方をログに出す。
                     result.marker_cuts = marks
@@ -808,14 +1047,23 @@ def run_pipeline(
                     # EDL に書く（決めないと、足す側が .fcpxml へ書いてしまい、Resolve が読まず、失われる）。
                     result.marker_edl_path = edl
                     result.markers_added = write_marker_edl(edl, result.timeline_path,
-                                                            resolve_marks(marks, speaker_marks), title=name)
+                                                            resolve_marks(marks, speaker_marks, head_marks), title=name)
                     if result.markers_added:
                         on_log(tr("log_markers_edl", result.markers_added, edl.name), "success")
                 else:
-                    marks += speaker_marks
-                    marks.sort(key=lambda m: m[0])
+                    marks = merge_head_marker(sorted(marks + speaker_marks, key=lambda m: m[0]), head_marks)
                     result.markers_added = add_markers(result.timeline_path, marks)
                     on_log(tr("log_markers_added", result.markers_added), "muted")
+            except Exception:
+                on_log(tr("log_unexpected", traceback.format_exc()), "error")
+
+        # 5. タイムラインの元になった区間を、結果に残す（あとで、字幕を消すと同時にカットするときの、時刻の換算に使う）
+        if result.ok and not result.stopped and (params.do_srt or params.keep_chunks):
+            try:
+                kept, kept_tb = get_chunks()
+                if kept and kept_tb:
+                    result.chunks, result.chunks_tb = [list(c) for c in kept], float(kept_tb)
+                    result.base_chunks = [list(c) for c in (base_chunks or kept)]
             except Exception:
                 on_log(tr("log_unexpected", traceback.format_exc()), "error")
 

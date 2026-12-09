@@ -1,6 +1,6 @@
 [project]
 name = "snipsync"
-version = "0.2.0"
+version = "0.3.0"
 description = "Silent video auto-cutter & subtitle generator with NLE timeline export (Windows GUI)."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -18,19 +18,21 @@ dependencies = [
     "numpy",
     # XML（FCPXML / Premiere XML）を安全に読む（XXE 対策）
     "defusedxml>=0.7.1,<1",
-    "customtkinter>=5,<6",
-    "tkinterdnd2",
+    # 画面（Qt）。必要な部品だけの Essentials を使う（WebEngine などの大きな部品は要らない）
+    "PySide6-Essentials>=6.7,<7",
     # 日本語字幕の文節改行（Google BudouX・純Python）
     "budoux>=0.7,<1",
     # 話者分離（onnxruntime のみで動く。PyTorch/トークン不要）
     "sherpa-onnx>=1.12,<2",
     # 編集後の音の再生（PortAudio 同梱の Windows 用 wheel がある）
     "sounddevice>=0.5,<1",
+    # 更新の確認で、版の新旧を比べる（huggingface_hub も使う）
+    "packaging>=21",
 ]
 
 [project.optional-dependencies]
 build = ["pyinstaller>=6,<7"]
-dev = ["pytest>=7", "ruff>=0.6"]
+dev = ["pytest>=7", "ruff>=0.6", "ty==0.0.107"]  # ty は 1.0 前で、版が上がると判定が変わりうるので固定する
 # Opt-in GPU (CUDA 12) acceleration for faster-whisper on Windows. These wheels
 # ship cuBLAS/cuDNN/cudart DLLs *inside* the venv (site-packages/nvidia/*/bin) so
 # the host stays clean. subtitles.add_cuda_dll_dirs() registers them at runtime.
@@ -42,7 +44,7 @@ gpu = [
 ]
 
 [project.gui-scripts]          # 画面のあるアプリ。Windows で、コンソールの窓を出さない
-snipsync = "snipsync.ui.app:main"
+snipsync = "snipsync.gui.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -54,6 +56,11 @@ snipsync = ["assets/**/*"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 
+[tool.ty.src]
+# 型の検査（ty）。画面（gui/）は、Qt の型定義との食い違いが多いので、まだ外す
+include = ["src"]
+exclude = ["src/snipsync/gui"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py310"
@@ -61,11 +68,15 @@ src = ["src", "tests"]
 
 [tool.ruff.lint.per-file-ignores]
 # app.py は faster_whisper を import する前に環境変数を設定する必要がある（E402 を許可）
-"src/snipsync/ui/app.py" = ["E402"]
+"src/snipsync/gui/app.py" = ["E402"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP"]
+# ERA = commented-out code. Delete dead code instead of commenting it out; git keeps the history.
+select = ["E", "F", "W", "I", "B", "UP", "ERA"]
 # Baseline ignores: stylistic rules deferred so the first green CI does not
 # require reflowing the legacy app.py monolith. Tighten them gradually.
 # E501=line length, E701=compound stmt, B007=unused loop var.
 ignore = ["E501", "E701", "B007"]
+# `ruff check --fix` must never delete an "unused" import: some are re-exports that
+# tests import, or availability probes. Remove them by hand when truly unused.
+unfixable = ["F401"]

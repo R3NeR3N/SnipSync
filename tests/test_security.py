@@ -105,11 +105,11 @@ def test_kotoba_download_is_pinned_to_a_commit(tmp_path, monkeypatch):
 # ── プライバシー ───────────────────────────────────────────────────────────────
 
 def test_app_disables_hugging_face_telemetry_before_importing_faster_whisper():
-    src = (ROOT / "src" / "snipsync" / "ui" / "app.py").read_text(encoding="utf-8")
+    src = (ROOT / "src" / "snipsync" / "gui" / "app.py").read_text(encoding="utf-8")
     assert src.index("HF_HUB_DISABLE_TELEMETRY") < src.index("from faster_whisper import")
     if "HF_HUB_DISABLE_TELEMETRY" not in os.environ:
-        pytest.importorskip("customtkinter")
-        from snipsync.ui import app  # noqa: F401
+        pytest.importorskip("PySide6")
+        from snipsync.gui import app  # noqa: F401
         assert os.environ.get("HF_HUB_DISABLE_TELEMETRY") == "1"
 
 

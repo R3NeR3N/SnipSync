@@ -207,3 +207,80 @@ def test_unload_stops_and_forgets(player):
     player.play()
     player.unload()
     assert not player.loaded and not player.playing and player.streams[0].closed
+
+
+# ── 聞こえている位置を、デバイスの時計から、なめらかに推定する ─────────────────────────────────────────
+class ClockStream(FakeStream):
+    """時計つきの偽のストリーム。pull は、先頭のサンプルが鳴り始める時刻（dac）を、コールバックへ渡す。"""
+    clock = 0.0
+
+    @property
+    def time(self):
+        return self.clock
+
+    def pull(self, frames, dac=None):
+        out = np.zeros((frames, 1), dtype=np.float32)
+        keep_going = self.callback(out, frames, dac)
+        return out[:, 0], keep_going
+
+
+def make_clock_player():
+    streams = []
+
+    def factory(sr, cb, fin):
+        s = ClockStream(sr, cb, fin)
+        streams.append(s)
+        return s
+
+    p = pl.Player(factory)
+    p.streams = streams
+    p.load(make_audio())
+    return p
+
+
+def test_the_position_follows_the_device_clock_instead_of_jumping_by_whole_blocks():
+    p = make_clock_player()
+    p.play()
+    s = p.streams[-1]
+    s.clock = 100.0
+    s.pull(100, dac=100.05)                      # 0.1 秒ぶんを渡した。鳴り始めるのは、0.05 秒あと
+    assert p.position == pytest.approx(0.0)      # まだ、何も聞こえていない
+    s.clock = 100.10
+    assert p.position == pytest.approx(0.05, abs=1e-3)       # ブロックの途中: 渡した数（0.1）ではなく、聞こえている所
+    s.clock = 100.13
+    assert p.position == pytest.approx(0.08, abs=1e-3)
+    s.clock = 100.50
+    assert p.position == pytest.approx(0.1, abs=1e-3)        # 渡した分より先へは、進まない
+
+
+def test_the_shown_position_never_goes_backwards_and_a_seek_moves_it_at_once():
+    p = make_clock_player()
+    p.play()
+    s = p.streams[-1]
+    s.clock = 10.0
+    s.pull(200, dac=10.0)
+    s.clock = 10.15
+    first = p.position
+    s.clock = 10.10                              # 時計が、わずかに戻って見えても、位置は、戻さない
+    assert p.position >= first
+    p.seek(3.0)                                  # 先に渡した音は、まだ鳴っていても、位置は、すぐ、ここへ
+    assert p.position == pytest.approx(3.0)
+
+
+def test_without_a_device_clock_the_position_is_the_number_of_samples_handed_over():
+    p = make_clock_player()
+    p.play()
+    s = p.streams[-1]
+    s.pull(100, dac=None)                        # 時刻が分からないデバイス
+    assert p.position == pytest.approx(0.1)
+
+
+def test_tempo_is_split_into_stages_of_at_most_4x():
+    """atempo は、4 倍を超えると、ライブラリが異常終了する（捕まえられない）。16 倍は、4 倍を 2 段にして作る。"""
+    from math import prod
+
+    from snipsync.core.player import MAX_TEMPO, RATES, _tempo_stages
+    for r in RATES:
+        stages = _tempo_stages(r)
+        assert all(s <= MAX_TEMPO + 1e-9 for s in stages) and prod(stages) == pytest.approx(r)
+    assert _tempo_stages(16.0) == [4.0, 4.0] and _tempo_stages(1.5) == [1.5]

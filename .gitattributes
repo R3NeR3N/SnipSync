@@ -1,0 +1,2 @@
+# git hook はシェルが読むので、Windows でも改行を LF に固定する（CRLF だと sh が読めない）。
+.githooks/* text eol=lf

@@ -1,4 +1,4 @@
-"""編集後の音を、書き出す前に聞くための再生ロジック。画面（tkinter）には依存しない。
+"""編集後の音を、書き出す前に聞くための再生ロジック。画面（Qt）には依存しない。
 
 流れ:
   元の音声 + カット区間（v1 chunks） → EditedAudio（カット後の音。字幕用の音声と同じ組み立て方）
@@ -14,12 +14,13 @@ import bisect
 import threading
 from dataclasses import dataclass
 from fractions import Fraction
+from typing import cast
 
 from snipsync.core.audiocut import render_cut_audio
 from snipsync.core.autoeditor import CUT_SPEED
 
-PLAY_SR = 24000                       # 聞いて確かめるための音質。16 kHz（VAD 用）より自然で、長尺でもメモリを食わない
-RATES = (0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0)
+PLAY_SR = 16000                       # 聞いて確かめるための音質。解析（VAD）に読んだ音声を、そのまま使い回すので、同じ 16 kHz（話し声には足りる）
+RATES = (0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0)
 PREV_CUT_GRACE = 0.6                  # カット点の直後（この秒数以内）で「前へ」を押したら、その1つ前へ戻る
 
 
@@ -45,6 +46,19 @@ class Segment:
     speed: float
 
 
+def segments_from_chunks(chunks, tb: float) -> list[Segment]:
+    """chunks=[(開始フレーム, 終了フレーム, 速度)] から、編集後の時刻 ⇔ 元の時刻の対応（カットした所は除く）を作る。"""
+    segments, acc = [], 0.0
+    for start, end, speed in chunks:
+        if speed >= CUT_SPEED:
+            continue
+        sp = speed if speed and speed > 0 else 1.0
+        frames = (end - start) / sp
+        segments.append(Segment(acc / tb, (acc + frames) / tb, start / tb, end / tb, sp))
+        acc += frames
+    return segments
+
+
 class EditedAudio:
     """カット後の音声（mono float32）と、編集後の時刻 ⇔ 元の時刻の対応、カット点。"""
 
@@ -66,15 +80,7 @@ class EditedAudio:
     @classmethod
     def build(cls, source, chunks, tb: float, sr: int = PLAY_SR) -> EditedAudio:
         """source（sr, mono）に chunks=[(開始フレーム, 終了フレーム, 速度)] を適用する。"""
-        segments, acc = [], 0.0
-        for start, end, speed in chunks:
-            if speed >= CUT_SPEED:
-                continue
-            sp = speed if speed and speed > 0 else 1.0
-            frames = (end - start) / sp
-            segments.append(Segment(acc / tb, (acc + frames) / tb, start / tb, end / tb, sp))
-            acc += frames
-        return cls(render_cut_audio(source, chunks, tb, sr), sr, segments)
+        return cls(render_cut_audio(source, chunks, tb, sr), sr, segments_from_chunks(chunks, tb))
 
     def edited_to_source(self, t: float) -> float:
         if not self.segments:
@@ -93,26 +99,43 @@ class EditedAudio:
         return self.duration
 
 
+MAX_TEMPO = 4.0
+
+
+def _tempo_stages(rate: float) -> list:
+    """rate 倍速を、atempo の段に分ける（各段は MAX_TEMPO 以下。例: 16 → [4, 4]、12 → [4, 3]）。"""
+    stages = []
+    while rate > MAX_TEMPO + 1e-9:
+        stages.append(MAX_TEMPO)
+        rate /= MAX_TEMPO
+    stages.append(rate)
+    return stages
+
+
 def stretch(samples, sr: int, rate: float):
     """音程を変えずに rate 倍速にする（FFmpeg の atempo。PyAV 同梱）。失敗したら、音程が変わる単純な方法で代える。"""
     import numpy as np
     if abs(rate - 1.0) < 1e-6 or len(samples) == 0:
         return samples
     try:
-        import av
+        # 使う下位モジュール（filter）を、はっきり読み込む
+        import av.filter
         graph = av.filter.Graph()
         src = graph.add_abuffer(format="flt", sample_rate=sr, layout="mono", time_base=Fraction(1, sr))
-        tempo = graph.add("atempo", f"{rate}")
         sink = graph.add("abuffersink")
-        src.link_to(tempo)
-        tempo.link_to(sink)
+        prev = src
+        for stage in _tempo_stages(rate):      # atempo は、一度に 4 倍まで。それより速いと、ライブラリが、異常終了する（捕まえられない）
+            tempo = graph.add("atempo", f"{stage}")
+            prev.link_to(tempo)
+            prev = tempo
+        prev.link_to(sink)
         graph.configure()
         out: list = []
 
         def drain():
             while True:
                 try:
-                    out.append(sink.pull().to_ndarray().reshape(-1))
+                    out.append(cast(av.AudioFrame, sink.pull()).to_ndarray().reshape(-1))  # abuffersink は音声のフレームを返す
                 except (av.error.BlockingIOError, av.error.EOFError):
                     return
 
@@ -136,8 +159,8 @@ def stretch(samples, sr: int, rate: float):
 def _default_stream_factory(sr, callback, finished):
     import sounddevice as sd
 
-    def wrapped(outdata, frames, _time, _status):
-        if callback(outdata, frames) is False:
+    def wrapped(outdata, frames, time_info, _status):
+        if callback(outdata, frames, getattr(time_info, "outputBufferDacTime", None)) is False:
             raise sd.CallbackStop
 
     try:
@@ -148,7 +171,12 @@ def _default_stream_factory(sr, callback, finished):
 
 
 class Player:
-    """EditedAudio を鳴らす。位置は、実際にデバイスへ渡したサンプル数で数える。"""
+    """EditedAudio を鳴らす。
+
+    位置は、デバイスへ渡したサンプル数（_pos）を土台にする。ただし、デバイスへは、数十〜百数十ミリ秒ぶんを、まとめて先に渡すので、
+    そのまま見せると、画面の再生位置が、(1) その単位で、階段状に進み、(2) 実際に聞こえている音より、先へ進んで見える。
+    そこで、音声デバイスの時計（コールバックで渡される、各ブロックの再生予定時刻と、いまのストリームの時刻）から、
+    いま聞こえている位置を、サンプル単位でなめらかに推定する（時計が使えないときは、_pos のまま）。"""
 
     def __init__(self, stream_factory=None):
         self._factory = stream_factory or _default_stream_factory
@@ -160,6 +188,9 @@ class Player:
         self._lock = threading.Lock()
         self._stream = None
         self.playing = False
+        self._block: tuple[int, float | None] | None = None   # 最後に渡したブロックの、(先頭のサンプル位置, デバイスで鳴り始める時刻)
+        self._origin = 0                               # 再生・移動を始めた位置（これより前は、見せない）
+        self._reported = 0                             # 見せた位置（戻らないようにする）
 
     # ── 読み込み ──
     @property
@@ -171,63 +202,92 @@ class Player:
         self.audio, self.rate = audio, rate
         self._cache = {1.0: audio.samples}
         self._buf = self._buffer_for(rate)
-        self._pos = 0
+        self._pos = self._origin = self._reported = 0
+        self._block = None
 
     def unload(self):
         self.close()
         self.audio, self._buf, self._cache, self._pos = None, None, {}, 0
+        self._origin = self._reported = 0
+        self._block = None
 
     def _buffer_for(self, rate: float):
         if rate not in self._cache:
             if len(self._cache) > 3:                       # 1.0 以外は直近だけ残す
                 for k in [k for k in self._cache if k != 1.0][:1]:
                     del self._cache[k]
-            self._cache[rate] = stretch(self.audio.samples, self.audio.sr, rate)
+            audio = self.audio
+            assert audio is not None                       # 読み込んだあとにだけ呼ぶ
+            self._cache[rate] = stretch(audio.samples, audio.sr, rate)
         return self._cache[rate]
 
     # ── 位置 ──
     @property
     def position(self) -> float:
         """編集後の時刻（速度 1 倍で数えた秒）。"""
-        if not self.loaded:
+        audio = self.audio
+        if audio is None:
             return 0.0
-        return min(self._pos / self.audio.sr * self.rate, self.audio.duration)
+        return min(self._audible() / audio.sr * self.rate, audio.duration)
+
+    def _audible(self) -> int:
+        """いま聞こえている位置（_buf 上のサンプル）。再生中は、デバイスの時計から推定し、渡した位置を超えず、戻らない。"""
+        pos = self._pos
+        block, stream, audio = self._block, self._stream, self.audio
+        if not self.playing or block is None or block[1] is None or stream is None or audio is None:
+            return pos
+        try:
+            now = float(stream.time)
+        except Exception:
+            return pos
+        est = block[0] + int(round((now - block[1]) * audio.sr))
+        est = min(max(est, self._origin, self._reported), pos)
+        self._reported = est
+        return est
 
     @property
     def source_position(self) -> float:
-        return self.audio.edited_to_source(self.position) if self.loaded else 0.0
+        audio = self.audio
+        return audio.edited_to_source(self.position) if audio is not None else 0.0
 
     @property
     def at_end(self) -> bool:
         return self.loaded and self._buf is not None and self._pos >= len(self._buf)
 
     def seek(self, edited_sec: float):
-        if not self.loaded:
+        audio = self.audio
+        if audio is None:
             return
         with self._lock:
-            n = len(self._buf)
-            self._pos = min(n, max(0, int(round(edited_sec / self.rate * self.audio.sr))))
+            buf = self._buf
+            assert buf is not None                         # 読み込み済みなら、ある
+            n = len(buf)
+            self._pos = min(n, max(0, int(round(edited_sec / self.rate * audio.sr))))
+            self._origin = self._reported = self._pos      # 先に渡してある音は、聞こえ終わるが、位置は、すぐ、ここへ
 
     def seek_source(self, source_sec: float):
-        if self.loaded:
-            self.seek(self.audio.source_to_edited(source_sec))
+        audio = self.audio
+        if audio is not None:
+            self.seek(audio.source_to_edited(source_sec))
 
     def next_cut(self) -> float | None:
         """次のカット点へ。無ければ末尾（再生は止まる）。移動先の編集後の時刻を返す。"""
-        if not self.loaded:
+        audio = self.audio
+        if audio is None:
             return None
         pos = self.position
-        later = [t for t in self.audio.cut_points if t > pos + 0.05]
-        target = later[0] if later else self.audio.duration
+        later = [t for t in audio.cut_points if t > pos + 0.05]
+        target = later[0] if later else audio.duration
         self.seek(target)
         return target
 
     def prev_cut(self) -> float | None:
         """前のカット点へ。カット点の直後なら、その1つ前へ。無ければ先頭。"""
-        if not self.loaded:
+        audio = self.audio
+        if audio is None:
             return None
         pos = self.position
-        earlier = [t for t in self.audio.cut_points if t < pos - PREV_CUT_GRACE]
+        earlier = [t for t in audio.cut_points if t < pos - PREV_CUT_GRACE]
         target = earlier[-1] if earlier else 0.0
         self.seek(target)
         return target
@@ -235,24 +295,31 @@ class Player:
     # ── 速度 ──
     def set_rate(self, rate: float):
         """再生中でも切り替えられる。位置は、切り替えた瞬間の編集後の時刻に合わせ直す。"""
-        if not self.loaded or rate == self.rate:
+        audio = self.audio
+        if audio is None or rate == self.rate:
             self.rate = rate
             return
         buf = self._buffer_for(rate)               # 重い処理は、ロックの外で（この間も再生は進む）
         with self._lock:
-            edited = self._pos / self.audio.sr * self.rate
+            edited = self._pos / audio.sr * self.rate
             self.rate, self._buf = rate, buf
-            self._pos = min(len(buf), int(round(edited / rate * self.audio.sr)))
+            self._pos = min(len(buf), int(round(edited / rate * audio.sr)))
+            self._origin = self._reported = self._pos
 
     # ── 再生・停止 ──
     def play(self):
-        if not self.loaded or self.playing:
+        audio = self.audio
+        if audio is None or self.playing:
             return
         self._drop_stream()                # 末尾で止まったまま残っているストリームがあれば閉じる
         with self._lock:
-            if self._pos >= len(self._buf):
+            buf = self._buf
+            assert buf is not None                         # 読み込み済みなら、ある
+            if self._pos >= len(buf):
                 self._pos = 0
-        self._stream = self._factory(self.audio.sr, self._callback, self._finished)
+            self._origin = self._reported = self._pos
+            self._block = None
+        self._stream = self._factory(audio.sr, self._callback, self._finished)
         self.playing = True
         try:
             self._stream.start()
@@ -280,14 +347,16 @@ class Player:
             except Exception:
                 pass
 
-    def _callback(self, outdata, frames):
+    def _callback(self, outdata, frames, dac_time=None):
         with self._lock:
             buf, a = self._buf, self._pos
+            assert buf is not None                         # ストリームは、読み込み済みのときだけ動く
             b = min(a + frames, len(buf))
             n = b - a
             outdata[:n, 0] = buf[a:b]
             outdata[n:, 0] = 0
             self._pos = b
+            self._block = (a, dac_time)
             if b >= len(buf):
                 self.playing = False
                 return False          # 末尾まで来た: ストリームを止める

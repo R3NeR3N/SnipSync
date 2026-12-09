@@ -3,7 +3,7 @@
     pip install pillow
     python scripts/make_icon.py
 
-理由は DESIGN.md「アプリアイコン」。色は src/snipsync/ui/theme.py のトークンから取る。
+理由は DESIGN.md「アプリアイコン」。色は src/snipsync/gui/theme.py のトークンから取る。
 """
 import sys
 from pathlib import Path
@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
-from snipsync.ui import theme as T  # noqa: E402
+from snipsync.gui import theme as T  # noqa: E402
 
 OUT = ROOT / "src" / "snipsync" / "assets" / "icon"
 BASE = 1024            # 描くときの大きさ。縮小して各サイズを作る（輪郭をなめらかにするため）
