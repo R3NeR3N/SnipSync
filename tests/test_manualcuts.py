@@ -111,7 +111,8 @@ def test_parse_time_reads_the_usual_forms(text, expected):
     assert mc.parse_time(text) == pytest.approx(expected)
 
 
-@pytest.mark.parametrize("text", ["", "abc", "1:75", "-5", "1:2:3:4", "1:30:99", "nan", "1,5", "1:-3"])
+@pytest.mark.parametrize("text", ["", "abc", "1:75", "-5", "1:2:3:4", "1:30:99", "nan", "1,5", "1:-3",
+                                  "inf", "Infinity", "1:2:inf"])          # 無限大は、区間の計算（round）で落ちる
 def test_parse_time_refuses_what_it_cannot_read(text):
     assert mc.parse_time(text) is None
 

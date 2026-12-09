@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from snipsync.core.autoeditor import CUT_SPEED
@@ -95,7 +96,7 @@ def parse_time(text: str) -> float | None:
         nums = [float(p) if p.strip() else 0.0 for p in parts]
     except ValueError:
         return None
-    if any(n < 0 or n != n for n in nums) or any(n >= 60 for n in nums[1:]):
+    if any(n < 0 or not math.isfinite(n) for n in nums) or any(n >= 60 for n in nums[1:]):
         return None
     sec = 0.0
     for n in nums:
