@@ -134,6 +134,14 @@ def test_cues_from_segments_punctuates_when_asked():
     assert all(c.text for c in by_turn)
 
 
+def test_cues_from_segments_punctuates_even_without_line_breaks_or_speakers():
+    """カット区切りオフ・話者なし・改行 0 でも、句読点を付ける設定なら付ける。時刻はセグメントのまま。"""
+    words = seq(("今日は", 0.0), ("説明します", 0.5), ("次に", 0.0), ("進みます", 0.0))
+    cues = cues_from_segments([(0.0, 3.0, "今日は説明します次に進みます", words)], None, max_chars=0, lang="ja",
+                              punctuate=True)
+    assert [(c.start, c.end, c.text) for c in cues] == [(0.0, 3.0, "今日は説明します。次に進みます。")]
+
+
 # ── パイプラインの部品 ──────────────────────────────────────────────────────────────
 def test_language_detection_failure_just_means_no_prompt():
     class Broken:
