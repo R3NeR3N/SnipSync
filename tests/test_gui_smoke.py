@@ -664,6 +664,19 @@ def test_files_panel_cannot_remove_while_running(win, qapp, tmp_path):
     assert win.project.files == []
 
 
+def test_removing_files_with_unsaved_subtitles_asks_first(win, qapp, tmp_path, monkeypatch):
+    """一覧から外すと、そのファイルの字幕は消える。保存していなければ、外す前に確かめる。"""
+    doc = load_media(win, qapp, tmp_path)
+    attach_subs(win, qapp, doc, tmp_path)
+    asked, answer = [], {"ok": False}
+    monkeypatch.setattr(win, "confirm_unsaved", lambda docs=None: asked.append(list(docs or [])) or answer["ok"])
+    win.files.btn_remove.click()
+    assert asked == [[doc]] and win.project.files == [doc]                      # やめた: 外さない
+    answer["ok"] = True
+    win.files.btn_remove.click()
+    assert win.project.files == []
+
+
 # ── 利用者の指摘（2026-10-25）への修正 ─────────────────────────────────────────────────────
 def test_the_waveform_follows_the_playhead_again_after_the_user_zoomed(win, qapp, tmp_path):
     """拡大・移動を操作すると、追いかけを止める。再生を始める・位置を指定する（jumped）たびに、また追いかける。"""

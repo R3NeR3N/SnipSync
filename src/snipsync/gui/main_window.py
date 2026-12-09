@@ -84,7 +84,8 @@ class MainWindow(QMainWindow):
         outer.setSpacing(8)
         outer.addLayout(self._toolbar())
 
-        self.files = FilesPanel(self.tr_, self.project, lambda: not self.run.running)
+        self.files = FilesPanel(self.tr_, self.project, lambda: not self.run.running,
+                                confirm_drop=lambda docs: self.confirm_unsaved(docs))
         self.work = WorkPanel(self.tr_, self.project, self.settings, self.ctx.preview, self.playback, self.ctx.log)
         self.review = ReviewPanel(self.ctx)
         self.settings_panel = SettingsPanel(self.tr_, self.settings, self.ctx.log)
