@@ -152,6 +152,18 @@ def test_a_manual_cut_moves_the_subtitles_and_can_be_taken_back(qapp, tmp_path):
     assert [(c.start, c.end) for c in sub.editor.cues] == [(0.0, 2.0), (5.0, 8.0)] and sub.settings["manual"] == []
 
 
+def test_saving_a_subtitle_cut_keeps_the_subtitles_a_manual_cut_swallowed(qapp, tmp_path):
+    """字幕を消すと同時にカットした印を保存で反映しても、手動のカットに飲まれた字幕は、カットを外すと戻る。"""
+    sub = sub_doc(tmp_path)
+    sub.manual_changed([ManualEdit(4.5, 8.5, CUT)])                   # 「あとの字幕」は、手動のカットに飲まれる
+    assert [c.text for c in sub.editor.cues] == ["最初"]
+    sub.editor.delete_and_cut(0, sub.cut_range(0, 0.1))
+    plan = sub.plan_cuts(overwrite=True)
+    edits = sub.commit_cuts(plan)
+    sub.manual_changed(list(edits))                                    # 手動のカット（4.5〜8.5）だけを外す
+    assert [c.text for c in sub.editor.cues] == ["あとの字幕"]
+
+
 def test_a_manual_cut_over_a_subtitle_drops_it_and_counts(qapp, tmp_path):
     sub = sub_doc(tmp_path)
     out = sub.manual_changed([ManualEdit(4.5, 8.5, CUT)])

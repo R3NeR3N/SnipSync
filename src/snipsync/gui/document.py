@@ -238,8 +238,7 @@ class SubtitleDoc:
         new_tm = TimeMap(new_chunks, tl["tb"])
         saved = tm.duration - new_tm.duration
         clone = CueEditor.from_state(self.editor.export_state())
-        retimer = Retimer(tm, new_tm)
-        clone.retime(retimer, end_fn=retimer.end)
+        clone.retime_lossless(Retimer(tm, new_tm), keep_cuts=False)    # 非可逆の retime は、手動のカットに飲まれた字幕（_dropped）を捨てる
         name = Path(tl["path"]).name if overwrite else dest_name
         return {"editor": clone, "chunks": [list(c) for c in new_chunks], "edits": edits, "count": len(cuts),
                 "saved": max(saved, 0.0), "name": name, "overwrite": overwrite}
