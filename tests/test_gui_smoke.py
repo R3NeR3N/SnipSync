@@ -468,6 +468,50 @@ def test_closing_with_unsaved_subtitles_asks_and_can_be_cancelled(win, qapp, tmp
     assert win.confirm_unsaved() is True
 
 
+def test_closing_while_processing_asks_and_stops_auto_editor(win, qapp, monkeypatch):
+    """処理中に窓を閉じると、確かめる。閉じるなら、止めて、動いている auto-editor を残さず終わらせる。"""
+    from PySide6.QtGui import QCloseEvent
+
+    from snipsync.gui import main_window as mw
+
+    class FakeBox:
+        answer = "cancel"
+
+        def __init__(self, *a):
+            self._btn = {}
+
+        def setWindowTitle(self, *_): ...
+        def setText(self, *_): ...
+
+        def addButton(self, text, role):
+            self._btn[role] = object()
+            return self._btn[role]
+
+        def exec(self):
+            return 0
+
+        def clickedButton(self):
+            return {"cancel": self._btn[QMessageBox.RejectRole], "close": self._btn[QMessageBox.DestructiveRole]}[self.answer]
+
+    killed = []
+    monkeypatch.setattr(mw, "kill_running_children", lambda: killed.append(True))
+    monkeypatch.setattr(mw, "QMessageBox", type("Q", (FakeBox,), {"DestructiveRole": QMessageBox.DestructiveRole,
+                                                                 "RejectRole": QMessageBox.RejectRole}))
+    monkeypatch.setattr(win, "exit_now", lambda: None)
+    win.run.running = True
+    try:
+        ev = QCloseEvent()
+        win.closeEvent(ev)
+        assert not ev.isAccepted() and not win.run.stop_requested and not killed       # やめた: 処理を続ける
+        mw.QMessageBox.answer = "close"
+        ev = QCloseEvent()
+        ev.ignore()
+        win.closeEvent(ev)
+        assert ev.isAccepted() and win.run.stop_requested and killed
+    finally:
+        win.run.running = False
+
+
 def test_the_log_panel_colors_counts_saves_and_clears(win, qapp, tmp_path, monkeypatch):
     lp = win.log_panel
     win.ctx.log("hello", "info")

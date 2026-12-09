@@ -2,6 +2,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
@@ -93,6 +94,18 @@ def _kill_tree(proc):
     except subprocess.TimeoutExpired:
         proc.kill()
 
+_LIVE: set = set()                  # 動いている auto-editor。窓を閉じるとき、背景のスレッドごと捨てられても残らないように止める
+_LIVE_LOCK = threading.Lock()
+
+
+def kill_running_children() -> None:
+    """動いている auto-editor を、すべて止める（窓を閉じるとき。別のプロセスグループなので、放っておくと残る）。"""
+    with _LIVE_LOCK:
+        procs = list(_LIVE)
+    for proc in procs:
+        _kill_tree(proc)
+
+
 def _run_streaming(cmd, *, on_log, should_stop) -> tuple[int, bool]:
     """auto-editor を Popen で起動し stdout を1行ずつ on_log。
     should_stop() が真になったらプロセスツリーを kill して打ち切る。
@@ -107,7 +120,16 @@ def _run_streaming(cmd, *, on_log, should_stop) -> tuple[int, bool]:
         errors="replace",
         creationflags=CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW,
     )
+    with _LIVE_LOCK:
+        _LIVE.add(proc)
+    try:
+        return _follow(proc, on_log=on_log, should_stop=should_stop)
+    finally:
+        with _LIVE_LOCK:
+            _LIVE.discard(proc)
 
+
+def _follow(proc, *, on_log, should_stop) -> tuple[int, bool]:
     stopped = False
 
     assert proc.stdout is not None      # stdout=PIPE で起動したので、必ずある

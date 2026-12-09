@@ -580,6 +580,22 @@ def test_pipeline_tracks_follow_the_output_name_and_leave_another_files_tracks_a
     assert str(dest).replace(chr(92), "/") in res.timeline_path.read_text(encoding="utf-8")
 
 
+def test_running_auto_editor_can_be_killed_from_outside_and_is_forgotten_when_done(monkeypatch):
+    """窓を閉じるとき、背景で動いている auto-editor を止められるように、動いている間だけ覚えておく。"""
+    from snipsync.core import pipeline as pl
+    seen, killed = [], []
+
+    def on_log(line, lvl=""):
+        seen.append(set(pl._LIVE))
+        pl.kill_running_children()
+
+    monkeypatch.setattr(subprocess, "Popen", make_mock_popen(stdout_lines=["progress"]))
+    monkeypatch.setattr(pl, "_kill_tree", lambda proc: killed.append(proc))
+    pl._run_streaming(["ae"], on_log=on_log, should_stop=lambda: False)
+    assert len(seen) == 1 and len(seen[0]) == 1 and killed == list(seen[0])
+    assert not pl._LIVE
+
+
 def test_pipeline_tracks_cleanup_premiere(temp_dirs, monkeypatch):
     """premiere(.xml) は元動画を直接参照し _tracks は不要 → 従来どおり掃除する。"""
     inp, out_dir = temp_dirs
