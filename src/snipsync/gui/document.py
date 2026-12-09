@@ -243,13 +243,11 @@ class SubtitleDoc:
         return {"editor": clone, "chunks": [list(c) for c in new_chunks], "edits": edits, "count": len(cuts),
                 "saved": max(saved, 0.0), "name": name, "overwrite": overwrite}
 
-    def commit_cuts(self, plan: dict, new_path: Path | None = None) -> list:
+    def commit_cuts(self, plan: dict) -> list:
         """保存に成功した。編集内容を、付け直した字幕に差し替え、タイムラインの情報と、手動の区間に、カットを足す。
-        足したカットを返す（本体の手動の区間にも足すため）。"""
+        足したカットを返す（本体の手動の区間にも足すため）。別名保存のタイムラインの名前は、書き直し（SaveService._rewrite）が決める。"""
         self.editor = plan["editor"]
         self.timeline = {**self.timeline, "chunks": plan["chunks"], "export_pending": True}
-        if new_path is not None:
-            self.timeline["path"] = str(new_path)
         manual = manual_from_json(self.settings.get("manual"))
         self.settings = {**self.settings, "manual": manual_to_json(normalize([*manual, *plan["edits"]]))}
         self._tm = None

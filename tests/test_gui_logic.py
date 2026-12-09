@@ -377,6 +377,20 @@ def test_saving_with_cut_marks_asks_first_and_folds_them_into_the_manual_section
     assert "最初" in (tmp_path / "talk.srt").read_text(encoding="utf-8") and "あとの" not in (tmp_path / "talk.srt").read_text(encoding="utf-8")
 
 
+def test_save_as_with_cut_marks_keeps_the_timeline_extension(qapp, tmp_path, monkeypatch):
+    """別名保存で、字幕を消すと同時にカットした印を反映するとき、タイムラインの名前に、字幕の拡張子（.srt）を使わない。"""
+    saver, doc, jobs, rewrites, _ = build_saver(tmp_path, monkeypatch)
+    doc.sub = sub_doc(tmp_path)
+    doc.sub.editor.delete_and_cut(1, doc.sub.cut_range(1, 0.1))
+    assert saver.save_as(doc, tmp_path / "other.srt", lambda plan: True)
+    for _ in range(100):
+        pump(qapp, 20)
+        if not jobs.busy:
+            break
+    assert doc.sub.timeline["path"] == str(tmp_path / "other_snipsynced.fcpxml")
+    assert rewrites and rewrites[0]["timeline"]["path"] == str(tmp_path / "other_snipsynced.fcpxml")
+
+
 def test_save_as_writes_one_format_to_the_chosen_place(qapp, tmp_path, monkeypatch):
     saver, doc, jobs, rewrites, _ = build_saver(tmp_path, monkeypatch)
     doc.sub = sub_doc(tmp_path)
