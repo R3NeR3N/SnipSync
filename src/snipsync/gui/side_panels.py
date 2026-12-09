@@ -80,10 +80,11 @@ class FilesPanel(QFrame):
     openRequested = Signal()
     chosenChanged = Signal()                 # 選んでいるファイルが変わった
 
-    def __init__(self, tr, project, can_edit=lambda: True):
+    def __init__(self, tr, project, can_edit=lambda: True, confirm_drop=lambda docs: True):
         super().__init__()
         self.setObjectName("sidebar")
         self.tr_, self.project, self.can_edit = tr, project, can_edit
+        self.confirm_drop = confirm_drop          # 外すファイルに未保存の字幕があれば確かめる（続けてよければ True）
         self._chosen: list[int] = []
         self._applying = False
         self.setMinimumWidth(170)
@@ -167,8 +168,9 @@ class FilesPanel(QFrame):
         self.chosenChanged.emit()
 
     def _remove_chosen(self) -> None:
-        if self.can_edit():
-            self.project.remove_many([self.project.files.index(d) for d in self.selected_docs()])
+        docs = self.selected_docs()
+        if self.can_edit() and self.confirm_drop(docs):
+            self.project.remove_many([self.project.files.index(d) for d in docs])
 
     def relabel(self) -> None:
         self.title.setText(self.tr_("files_title"))

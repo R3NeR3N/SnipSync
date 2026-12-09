@@ -152,6 +152,18 @@ def test_a_manual_cut_moves_the_subtitles_and_can_be_taken_back(qapp, tmp_path):
     assert [(c.start, c.end) for c in sub.editor.cues] == [(0.0, 2.0), (5.0, 8.0)] and sub.settings["manual"] == []
 
 
+def test_saving_a_subtitle_cut_keeps_the_subtitles_a_manual_cut_swallowed(qapp, tmp_path):
+    """字幕を消すと同時にカットした印を保存で反映しても、手動のカットに飲まれた字幕は、カットを外すと戻る。"""
+    sub = sub_doc(tmp_path)
+    sub.manual_changed([ManualEdit(4.5, 8.5, CUT)])                   # 「あとの字幕」は、手動のカットに飲まれる
+    assert [c.text for c in sub.editor.cues] == ["最初"]
+    sub.editor.delete_and_cut(0, sub.cut_range(0, 0.1))
+    plan = sub.plan_cuts(overwrite=True)
+    edits = sub.commit_cuts(plan)
+    sub.manual_changed(list(edits))                                    # 手動のカット（4.5〜8.5）だけを外す
+    assert [c.text for c in sub.editor.cues] == ["あとの字幕"]
+
+
 def test_a_manual_cut_over_a_subtitle_drops_it_and_counts(qapp, tmp_path):
     sub = sub_doc(tmp_path)
     out = sub.manual_changed([ManualEdit(4.5, 8.5, CUT)])
@@ -365,6 +377,20 @@ def test_saving_with_cut_marks_asks_first_and_folds_them_into_the_manual_section
     assert "最初" in (tmp_path / "talk.srt").read_text(encoding="utf-8") and "あとの" not in (tmp_path / "talk.srt").read_text(encoding="utf-8")
 
 
+def test_save_as_with_cut_marks_keeps_the_timeline_extension(qapp, tmp_path, monkeypatch):
+    """別名保存で、字幕を消すと同時にカットした印を反映するとき、タイムラインの名前に、字幕の拡張子（.srt）を使わない。"""
+    saver, doc, jobs, rewrites, _ = build_saver(tmp_path, monkeypatch)
+    doc.sub = sub_doc(tmp_path)
+    doc.sub.editor.delete_and_cut(1, doc.sub.cut_range(1, 0.1))
+    assert saver.save_as(doc, tmp_path / "other.srt", lambda plan: True)
+    for _ in range(100):
+        pump(qapp, 20)
+        if not jobs.busy:
+            break
+    assert doc.sub.timeline["path"] == str(tmp_path / "other_snipsynced.fcpxml")
+    assert rewrites and rewrites[0]["timeline"]["path"] == str(tmp_path / "other_snipsynced.fcpxml")
+
+
 def test_save_as_writes_one_format_to_the_chosen_place(qapp, tmp_path, monkeypatch):
     saver, doc, jobs, rewrites, _ = build_saver(tmp_path, monkeypatch)
     doc.sub = sub_doc(tmp_path)
@@ -447,3 +473,26 @@ def test_the_vendor_is_read_from_the_pci_id_and_software_adapters_are_ignored():
     amd_only = [g for g in found if g.vendor == "amd"]
     assert summarize(amd_only, False) == ("unsupported", "AMD Radeon(TM) Graphics")
     assert summarize([], False) == ("none", "")
+
+
+def test_batch_output_names_are_unique_per_output_folder(tmp_path):
+    """同じフォルダーの clip.mp4 と clip.wav は、出力先を指定しなくても、同じ名前に書かない。"""
+    from snipsync.gui.runner import batch_out_stems
+    a, b, c = tmp_path / "clip.mp4", tmp_path / "clip.wav", tmp_path / "sub" / "clip.mp4"
+    assert batch_out_stems([a, b, c], None) == ["clip_1", "clip_2", None]       # 別のフォルダーなら、ぶつからない
+    assert batch_out_stems([a, c], tmp_path / "out") == ["clip_1", "clip_2"]     # 出力先が同じなら、フォルダーが違っても
+    assert batch_out_stems([a], None) == [None]
+
+
+def test_every_setting_survives_the_round_trip_through_last_used():
+    """設定の欄（Settings）と、保存するキー（presets.SETTING_KEYS）がずれると、その設定は起動のたびに既定へ戻る。"""
+    from snipsync.gui.settings import Settings
+    from snipsync.presets import SETTING_KEYS, set_last_used
+    assert set(SETTING_KEYS) == set(Settings.__dataclass_fields__)
+    model = SettingsModel()
+    model.set(language="en", multilingual=True, review=False)
+    store = {"last_used": {}, "presets": {}}
+    set_last_used(store, model.to_dict())
+    again = SettingsModel()
+    again.apply_dict(store["last_used"])
+    assert (again.language, again.multilingual, again.review) == ("en", True, False)

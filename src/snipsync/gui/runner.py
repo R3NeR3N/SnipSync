@@ -76,6 +76,13 @@ class JobQueue(QObject):
 MODEL_IDLE_MS = 10 * 60 * 1000       # 処理が終わってから、モデルを手放すまで
 
 
+def batch_out_stems(inputs: list[Path], shared_out: Path | None) -> list[str | None]:
+    """一括処理の、ファイルごとの出力名の幹。同じ出力先で幹がぶつかるファイルだけ「幹_番号」にする（それ以外は None）。
+    出力先を指定しないときは、入力のフォルダーが出力先なので、フォルダーごとに比べる。"""
+    keys = [(shared_out or p.parent, p.stem) for p in inputs]
+    return [f"{p.stem}_{i}" if keys.count(k) > 1 else None for i, (p, k) in enumerate(zip(inputs, keys, strict=True), start=1)]
+
+
 class RunController(QObject):
     stateChanged = Signal()                 # 処理中かどうか・何件目か
     detail = Signal(str, float)             # 進み具合の文言と、割合（0〜1。分からなければ -1。文言が空なら、表示を消す）
@@ -163,7 +170,7 @@ class RunController(QObject):
             return 0, len(files)
         shared_out = Path(output_dir).resolve() if output_dir else None
         run_name = run_folder_name(params.model_size, datetime.now(), with_model=params.do_srt) if run_folder else None
-        stems = [p.stem for _d, p, _m, _j in files]
+        stems = batch_out_stems([p for _d, p, _m, _j in files], shared_out)
         model_cache = self.model_cache                  # バッチ中も、次の処理でも、Whisper モデルを読み込み直さない
         finished = 0
         total = len(files)
@@ -183,7 +190,7 @@ class RunController(QObject):
                     self._post(lambda doc=doc: doc.set_status(FAILED))
                     continue
                 log(tr("log_outdir", out_dir), "muted")
-            stem = f"{inp.stem}_{idx}" if (shared_out and stems.count(inp.stem) > 1) else None
+            stem = stems[idx - 1]
             log(tr("log_batch_item", idx, total, inp.name) if total > 1 else tr("log_input", inp.name), "info")
             result = run_pipeline(ae_path, inp, out_dir, dataclasses.replace(file_params, out_stem=stem),
                                   on_log=log, should_stop=lambda: self.stop_requested, tr=tr,

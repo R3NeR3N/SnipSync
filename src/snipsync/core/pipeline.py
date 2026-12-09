@@ -2,6 +2,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
@@ -93,6 +94,18 @@ def _kill_tree(proc):
     except subprocess.TimeoutExpired:
         proc.kill()
 
+_LIVE: set = set()                  # 動いている auto-editor。窓を閉じるとき、背景のスレッドごと捨てられても残らないように止める
+_LIVE_LOCK = threading.Lock()
+
+
+def kill_running_children() -> None:
+    """動いている auto-editor を、すべて止める（窓を閉じるとき。別のプロセスグループなので、放っておくと残る）。"""
+    with _LIVE_LOCK:
+        procs = list(_LIVE)
+    for proc in procs:
+        _kill_tree(proc)
+
+
 def _run_streaming(cmd, *, on_log, should_stop) -> tuple[int, bool]:
     """auto-editor を Popen で起動し stdout を1行ずつ on_log。
     should_stop() が真になったらプロセスツリーを kill して打ち切る。
@@ -107,7 +120,16 @@ def _run_streaming(cmd, *, on_log, should_stop) -> tuple[int, bool]:
         errors="replace",
         creationflags=CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW,
     )
+    with _LIVE_LOCK:
+        _LIVE.add(proc)
+    try:
+        return _follow(proc, on_log=on_log, should_stop=should_stop)
+    finally:
+        with _LIVE_LOCK:
+            _LIVE.discard(proc)
 
+
+def _follow(proc, *, on_log, should_stop) -> tuple[int, bool]:
     stopped = False
 
     assert proc.stdout is not None      # stdout=PIPE で起動したので、必ずある
@@ -666,7 +688,7 @@ def run_pipeline(
                 # 既に .fcpxml と同じ場所にある → 参照アセットとしてそのまま残す
                 tracks_keep_in_place = True
             else:
-                dest = out_dir / tracks_dir.name
+                dest = out_dir / f"{name}_tracks"       # 出力名に合わせる（幹が同じ別のファイルの _tracks を上書きしない）
                 try:
                     if dest.exists():
                         shutil.rmtree(dest, ignore_errors=True)
@@ -774,8 +796,9 @@ def run_pipeline(
 
                     # モデルの取得は、デコードの試行（GPU 失敗時の CPU やり直し）より前に1回だけ行う。
                     # 取得の停止や失敗が「GPU の失敗」と取り違えられ、同じ取得をやり直さないようにするため。
+                    # 別の装置（GPU）で読み込んだモデルが残っていても、ここは飛ばさない（取得済みなら、フォルダを返すだけ）。
                     model_path = params.model_size
-                    if transcribe is None and not (model_cache and any(k[0] == params.model_size for k in model_cache)):
+                    if transcribe is None:
                         if needs_download(params.model_size):
                             on_log(tr("log_model_download", spec.source), "info")
                         model_path = prepare_model(

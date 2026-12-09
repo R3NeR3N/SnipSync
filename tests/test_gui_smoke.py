@@ -420,6 +420,25 @@ def test_dropping_files_replaces_the_list_and_dropping_a_subtitle_opens_it(win, 
     assert win.project.current.sub is not None and win.project.current.sub.editor.cue(0).text == "こんにちは"
 
 
+def test_reopening_an_srt_without_its_video_goes_to_its_own_entry(win, qapp, tmp_path):
+    """元の動画が無い .srt を開き直したら、その .srt の欄に載せる（いま選んでいる別のファイルを上書きしない）。"""
+    srt = tmp_path / "solo.srt"
+    srt.write_text("1\n00:00:00,000 --> 00:00:01,000\nこんにちは\n", encoding="utf-8")
+    assert win.open_subtitle_path(srt)
+    pump(qapp)
+    (tmp_path / "other.wav").write_bytes(b"")
+    win.project.add_files([str(tmp_path / "other.wav")])                    # 一覧に足す（選び直さない）
+    win.project.select(win.project.index_of(str(tmp_path / "other.wav")))
+    pump(qapp)
+    other = win.project.current
+    assert other.name == "other.wav" and len(win.project.files) == 2
+    assert win.open_subtitle_path(srt)
+    pump(qapp)
+    assert other.sub is None
+    solo = win.project.doc_for(str(srt))
+    assert solo is not None and solo.sub is not None and win.project.current is solo
+
+
 def test_opening_a_session_restores_the_source_the_manual_cuts_and_the_subtitles(win, qapp, tmp_path):
     media = tmp_path / "talk.wav"
     media.write_bytes(b"")
@@ -466,6 +485,50 @@ def test_closing_with_unsaved_subtitles_asks_and_can_be_cancelled(win, qapp, tmp
     assert win.confirm_unsaved() is False
     mw.QMessageBox.answer = "discard"
     assert win.confirm_unsaved() is True
+
+
+def test_closing_while_processing_asks_and_stops_auto_editor(win, qapp, monkeypatch):
+    """処理中に窓を閉じると、確かめる。閉じるなら、止めて、動いている auto-editor を残さず終わらせる。"""
+    from PySide6.QtGui import QCloseEvent
+
+    from snipsync.gui import main_window as mw
+
+    class FakeBox:
+        answer = "cancel"
+
+        def __init__(self, *a):
+            self._btn = {}
+
+        def setWindowTitle(self, *_): ...
+        def setText(self, *_): ...
+
+        def addButton(self, text, role):
+            self._btn[role] = object()
+            return self._btn[role]
+
+        def exec(self):
+            return 0
+
+        def clickedButton(self):
+            return {"cancel": self._btn[QMessageBox.RejectRole], "close": self._btn[QMessageBox.DestructiveRole]}[self.answer]
+
+    killed = []
+    monkeypatch.setattr(mw, "kill_running_children", lambda: killed.append(True))
+    monkeypatch.setattr(mw, "QMessageBox", type("Q", (FakeBox,), {"DestructiveRole": QMessageBox.DestructiveRole,
+                                                                 "RejectRole": QMessageBox.RejectRole}))
+    monkeypatch.setattr(win, "exit_now", lambda: None)
+    win.run.running = True
+    try:
+        ev = QCloseEvent()
+        win.closeEvent(ev)
+        assert not ev.isAccepted() and not win.run.stop_requested and not killed       # やめた: 処理を続ける
+        mw.QMessageBox.answer = "close"
+        ev = QCloseEvent()
+        ev.ignore()
+        win.closeEvent(ev)
+        assert ev.isAccepted() and win.run.stop_requested and killed
+    finally:
+        win.run.running = False
 
 
 def test_the_log_panel_colors_counts_saves_and_clears(win, qapp, tmp_path, monkeypatch):
@@ -597,6 +660,19 @@ def test_files_panel_cannot_remove_while_running(win, qapp, tmp_path):
     win.files.btn_remove.click()
     assert len(win.project.files) == 1
     win.run.running = False
+    win.files.btn_remove.click()
+    assert win.project.files == []
+
+
+def test_removing_files_with_unsaved_subtitles_asks_first(win, qapp, tmp_path, monkeypatch):
+    """一覧から外すと、そのファイルの字幕は消える。保存していなければ、外す前に確かめる。"""
+    doc = load_media(win, qapp, tmp_path)
+    attach_subs(win, qapp, doc, tmp_path)
+    asked, answer = [], {"ok": False}
+    monkeypatch.setattr(win, "confirm_unsaved", lambda docs=None: asked.append(list(docs or [])) or answer["ok"])
+    win.files.btn_remove.click()
+    assert asked == [[doc]] and win.project.files == [doc]                      # やめた: 外さない
+    answer["ok"] = True
     win.files.btn_remove.click()
     assert win.project.files == []
 

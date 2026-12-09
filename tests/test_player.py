@@ -166,6 +166,23 @@ def test_rate_change_keeps_the_same_moment(player):
     assert player.position == pytest.approx(3.0, abs=0.02)
 
 
+def test_a_file_switch_during_a_rate_change_does_not_mix_in_the_old_sound(player, monkeypatch):
+    """倍速の変換（背景のスレッド）の途中で、別のファイルに替えたら、変換した古い音を、新しいファイルに混ぜない。"""
+    real = pl.stretch
+    new_audio = make_audio()
+    new_audio.samples = new_audio.samples * 0 + 0.5                # 区別できる音
+
+    def stretch_then_switch(samples, sr, rate):
+        out = real(samples, sr, rate)
+        player.load(new_audio)                                      # 画面のスレッドが、変換中にファイルを替えた
+        return out
+
+    monkeypatch.setattr(pl, "stretch", stretch_then_switch)
+    player.set_rate(2.0)
+    assert player.audio is new_audio and player.rate == 1.0
+    assert player._buf is new_audio.samples and 2.0 not in player._cache
+
+
 def test_rate_change_while_playing_is_picked_up_by_the_running_stream(player):
     player.play()
     s = player.streams[0]

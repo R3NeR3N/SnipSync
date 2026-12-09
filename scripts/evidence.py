@@ -26,7 +26,7 @@ os.environ["APPDATA"] = tempfile.mkdtemp(prefix="snipsync-evidence-")  # 利用�
 sys.path.insert(0, str(ROOT / "src"))
 
 import numpy as np  # noqa: E402
-from PySide6.QtCore import QtMsgType, qInstallMessageHandler  # noqa: E402
+from PySide6.QtCore import QTimer, QtMsgType, qInstallMessageHandler  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from snipsync.core.subtitles import Cue  # noqa: E402
@@ -109,6 +109,21 @@ def scenario(app, work: Path):
     pump(app)
     shot(dlg, "shortcuts", "ショートカットの一覧")
     dlg.close()
+
+    def shoot_and_cancel():                 # 確認の窓は exec() で待つので、出たあとに撮って、閉じる
+        box = app.activeModalWidget()
+        if box is None:
+            QTimer.singleShot(100, shoot_and_cancel)
+            return
+        shot(box, "close-busy", "処理中に窓を閉じようとしたときの確認")
+        box.reject()
+
+    win.run.running = True
+    QTimer.singleShot(300, shoot_and_cancel)
+    stopped = win.confirm_busy()
+    win.run.running = False
+    if stopped:
+        raise RuntimeError("確認の窓を閉じただけで、止めて閉じる側に進んだ")
 
     win.tr_.set_lang("en")
     pump(app)

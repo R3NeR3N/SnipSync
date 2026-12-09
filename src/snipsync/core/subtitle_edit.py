@@ -73,9 +73,15 @@ class CueEditor:
         return (tuple((i.cue.start, i.cue.end, i.cue.text, i.cue.speaker, i.ids) for i in self._items),
                 tuple(sorted(self.names.items())), tuple(self._cuts))
 
-    def _restore(self, state):
-        items, names, cuts = state
-        self._items = [_Item(Cue(s, e, t, sp), ids) for s, e, t, sp, ids in items]
+    def _snapshot(self):
+        """元に戻す・やり直す用。_state() に、字幕ごとの元の動画の秒（src・len0）を足したもの。
+        src を捨てると、あとで手動のカットを外しても、短くなった字幕が元の長さに戻らない。"""
+        return (tuple((i.cue.start, i.cue.end, i.cue.text, i.cue.speaker, i.ids, i.src, i.len0) for i in self._items),
+                tuple(sorted(self.names.items())), tuple(self._cuts))
+
+    def _restore(self, snapshot):
+        items, names, cuts = snapshot
+        self._items = [_Item(Cue(s, e, t, sp), ids, src, len0) for s, e, t, sp, ids, src, len0 in items]
         self.names = dict(names)
         self._cuts = list(cuts)
 
@@ -83,7 +89,7 @@ class CueEditor:
         """変更の直前に呼ぶ。key が前回と同じ（同じ件の文字入力が続いている）ときは、まとめて1回分にする。"""
         if key is not None and key == self._last_key:
             return
-        self._undo.append(self._state())
+        self._undo.append(self._snapshot())
         self._undo_ticks.append(next_tick())
         del self._undo[:-MAX_HISTORY]
         del self._undo_ticks[:-MAX_HISTORY]
@@ -222,7 +228,7 @@ class CueEditor:
     def undo(self) -> bool:
         if not self._undo:
             return False
-        self._redo.append(self._state())
+        self._redo.append(self._snapshot())
         self._redo_ticks.append(self._undo_ticks.pop())
         self._restore(self._undo.pop())
         self._break()
@@ -231,7 +237,7 @@ class CueEditor:
     def redo(self) -> bool:
         if not self._redo:
             return False
-        self._undo.append(self._state())
+        self._undo.append(self._snapshot())
         self._undo_ticks.append(self._redo_ticks.pop())
         self._restore(self._redo.pop())
         self._break()
@@ -326,7 +332,9 @@ class CueEditor:
         for k in range(lo, hi + 1):
             ids |= set(self._items[k].ids)
         self._push()
-        restored = [_Item(Cue(o.start, o.end, o.text, o.speaker), (n,))
+        known = len(self._orig_src) == len(self._orig)            # 手動のカットで付け直したあとは、元の字幕の元の動画の秒が分かる
+        restored = [_Item(Cue(o.start, o.end, o.text, o.speaker), (n,),
+                          self._orig_src[n] if known else None, o.end - o.start if known else 0.0)
                     for n in sorted(ids) for o in [self._orig[n]]]
         self._items[lo:hi + 1] = restored
         self._break()

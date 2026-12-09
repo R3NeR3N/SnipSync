@@ -291,6 +291,38 @@ def test_the_original_for_revert_is_also_restored_when_the_cut_is_taken_away():
     assert [not ed.is_changed(i) for i in range(len(ed))] == [True] * 4
 
 
+ORIGINAL_FOUR = [("前", 0.5, 1.5), ("カットの中", 2.5, 3.5), ("半分かかる", 4.0, 6.0), ("あと", 8.0, 9.0)]
+
+
+def test_undo_keeps_where_each_cue_came_from_so_the_cut_can_still_be_taken_away():
+    """元に戻すで、字幕の「元の動画の秒」を捨てると、カットを外しても、短くなった字幕が元の長さに戻らない。"""
+    ed = _four_cues()
+    tl = _retime_to(ed, _timeline(), [ManualEdit(2.0, 5.0, CUT)])
+    ed.set_text(0, "x")
+    ed.undo()
+    _retime_to(ed, tl, [])
+    assert [(c.text, c.start, c.end) for c in ed.cues] == ORIGINAL_FOUR
+
+
+def test_redo_keeps_where_each_cue_came_from_too():
+    ed = _four_cues()
+    tl = _retime_to(ed, _timeline(), [ManualEdit(2.0, 5.0, CUT)])
+    ed.set_text(0, "x")
+    ed.undo()
+    ed.redo()
+    _retime_to(ed, tl, [])
+    assert [(c.start, c.end) for c in ed.cues] == [(s, e) for _t, s, e in ORIGINAL_FOUR]
+
+
+def test_revert_after_a_cut_still_lets_the_cut_be_taken_away():
+    ed = _four_cues()
+    tl = _retime_to(ed, _timeline(), [ManualEdit(2.0, 5.0, CUT)])
+    ed.set_text(1, "直した")                                                        # 短くなった「半分かかる」
+    ed.revert(1)
+    _retime_to(ed, tl, [])
+    assert [(c.text, c.start, c.end) for c in ed.cues] == ORIGINAL_FOUR
+
+
 def test_dropped_cues_survive_a_session_round_trip(tmp_path):
     ed = _four_cues()
     tl = _retime_to(ed, _timeline(), [ManualEdit(2.0, 5.0, CUT)])

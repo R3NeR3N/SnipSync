@@ -202,6 +202,7 @@ class Player:
         self.audio, self.rate = audio, rate
         self._cache = {1.0: audio.samples}
         self._buf = self._buffer_for(rate)
+        self._remember(rate, self._buf)
         self._pos = self._origin = self._reported = 0
         self._block = None
 
@@ -212,14 +213,18 @@ class Player:
         self._block = None
 
     def _buffer_for(self, rate: float):
-        if rate not in self._cache:
-            if len(self._cache) > 3:                       # 1.0 以外は直近だけ残す
-                for k in [k for k in self._cache if k != 1.0][:1]:
-                    del self._cache[k]
-            audio = self.audio
-            assert audio is not None                       # 読み込んだあとにだけ呼ぶ
-            self._cache[rate] = stretch(audio.samples, audio.sr, rate)
-        return self._cache[rate]
+        audio, cache = self.audio, self._cache
+        assert audio is not None                           # 読み込んだあとにだけ呼ぶ
+        buf = cache.get(rate)
+        if buf is None:
+            buf = stretch(audio.samples, audio.sr, rate)
+        return buf
+
+    def _remember(self, rate: float, buf) -> None:
+        if rate not in self._cache and len(self._cache) > 3:      # 1.0 以外は直近だけ残す
+            for k in [k for k in self._cache if k != 1.0][:1]:
+                del self._cache[k]
+        self._cache[rate] = buf
 
     # ── 位置 ──
     @property
@@ -301,6 +306,9 @@ class Player:
             return
         buf = self._buffer_for(rate)               # 重い処理は、ロックの外で（この間も再生は進む）
         with self._lock:
+            if self.audio is not audio:            # 変換の間に、別のファイルへ替わった（外された）。古い音を混ぜない
+                return
+            self._remember(rate, buf)
             edited = self._pos / audio.sr * self.rate
             self.rate, self._buf = rate, buf
             self._pos = min(len(buf), int(round(edited / rate * audio.sr)))

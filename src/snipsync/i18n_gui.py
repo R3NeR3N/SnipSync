@@ -73,6 +73,9 @@ GUI_JA = {
     "rv_confirm_discard": "保存しない",
     "rv_confirm_cancel": "キャンセル",
     "rv_confirm_save": "保存する",
+    "close_busy_title": "処理中です",
+    "close_busy_ask": "処理（または、タイムラインの書き直し）の途中です。止めて閉じますか。途中のファイルは、できあがりません。",
+    "close_busy_stop": "止めて閉じる",
 }
 
 GUI_EN = {
@@ -145,6 +148,9 @@ GUI_EN = {
     "rv_confirm_discard": "Don't save",
     "rv_confirm_cancel": "Cancel",
     "rv_confirm_save": "Save",
+    "close_busy_title": "Still processing",
+    "close_busy_ask": "Processing (or a timeline rewrite) is still running. Stop it and close? Unfinished files will not be written.",
+    "close_busy_stop": "Stop and close",
 }
 
 

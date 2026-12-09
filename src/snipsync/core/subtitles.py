@@ -557,6 +557,8 @@ def cues_from_segments(segments, turns=None, *, max_chars: int = 0, max_lines: i
             if made:
                 cues.extend(made)
                 continue
+        if words and punctuate:                       # 区切りも話者も要らないとき: 時刻はセグメントのまま、句読点だけ付ける
+            text = "".join(w[2] for w in punctuate_words(words, lang)).strip() or text
         spk = speaker_for_span(start, end, turns) if turns else None
         cues.append(Cue(start, end, text, spk))
     return cues

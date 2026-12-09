@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 from snipsync.buildinfo import get_build, version_label
 from snipsync.core.autoeditor import MEDIA_EXTS
 from snipsync.core.manualcuts import from_json as manual_from_json
+from snipsync.core.pipeline import kill_running_children
 from snipsync.core.session import SessionError
 from snipsync.gui import theme as T
 from snipsync.gui.context import Context
@@ -83,7 +84,8 @@ class MainWindow(QMainWindow):
         outer.setSpacing(8)
         outer.addLayout(self._toolbar())
 
-        self.files = FilesPanel(self.tr_, self.project, lambda: not self.run.running)
+        self.files = FilesPanel(self.tr_, self.project, lambda: not self.run.running,
+                                confirm_drop=lambda docs: self.confirm_unsaved(docs))
         self.work = WorkPanel(self.tr_, self.project, self.settings, self.ctx.preview, self.playback, self.ctx.log)
         self.review = ReviewPanel(self.ctx)
         self.settings_panel = SettingsPanel(self.tr_, self.settings, self.ctx.log)
@@ -315,9 +317,12 @@ class MainWindow(QMainWindow):
             self.project.select(self.project.index_of(source))
             doc.reset_manual(manual_from_json(sub.settings.get("manual")))
         else:
-            added = self.project.add_files([str(path)])
-            doc = self.project.files[-1] if added else self.project.current
-            self.project.select(len(self.project.files) - 1)
+            self.project.add_files([str(path)])
+            index = self.project.index_of(str(path))          # 開き直しなら、すでにある欄（いま選んでいる別のファイルではない）
+            if index is None:
+                return False
+            doc = self.project.files[index]
+            self.project.select(index)
         doc.sub = sub
         doc.set_status(SAVED)
         doc.changed.emit("subs")
@@ -443,11 +448,26 @@ class MainWindow(QMainWindow):
         self._forced_close = True
         self.close()
 
+    def confirm_busy(self) -> bool:
+        """処理・書き直しの途中なら、止めて閉じてよいかを確かめる（閉じてよければ True）。"""
+        if not (self.run.running or self.ctx.jobs.busy):
+            return True
+        box = QMessageBox(self)
+        box.setWindowTitle(self.tr_("close_busy_title"))
+        box.setText(self.tr_("close_busy_ask"))
+        stop = box.addButton(self.tr_("close_busy_stop"), QMessageBox.DestructiveRole)
+        box.addButton(self.tr_("rv_confirm_cancel"), QMessageBox.RejectRole)
+        box.exec()
+        return box.clickedButton() is stop
+
     def closeEvent(self, e) -> None:
-        self.playback.close()
-        if not getattr(self, "_forced_close", False) and not self.confirm_unsaved():
+        forced = getattr(self, "_forced_close", False)
+        if not forced and not (self.confirm_busy() and self.confirm_unsaved()):
             e.ignore()
             return
+        self.playback.close()
+        self.run.stop()
+        kill_running_children()             # 背景のスレッドは、閉じると捨てられる。auto-editor は別のプロセスなので、ここで止める
         self.exit_now()
         e.accept()
 
