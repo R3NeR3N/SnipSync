@@ -158,8 +158,10 @@ def merge_result(lines: list[Line], raw: dict[int, str]) -> tuple[dict[int, str]
     accepted, fallback = {}, 0
     for ln in lines:
         fixed = raw.get(ln.id)
-        if fixed is not None and ln.label and fixed.startswith(f"{ln.label}｜"):
-            fixed = fixed[len(ln.label) + 1:]
+        if fixed is not None and ln.label:
+            m = re.match(rf"\s*{re.escape(ln.label)}\s*[｜|\t]\s*", fixed)
+            if m:
+                fixed = fixed[m.end():]
         if fixed is not None and acceptable(ln.text, fixed):
             accepted[ln.id] = fixed
         else:

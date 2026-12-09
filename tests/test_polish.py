@@ -276,3 +276,11 @@ def test_the_local_llm_request_ignores_system_and_environment_proxies(monkeypatc
     assert polish._default_open(object(), 1) == "response"
     proxies = [h for h in seen["handlers"] if isinstance(h, urllib.request.ProxyHandler)]
     assert len(proxies) == 1 and proxies[0].proxies == {}      # 空の ProxyHandler: プロキシを通さない
+
+
+@pytest.mark.parametrize("echo", ["話者1|今日は、説明します。", "話者1 ｜ 今日は、説明します。", "話者1\t今日は、説明します。"])
+def test_merge_result_strips_an_echoed_speaker_name_with_any_separator(echo):
+    """_LINE は「｜」「|」タブのどれも区切りとして読む。話者名を外すときも、同じ区切りを認める。"""
+    lines = [polish.Line(1, "話者1", 0, "今日は説明します")]
+    ok, bad = polish.merge_result(lines, {1: echo})
+    assert ok == {1: "今日は、説明します。"} and bad == 0
