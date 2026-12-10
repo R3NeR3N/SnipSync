@@ -34,6 +34,30 @@ fn the_length_of_a_two_second_wav_is_two_seconds() {
     assert_eq!(d.unwrap(), Some(2.0));
 }
 
+/// URL を渡されても、FFmpeg がネットに接続しにいかない。
+/// （.m3u8 の再生リストが指す URL は、制限しなくても FFmpeg 自身が開かなかった。2026-12-10 に実測）
+#[test]
+fn a_url_cannot_make_ffmpeg_reach_the_network() {
+    use std::net::TcpListener;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let reached = Arc::new(AtomicBool::new(false));
+    let flag = Arc::clone(&reached);
+    std::thread::spawn(move || {
+        // 接続されたら印を付けて、すぐ切る（FFmpeg を待たせない）。
+        if listener.accept().is_ok() {
+            flag.store(true, Ordering::SeqCst);
+        }
+    });
+    let url = PathBuf::from(format!("http://127.0.0.1:{port}/a.wav"));
+    assert!(snipsync_media::duration(&url).is_err());
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    assert!(!reached.load(Ordering::SeqCst));
+}
+
 #[test]
 fn a_missing_file_is_an_error() {
     assert!(snipsync_media::duration(&PathBuf::from("no-such-file.wav")).is_err());
