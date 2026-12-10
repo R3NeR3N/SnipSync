@@ -10,6 +10,7 @@ pub mod gapfill;
 pub mod manualcuts;
 pub mod mixedlang;
 pub mod nle;
+pub mod polish;
 pub mod punctuation;
 pub mod pyround;
 pub mod pystr;
