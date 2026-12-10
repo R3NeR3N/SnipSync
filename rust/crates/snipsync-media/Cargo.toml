@@ -8,6 +8,8 @@ publish.workspace = true
 
 [dependencies]
 ffmpeg-next = "9.1.0"
+# 再生（Phase 2C）。cpal は Windows では WASAPI で鳴らす。区間・時刻の対応は snipsync-core のものを使う。
+cpal = "0.18.2"
 snipsync-core = { path = "../snipsync-core" }
 
 [dev-dependencies]

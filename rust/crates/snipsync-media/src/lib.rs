@@ -26,3 +26,7 @@ pub fn duration(path: &Path) -> Result<Option<f64>, ffmpeg::Error> {
     let d = input.duration();
     Ok((d > 0).then(|| d as f64 / f64::from(ffmpeg::ffi::AV_TIME_BASE)))
 }
+
+// 再生（Phase 2C）
+pub mod player;
+pub mod stretch;
