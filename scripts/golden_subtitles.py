@@ -214,7 +214,8 @@ def wrap_cases(rng: random.Random, texts: dict[str, list[str]]) -> list:
         for text in items:
             lang = {"ja": "ja", "zh": "zh", "en": "en", "mixed": None}[group]
             for max_chars in sorted({-1, 0, 1, 2, rng.randint(3, 8), rng.randint(9, 16), 20, 42}):
-                for hint in {lang, rng.choice(LANGS)}:
+                # 重なりを除くのに集合を使うと、並びが実行ごとに変わる（文字列のハッシュが毎回違う）ので、dict で順を保つ
+                for hint in dict.fromkeys([lang, rng.choice(LANGS)]):
                     out.append({"text": text, "max_chars": max_chars, "lang": hint,
                                 "out": st.wrap_text(text, max_chars, hint)})
     extra = ["  前後に空白  ", "　全角の空白　", "\x1c制御の空白\x1f", "a b  c   d", " ", "",
