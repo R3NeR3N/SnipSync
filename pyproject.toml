@@ -65,6 +65,8 @@ exclude = ["src/snipsync/gui"]
 line-length = 100
 target-version = "py310"
 src = ["src", "tests"]
+# Rust のビルドの出力。whisper.cpp の Python のスクリプトを展開して置くので、.gitignore に頼らず外す（PITFALLS 2026-12-11）
+extend-exclude = ["rust/target"]
 
 [tool.ruff.lint.per-file-ignores]
 # app.py は faster_whisper を import する前に環境変数を設定する必要がある（E402 を許可）
