@@ -8,7 +8,7 @@ import { useT } from "../i18n/useT";
 import { log, setSettingsTab } from "../state/actions";
 import { appStore, useApp, type Settings, type SettingsTab } from "../state/app";
 import { applyPreset, changeSetting, deletePreset, savePreset, usePrefs } from "../state/prefs";
-import { enabledFields, formatG, LANGUAGES, SPEAKER_COUNTS, type Caps } from "../state/settings";
+import { enabledFields, formatG, gpuTexts, LANGUAGES, SPEAKER_COUNTS, type Caps } from "../state/settings";
 import { toFixedHalfEven } from "../util/py";
 import { Button, Field, Segmented, SliderRow, Switch } from "./controls";
 import { PromptDialog } from "./settings/PromptDialog";
@@ -82,6 +82,7 @@ function SubsTab({ s, caps }: Props) {
   const tr = useT();
   const on = enabledFields(s, caps);
   const langNames = tr.options("language_names");
+  const gpu = gpuTexts(tr.lang, caps);
   return (
     <>
       <Field tip={tr("tip_srt")}>
@@ -118,8 +119,7 @@ function SubsTab({ s, caps }: Props) {
           label={tr("f_multilingual")}
         />
       </Field>
-      {/* Rust 版は CPU だけで文字起こしする（GPU の部品をまだ移していない）ので、補足は「GPU が見つかりません」 */}
-      <Field caption={tr("gpu_cap_none")} tip={tr("tip_gpu")}>
+      <Field caption={gpu.caption} tip={gpu.tip}>
         <div className="row gap6">
           <Switch checked={s.gpu} disabled={!on.gpu} onChange={(v) => changeSetting("gpu", v)} label={tr("f_gpu")} />
           <Button kind="ghost" title={tr("tip_gpu_folder")} onClick={() => void runCommands.openGpuFolder()}>

@@ -173,7 +173,8 @@ export function mockRun(cmd: string, args: Record<string, unknown>): unknown {
       store.layout = { ...(args.layout as Layout), window: null };
       return null;
     case "run_caps":
-      return { whisper: true, cuda: false, sherpa: true, languageFixedModels: ["distil-en", "kotoba-ja"] };
+      // 配布物は Vulkan 版（GPU の欄を押せる）
+      return { whisper: true, cuda: true, sherpa: true, languageFixedModels: ["distil-en", "kotoba-ja"] };
     case "start_run": {
       const req = args.request as RunRequest;
       if (run.running) return Promise.reject("busy_running");

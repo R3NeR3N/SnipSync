@@ -13,6 +13,6 @@ use snipsync_whisper::whisper_cpp::{WhisperCpp, WordTiming};
 #[test]
 fn whisper_and_sherpa_link_into_one_exe() {
     let missing = Path::new("no-such-model.bin");
-    assert!(WhisperCpp::load(missing, get_spec("kotoba-ja"), 1, WordTiming::Dtw).is_err());
+    assert!(WhisperCpp::load(missing, get_spec("kotoba-ja"), 1, WordTiming::Dtw, false).is_err());
     assert!(SherpaEmbedder::new(Path::new("no-such-model.onnx")).is_err());
 }

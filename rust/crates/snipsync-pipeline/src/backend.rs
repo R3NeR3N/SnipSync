@@ -217,7 +217,7 @@ pub struct ModelCacheKey {
     pub device: Device,
 }
 
-/// whisper.cpp のエンジン（CPU）。読み込んだモデルを使い回す。
+/// whisper.cpp のエンジン（CPU と、Vulkan 版なら GPU）。読み込んだモデルを、装置ごとに使い回す。
 pub struct WhisperEngines {
     cache: HashMap<ModelCacheKey, WhisperCpp>,
     paths: HashMap<String, PathBuf>,
@@ -238,7 +238,9 @@ impl WhisperEngines {
 
 impl Engines for WhisperEngines {
     fn gpu_available(&self) -> bool {
-        false // GPU（Vulkan）は snipsync-whisper の feature。入れるときに、ここで判定する
+        // Vulkan 版のビルドなら GPU を頼める。PC に使える GPU が無ければ、whisper.cpp が CPU に落ちる
+        // （Transcriber::gpu_unavailable_reason で分かる）
+        snipsync_whisper::GPU_BUILD
     }
 
     fn needs_download(&self, model: &str) -> bool {
@@ -273,8 +275,14 @@ impl Engines for WhisperEngines {
         let key = ModelCacheKey { model: model.into(), device };
         if !self.cache.contains_key(&key) {
             let path = self.paths.get(model).cloned().unwrap_or_else(|| model_path(model));
-            let engine = WhisperCpp::load(&path, get_spec(model), host_cpu_threads(), self.timing)
-                .map_err(|e| EngineError::Load(e.to_string()))?;
+            let engine = WhisperCpp::load(
+                &path,
+                get_spec(model),
+                host_cpu_threads(),
+                self.timing,
+                device == Device::Gpu,
+            )
+            .map_err(|e| EngineError::Load(e.to_string()))?;
             self.cache.insert(key.clone(), engine);
         }
         let engine = self.cache.get_mut(&key).expect("いま入れた");

@@ -10,7 +10,11 @@
 //! - [`whisper_cpp`]: whisper.cpp のエンジン。faster-whisper の引数を whisper.cpp の設定へ写す。
 //! - [`decode`]: `core/pipeline.py` の `_decode`（言語の判定・混在言語・抜けの埋め直し）を、[`Transcriber`] でつなぐ。
 //!
-//! いまは CPU だけ。GPU（Vulkan）は feature `vulkan` で足せる（ビルドに Vulkan SDK が要る）。
+//! GPU（Vulkan）は feature `vulkan` で足せる（ビルドに Vulkan SDK が要る）。配布物は Vulkan 版。
+
+/// GPU（Vulkan）で文字起こしできるビルドか（feature `vulkan`）。設定の「GPU を使う」を出すかどうか
+/// （Python 版の `cuda_available`）。PC に使える GPU があるかは、文字起こしのときに whisper.cpp が決める。
+pub const GPU_BUILD: bool = cfg!(feature = "vulkan");
 
 pub mod decode;
 pub mod models;

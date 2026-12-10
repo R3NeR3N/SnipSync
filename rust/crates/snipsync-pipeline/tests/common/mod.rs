@@ -295,8 +295,10 @@ pub struct Script {
     /// 渡された音声の長さ（サンプル数）。
     pub seen_len: Mutex<Vec<usize>>,
     pub calls: AtomicUsize,
-    /// エンジンが「GPU で計算した」と答える（Vulkan 版の whisper.cpp は、頼んだ装置によらず GPU を使う）。
+    /// エンジンが「GPU で計算した」と答える（頼んだ装置と違うことがある）。
     pub ran_on_gpu: bool,
+    /// GPU を頼んだのに CPU で計算したときに、エンジンが言う理由（whisper.cpp の「no GPU found」など）。
+    pub gpu_unavailable_reason: Option<String>,
 }
 
 pub struct FakeTranscriber {
@@ -358,6 +360,10 @@ impl Transcriber for FakeTranscriber {
 
     fn ran_on_gpu(&self) -> bool {
         self.script.ran_on_gpu
+    }
+
+    fn gpu_unavailable_reason(&self) -> Option<String> {
+        self.script.gpu_unavailable_reason.clone()
     }
 }
 

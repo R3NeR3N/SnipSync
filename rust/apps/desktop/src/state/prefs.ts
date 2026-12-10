@@ -4,6 +4,7 @@
 //   - 言語・仕切り・ログの高さは、変わったら少し待って window.json へ保存する（Python 版には無い。ハンドオフ §2.4 の 3）。
 import { runCommands, type Layout, type Presets } from "../backend/run-commands";
 import { LANGS, type Lang } from "../i18n";
+import { tx } from "../i18n/extra";
 import { log, logLine } from "./actions";
 import { appStore, type Settings } from "./app";
 import { applyDict, DEFAULT_CAPS, type Caps } from "./settings";
@@ -77,8 +78,9 @@ export async function initPrefs(): Promise<void> {
 /** 起動のログ（Python 版 app.py: GPU の有無・文字起こしが使えるか）。歓迎の行のあとに出す。 */
 export function logStartup(): void {
   const { caps } = prefsStore.get();
-  // Rust 版は CPU だけで文字起こしする（GPU の部品をまだ移していない）
-  log("log_gpu_none", "muted");
+  // Rust 版の GPU は whisper.cpp の Vulkan。PC に使える GPU があるかは、文字起こしのときに分かる（無ければ CPU に落ち、ログに出る）
+  if (caps.cuda) logLine(tx(appStore.get().lang, "x_log_gpu_vulkan"), "muted");
+  else log("log_gpu_none", "muted");
   if (!caps.whisper) log("log_whisper_unavailable", "warn");
 }
 

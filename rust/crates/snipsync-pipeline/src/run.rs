@@ -832,29 +832,31 @@ impl Run<'_> {
         };
 
         let total = samples.len() as f64 / f64::from(SAMPLE_RATE);
-        let attempt =
-            |engines: &mut dyn Engines, dev: Device| -> Result<(Decoded, bool), TxError> {
-                let res = decode_on(engines, dev, cb, &p.model_size, total, |engine| {
-                    decode(engine, samples, &speech, spec, &settings, &cb.stop)
-                });
-                cb.progress(Progress::TranscribeDone);
-                res
-            };
-        let (decoded, ran_on_gpu) = match attempt(engines, *device) {
-            Ok(d) => d,
+        let attempt = |engines: &mut dyn Engines, dev: Device| -> Result<Ran, TxError> {
+            let res = decode_on(engines, dev, cb, &p.model_size, total, |engine| {
+                decode(engine, samples, &speech, spec, &settings, &cb.stop)
+            });
+            cb.progress(Progress::TranscribeDone);
+            res
+        };
+        let ran = match attempt(engines, *device) {
+            Ok(r) => r,
             Err(TxError::Stopped) => return Err(TxError::Stopped),
             Err(e) if *device == Device::Gpu => {
-                let first: String =
-                    e.raw().lines().next().unwrap_or("").chars().take(160).collect();
-                self.log_key("log_gpu_fallback", &[first.into()], Level::Warn);
+                self.log_key("log_gpu_fallback", &[first_line(&e.raw()).into()], Level::Warn);
                 *device = Device::Cpu;
                 attempt(engines, Device::Cpu)?
             }
             Err(e) => return Err(e),
         };
-        // ログと「適用した設定」には、頼んだ装置ではなく、実際に計算した装置を出す（Vulkan 版の whisper.cpp は、
-        // GPU があれば、CPU を頼んでも GPU で計算する）
-        *device = if ran_on_gpu { Device::Gpu } else { Device::Cpu };
+        // GPU を頼んだのに、Vulkan で使える GPU が無く、whisper.cpp が自分で CPU に落ちて文字にした。
+        // 結果はそのまま使い（やり直さない）、GPU の失敗と同じ文言で、使えなかったことと理由を知らせる。
+        if let Some(why) = &ran.gpu_unavailable {
+            self.log_key("log_gpu_fallback", &[first_line(why).into()], Level::Warn);
+        }
+        let decoded = ran.decoded;
+        // ログと「適用した設定」には、頼んだ装置ではなく、実際に計算した装置を出す
+        *device = if ran.on_gpu { Device::Gpu } else { Device::Cpu };
         self.log_key("log_device", &[device.as_str().into()], Level::Muted);
         self.log_key(
             "log_lang_detected",
@@ -1134,8 +1136,20 @@ struct CueContext<'a> {
     device: Device,
 }
 
+/// 文字にした結果と、エンジンが実際に計算した装置（頼んだ装置と違うことがある）。
+struct Ran {
+    decoded: Decoded,
+    on_gpu: bool,
+    /// GPU を頼んだのに CPU で計算したときの、エンジンの言う理由。
+    gpu_unavailable: Option<String>,
+}
+
+/// 失敗の文の 1 行目の、先頭 160 文字（Python 版 `str(exc).splitlines()[0][:160]`）。
+fn first_line(s: &str) -> String {
+    s.lines().next().unwrap_or("").chars().take(160).collect()
+}
+
 /// その装置のエンジンを用意して（初めてなら読み込みの進み具合を出し、読み込み中の停止を確かめて）、f で文字にする。
-/// 戻り値の bool は、エンジンが実際に GPU で計算したか（頼んだ装置と違うことがある）。
 fn decode_on(
     engines: &mut dyn Engines,
     dev: Device,
@@ -1143,7 +1157,7 @@ fn decode_on(
     model: &str,
     total: f64,
     f: impl FnOnce(&mut dyn snipsync_whisper::Transcriber) -> Result<Decoded, TranscribeError>,
-) -> Result<(Decoded, bool), TxError> {
+) -> Result<Ran, TxError> {
     let load_err = |e: EngineError| TxError::Unexpected(e.to_string());
     if !engines.is_loaded(model, dev) {
         // 大きなモデルの読み込みは数十秒かかる。止まって見えないように知らせる
@@ -1162,7 +1176,8 @@ fn decode_on(
     });
     let engine = engines.load(model, dev, sink).map_err(load_err)?;
     let decoded = f(&mut *engine)?;
-    Ok((decoded, engine.ran_on_gpu()))
+    let gpu_unavailable = if dev == Device::Gpu { engine.gpu_unavailable_reason() } else { None };
+    Ok(Ran { decoded, on_gpu: engine.ran_on_gpu(), gpu_unavailable })
 }
 
 /// 話者分離（別のスレッド）。止めたら None。

@@ -21,6 +21,10 @@ export const EXTRA = {
     x_find_close: "閉じる",
     // 再生
     x_play_failed: "再生できませんでした: {}",
+    // GPU（Rust 版は whisper.cpp の Vulkan。Python 版の文言は CUDA・NVIDIA の部品の話なので、合わない）
+    x_gpu_cap_vulkan: "GPU（Vulkan）で文字起こしを速くします。使える GPU が無ければ、CPU で実行します。",
+    x_tip_gpu: "GPU（Vulkan）で、文字起こしを速くします。使える GPU が見つからなければ、CPU で実行し、ログに理由を出します。",
+    x_log_gpu_vulkan: "GPU: Vulkan 版（GPU があれば、文字起こしを速くできます）",
   },
   en: {
     x_yes: "Yes",
@@ -37,6 +41,9 @@ export const EXTRA = {
     x_replaced: "Replaced in {} subtitles (one Undo reverts them all).",
     x_find_close: "Close",
     x_play_failed: "Could not play: {}",
+    x_gpu_cap_vulkan: "Speeds up transcription on the GPU (Vulkan). Without a usable GPU, the CPU is used.",
+    x_tip_gpu: "Speeds up transcription on the GPU (Vulkan). If no usable GPU is found, the CPU runs instead and the log says why.",
+    x_log_gpu_vulkan: "GPU: Vulkan build (transcription can run faster on a GPU, if there is one)",
   },
 } as const satisfies Record<Lang, Record<string, string>>;
 
