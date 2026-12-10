@@ -459,7 +459,7 @@ def _fill_transcript_gaps(segments, samples, ctx, lang, should_stop, on_log, tr)
 
 
 def _hotwords(text: str) -> str | None:
-    words = [w.strip() for w in text.replace("\n", ",").replace("、", ",").split(",")]
+    words = [w.strip() for w in text.replace("\n", ",").replace("、", ",").replace("，", ",").split(",")]
     words = [w for w in words if w]
     return ", ".join(words) if words else None
 
