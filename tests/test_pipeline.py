@@ -1100,6 +1100,32 @@ def test_reorder_fcpxml_tracks_invalid_structure_noop(tmp_path):
     assert path.read_text(encoding="utf-8") == before
 
 
+def test_reorder_fcpxml_tracks_leaves_the_file_alone_when_a_clip_refers_to_an_unknown_track(tmp_path):
+    """番号が重なる名前（vid_1 と vid_01）で片方の音声トラックを見失ったとき、そのクリップを黙って捨てて
+    「並べ替えた」と返していた。並べ替えられないクリップがあれば、触らずに False を返す。"""
+    from snipsync.core.pipeline import _reorder_fcpxml_tracks
+
+    fcpxml = """<?xml version='1.0' encoding='utf-8'?>
+<fcpxml version="1.11">
+  <resources>
+    <asset id="r2" name="vid" hasVideo="1" hasAudio="1" />
+    <asset id="r4" name="vid_1" hasVideo="0" hasAudio="1" />
+    <asset id="r6" name="vid_01" hasVideo="0" hasAudio="1" />
+  </resources>
+  <library><event><project name="vid"><sequence><spine>
+    <asset-clip offset="0s" duration="10s" start="0s" name="vid" ref="r2" />
+    <asset-clip offset="0s" duration="10s" start="0s" name="vid" ref="r4" />
+    <asset-clip offset="0s" duration="10s" start="0s" name="vid" ref="r6" />
+  </spine></sequence></project></event></library>
+</fcpxml>"""
+    path = tmp_path / "dup.fcpxml"
+    path.write_text(fcpxml, encoding="utf-8")
+    before = path.read_text(encoding="utf-8")
+
+    assert _reorder_fcpxml_tracks(path, "vid") is False
+    assert path.read_text(encoding="utf-8") == before
+
+
 def test_pipeline_cut_align_on(temp_dirs, monkeypatch):
     import json as _json
 
