@@ -1,0 +1,125 @@
+// 画面の証拠（Python 版 scripts/evidence.py にあたるもの）。
+//
+//   npm run evidence            （rust/apps/desktop で）
+//
+// Vite の dev サーバーを起こし、Tauri の外（偽物のバックエンド。src/backend/mock.ts）で画面を開いて、
+// 主な状態のスクリーンショットを日本語・英語の両方で撮る。ブラウザーは、入っている Microsoft Edge（WebView2 と同じ Chromium 系）。
+// 出力: <リポジトリ>/local/evidence/desktop-<日時>/（.gitignore 済み）。summary.json に、ショートカットと 60fps の計測の結果を書く。
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+import { createServer } from "vite";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const app = resolve(here, "..");
+const repo = resolve(app, "../../..");
+const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+const out = join(repo, "local", "evidence", `desktop-${stamp}`);
+mkdirSync(out, { recursive: true });
+
+const server = await createServer({ root: app, configFile: join(app, "vite.config.ts"), server: { port: 1430, strictPort: false } });
+await server.listen();
+const url = server.resolvedUrls?.local[0];
+if (!url) throw new Error("dev サーバーの URL が分かりません");
+
+const browser = await chromium.launch({ channel: "msedge", headless: true });
+const summary = { url, shots: [], consoleErrors: [], shortcuts: {}, fps: {} };
+
+async function openPage(lang) {
+  const page = await browser.newPage({ viewport: { width: 1360, height: 940 }, deviceScaleFactor: 1 });
+  page.on("console", (m) => {
+    if (m.type() === "error") summary.consoleErrors.push(`[${lang}] ${m.text()}`);
+  });
+  page.on("pageerror", (e) => summary.consoleErrors.push(`[${lang}] ${e.message}`));
+  await page.goto(url);
+  await page.waitForFunction(() => "__snipsyncDebug" in window);
+  await page.evaluate(() => document.fonts.ready);
+  if (lang === "en") await page.getByRole("radio", { name: "English" }).click();
+  return page;
+}
+
+async function shot(page, lang, name) {
+  await page.waitForTimeout(150); // requestAnimationFrame の描き直しを待つ
+  const file = join(out, `${lang}-${name}.png`);
+  await page.screenshot({ path: file });
+  summary.shots.push(file);
+}
+
+const canvasBox = async (page) => (await page.locator("canvas.wave-canvas").boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+
+for (const lang of ["ja", "en"]) {
+  const page = await openPage(lang);
+  await shot(page, lang, "01-empty");
+
+  // ファイルを開く（偽物の「開く…」は見本 2 件を返す）→ 区間と字幕を入れる
+  await page.evaluate(() => window.__snipsyncDebug.loadSample());
+  await page.locator(".cue-row").nth(2).click();
+  await shot(page, lang, "02-loaded");
+
+  // 波形の拡大（ホイール）・選択（ドラッグ）・マウスの位置
+  const box = await canvasBox(page);
+  const cx = box.x + box.width * 0.3;
+  const cy = box.y + box.height * 0.45;
+  await page.mouse.move(cx, cy);
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -100);
+  await page.waitForTimeout(300); // 細かい波形の取り寄せ
+  await page.mouse.move(cx + 120, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 260, cy, { steps: 8 });
+  await page.mouse.up();
+  await page.mouse.move(cx + 400, cy);
+  await shot(page, lang, "03-zoomed-selection");
+
+  // 字幕の欄のタブ
+  const tabs = page.locator(".review-panel .seg").first().getByRole("radio");
+  await tabs.nth(1).click();
+  await shot(page, lang, "04-review-speakers");
+  await tabs.nth(2).click();
+  await shot(page, lang, "05-review-text");
+  await tabs.nth(0).click();
+
+  // 設定の欄のタブ
+  const stabs = page.locator(".settings-panel > .seg").getByRole("radio");
+  await stabs.nth(1).click();
+  await shot(page, lang, "06-settings-subs");
+  await stabs.nth(2).click();
+  await shot(page, lang, "07-settings-export");
+  await stabs.nth(0).click();
+
+  // ログを隠す（ボタンの文言が「ログ」に替わる）
+  await page.locator(".statusbar .btn").last().click();
+  await shot(page, lang, "08-log-hidden");
+  await page.locator(".statusbar .btn").last().click();
+
+  if (lang === "ja") {
+    // ショートカット: 窓のどこでも効くもの・字幕の欄だけのもの・入力欄に任せるもの
+    const last = () => page.evaluate(() => ({ ...window.__snipsyncDebug.lastShortcut }));
+    const reset = () => page.evaluate(() => Object.assign(window.__snipsyncDebug.lastShortcut, { action: null, scope: null }));
+    const check = async (name, focus, key) => {
+      await reset();
+      await focus();
+      await page.keyboard.press(key);
+      summary.shortcuts[name] = await last();
+    };
+    await check("Space（波形の上）", () => page.mouse.click(box.x + 5, box.y + 5), "Space");
+    await check("Ctrl+J（字幕の表）", () => page.locator(".cue-table").focus(), "Control+KeyJ");
+    await check("Ctrl+J（設定の欄。字幕の欄の外）", () => page.locator(".settings-panel select.preset").focus(), "Control+KeyJ");
+    await check("Space（字幕の本文の入力欄）", () => page.locator(".cue-editor").focus(), "Space");
+    await check("Ctrl+S（字幕の本文の入力欄）", () => page.locator(".cue-editor").focus(), "Control+KeyS");
+    await check("Alt+Down（字幕の表）", () => page.locator(".cue-table").focus(), "Alt+ArrowDown");
+    summary.shortcuts["Alt+Down のあとで選んでいる行"] = await page.evaluate(() => window.__snipsyncDebug.store.get().selectedCue);
+    await check("F5（再読み込みを止める）", () => page.locator(".cue-table").focus(), "F5");
+    summary.shortcuts["F5 のあと、ファイルが残っている"] = await page.evaluate(() => window.__snipsyncDebug.store.get().files.length);
+
+    // 60fps: 再生を真似て、20 秒に拡大した波形を 3 秒間追いかけさせる
+    summary.fps.zoomed20s = await page.evaluate(() => window.__snipsyncDebug.measure(3000, 20));
+    summary.fps.zoomed5s_rate4 = await page.evaluate(() => window.__snipsyncDebug.measure(3000, 5, 4));
+  }
+  await page.close();
+}
+
+await browser.close();
+await server.close();
+writeFileSync(join(out, "summary.json"), JSON.stringify(summary, null, 2));
+console.log(JSON.stringify({ out, shots: summary.shots.length, consoleErrors: summary.consoleErrors, shortcuts: summary.shortcuts, fps: summary.fps }, null, 2));

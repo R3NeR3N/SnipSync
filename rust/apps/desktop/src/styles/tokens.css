@@ -1,0 +1,83 @@
+/*
+ * デザイントークン。値は Python 版 src/snipsync/gui/theme.py と同じ（理由は DESIGN.md §3〜§5）。
+ * src/styles/tokens.test.ts が、rust/golden/gui.json（theme.py から書き出したもの）と一致することを確かめる。
+ * ダークテーマ固定（明色テーマは持たない。DESIGN.md §12）。波形の Canvas も、ここの値を読んで描く（src/styles/theme.ts）。
+ */
+:root {
+  color-scheme: dark;
+
+  /* 面: 無彩色のグレー */
+  --bench: #2a2c30;
+  --panel: #33363b;
+  --well: #1b1c1f;
+  --edge: #474b52;
+  --raised: #3d4147;
+
+  /* 文字 */
+  --chalk: #efede8;
+  --dust: #a6abb3;
+
+  /* 信号の色。黄色は操作、ほかの色は素材に起きたこと */
+  --pencil: #f2c230;
+  --pencil-hover: #ffd44f;
+  --pencil-ink: #1b1600;
+  --cut: #ef5a4f;
+  --speed: #5aa9f2;
+  --keep: #c9ced6;
+  --ok: #62cf8c;
+  --warn: #f0a23a;
+  --select: #756226; /* PENCIL を WELL に 42% 重ねた色（選んでいる字幕の行） */
+
+  /* 話者の色と、行の地に重ねる濃さ */
+  --speaker-1: #7fd1b9;
+  --speaker-2: #d7a6ea;
+  --speaker-3: #f4b183;
+  --speaker-4: #b9c98a;
+  --speaker-tint: 0.22;
+
+  /* 重ねた色（theme.blend で作る色。Python 版の部品ごとの値） */
+  --cut-wave: #af4741; /* 波形の削除の区間（CUT を WELL に 70%） */
+  --keep-bar: #696c71; /* 上の帯の残る区間（KEEP を WELL に 45%） */
+  --file-selected: #5d5539; /* ファイル一覧の選んでいる行（PENCIL を PANEL に 22%） */
+  --danger-hover: #553c3f; /* 危険なボタンのホバー（CUT を PANEL に 18%） */
+  --row-selected: #574a24; /* 表・選択肢の選んでいる行（PENCIL を WELL に 28%） */
+  --cue-fill-1: #374f4a;
+  --cue-fill-2: #504358;
+  --cue-fill-3: #58463b;
+  --cue-fill-4: #474c3d;
+  --cue-fill-selected-1: #528074;
+  --cue-fill-selected-2: #82688f;
+  --cue-fill-selected-3: #926e56;
+  --cue-fill-selected-4: #727b5a;
+  --speaker-row-1: #314441;
+  --speaker-row-2: #443a4c;
+  --speaker-row-3: #4b3d35;
+  --speaker-row-4: #3e4237;
+
+  /* 形: 角丸は役割を表す（入れ物・操作部品・素材の帯） */
+  --r-panel: 10px;
+  --r-control: 6px;
+  --r-strip: 0px;
+
+  /* 余白: 4px の格子 */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s6: 24px;
+
+  /* 文字の大きさ */
+  --size-wordmark: 20px;
+  --size-title: 15px;
+  --size-body: 13px;
+  --size-caption: 12px;
+  --size-mono: 13px;
+
+  /*
+   * 書体。UI は比例幅の BIZ UDP ゴシック、時刻は等幅の BIZ UD ゴシック（どちらも同梱。fonts.css）。
+   * ファイル名・パス・ログは Consolas（BIZ UD は下線「_」が切れ、「\」を「¥」で描くため。DESIGN.md §4、ハンドオフ §6 の 10）。
+   */
+  --font-ui: "BIZ UDPGothic", "BIZ UDPゴシック", "Yu Gothic UI", "Segoe UI", sans-serif;
+  --font-mono: "BIZ UDGothic", "BIZ UDゴシック", Consolas, monospace;
+  --font-literal: Consolas, "Cascadia Mono", "BIZ UDGothic", monospace;
+}
