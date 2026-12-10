@@ -14,7 +14,7 @@ export interface ReleaseView {
   notes: UpdateNotes;
   /** 配布物の大きさ（バイト。分からなければ 0）。 */
   size: number;
-  /** この場で入れ替えられるか。false なら「ダウンロードのページを開く」。 */
+  /** この場で更新できるか（インストーラーで入れた版だけ）。false なら「ダウンロードのページを開く」。 */
   canInstall: boolean;
 }
 
@@ -58,7 +58,7 @@ export const updateCommands = {
   skipModel: (key: string) => invoke<void>("update_skip_model", { key }),
   download: () => invoke<Transfer>("update_download"),
   discard: () => invoke<void>("update_discard"),
-  /** 入れ替えて新しい版を起動し、この窓を閉じる。失敗したら Err（窓は閉じない）。 */
+  /** 取得したインストーラーを起動し、この窓を閉じる（入れ終わると新しい版が起動する）。失敗したら Err（窓は閉じない）。 */
   install: () => invoke<void>("update_install"),
   stop: () => invoke<void>("update_stop"),
   model: (key: string) => invoke<Transfer>("update_model", { key }),

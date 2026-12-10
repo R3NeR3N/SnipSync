@@ -1,7 +1,7 @@
 [package]
 name = "snipsync-updater"
 version = "0.0.0"
-description = "SnipSync 本体の自動更新（GitHub Releases の確認・SHA-256 を照合した取得・exe の入れ替え）。画面に依存しない"
+description = "SnipSync 本体の自動更新（GitHub Releases の確認・SHA-256 を照合した取得・NSIS のインストーラーの起動）。画面に依存しない"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
@@ -14,6 +14,10 @@ sha2 = "=0.11.3"
 ureq = { version = "=3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 rustls = { version = "=0.23.48", default-features = false, features = ["ring", "std"] }
 unicode-normalization = "0.1.26"  # 取得先の URL の確認（Python の urlsplit が NFKC で調べる）
+
+[features]
+# 試験用の手元のサーバー（127.0.0.1）から確認・取得する口（src/test_server.rs）。製品版では付けない。
+test-server = []
 
 [dev-dependencies]
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }

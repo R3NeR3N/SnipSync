@@ -28,5 +28,10 @@ snipsync-autoeditor = { path = "../../../crates/snipsync-autoeditor" }
 snipsync-whisper = { path = "../../../crates/snipsync-whisper" }
 snipsync-updater = { path = "../../../crates/snipsync-updater" }  # 自動更新（updater_cmd.rs）
 
+[features]
+# 更新の確認・取得の相手を、環境変数 SNIPSYNC_UPDATE_TEST_SERVER の手元のサーバー（127.0.0.1）に替える口
+# （updater_cmd.rs）。入れ替えの試験用のビルドだけで付ける（build-release.ps1 -UpdateTestServer）。製品版では付けない。
+update-test-server = ["snipsync-updater/test-server"]
+
 [lints]
 workspace = true

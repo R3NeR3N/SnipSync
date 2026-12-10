@@ -254,6 +254,19 @@ for (const lang of ["ja", "en"]) {
   summary.update[lang] = await upd.locator(".update-status").innerText();
   await page.keyboard.press("Escape");
   await upd.waitFor({ state: "detached" });
+  // 持ち運び版（インストーラーで入れていない）: 「ダウンロードのページを開く」と、その理由の一文
+  await page.evaluate(() => {
+    window.__snipsyncPortable = true;
+  });
+  await page.locator(".toolbar").getByRole("button", { name: lang === "ja" ? "更新" : "Updates", exact: true }).click();
+  await upd.getByRole("button", { name: lang === "ja" ? "ダウンロードのページを開く" : "Open the download page", exact: true }).waitFor();
+  await shot(page, lang, "22-update-portable");
+  summary.update[`${lang}-portable`] = await upd.locator("[data-section='app'] .caption").innerText();
+  await page.evaluate(() => {
+    window.__snipsyncPortable = false;
+  });
+  await page.keyboard.press("Escape");
+  await upd.waitFor({ state: "detached" });
   await page.close();
 }
 

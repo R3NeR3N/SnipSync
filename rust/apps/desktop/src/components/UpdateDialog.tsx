@@ -22,10 +22,12 @@ import {
 } from "../state/updates";
 import { updateCommands } from "../backend/update-commands";
 import { Button, Switch } from "./controls";
+import { useTx } from "./review/useTx";
 import "./review/review.css";
 
 export function UpdateDialog() {
   const tr = useT();
+  const tx = useTx();
   const lang = useApp((s) => s.lang);
   const s = useUpdates((u) => u);
   // Escape で閉じる（停止ボタンが消えるとフォーカスが窓の外へ出るので、窓全体で受ける）。
@@ -69,7 +71,7 @@ export function UpdateDialog() {
                       </Button>
                       <span className="stretch" />
                     </div>
-                    {r.canInstall ? null : <div className="caption">{tr("upd_manual_note")}</div>}
+                    {r.canInstall ? null : <div className="caption">{tx("x_upd_manual_note")}</div>}
                   </>
                 ) : (
                   <div className="caption">{appHead(v, lang)}</div>

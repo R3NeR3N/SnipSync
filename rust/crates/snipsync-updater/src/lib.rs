@@ -1,9 +1,10 @@
 //! SnipSync 本体の自動更新（Python 版 `core/updater.py` と `gui/update_logic.py`）。画面に依存しない。
 //!
 //! - 確認: GitHub Releases の「最新の正式版」（プレリリースは含まれない）を 1 回だけ読む（[`release::fetch_latest`]）。
-//! - 取得: リリースの SnipSync.exe を、GitHub が付けた SHA-256（API の `digest`）と照合してから使う
-//!   （[`install::download`]）。`digest` が無いリリースは、勝手に入れ替えない（案内だけ）。
-//! - 差し替え: いまの exe を `.old` に改名し、新しい exe を同じ名前で置いて起動する（[`install::swap_and_relaunch`]）。
+//! - 取得: リリースの NSIS のインストーラー（[`installer_name`]）を、GitHub が付けた SHA-256（API の `digest`）と
+//!   照合してから使う（[`install::download`]）。`digest` が無いリリースは、勝手に入れない（案内だけ）。
+//! - 入れ替え: インストーラーを「更新として静かに入れ、入れ終わったら起動する」引数で起動し、アプリを閉じる
+//!   （[`install::run_installer`]）。Python 版の exe の差し替え（`.old` への改名）は使わない。
 //! - 設定（自動確認の有無・最後に確認した日時・通知しない版）は `%APPDATA%/SnipSync/update.json`（[`state`]。Python 版と共有）。
 //!
 //! 署名つきの更新（tauri-plugin-updater）は使わない（署名の秘密鍵を扱うことになるため）。照合は GitHub の digest。
@@ -13,6 +14,9 @@ pub mod findings;
 pub mod install;
 pub mod release;
 pub mod state;
+/// 試験用の手元のサーバー。製品版（release で feature `test-server` なし）には入らない。
+#[cfg(any(test, debug_assertions, feature = "test-server"))]
+pub mod test_server;
 pub mod version;
 
 use std::fmt;
@@ -21,8 +25,12 @@ use std::fmt;
 pub const REPO: &str = "R3NeR3N/SnipSync";
 /// 最新の正式版を返す API。
 pub const API_URL: &str = "https://api.github.com/repos/R3NeR3N/SnipSync/releases/latest";
-/// リリースの添付ファイルのうち、入れ替えに使うもの（Python 版の配布物。Rust 版の配布の形が決まったら合わせる）。
-pub const ASSET_NAME: &str = "SnipSync.exe";
+/// リリースの添付ファイルのうち、更新に使う NSIS のインストーラーの名前（その版のもの）。
+/// Tauri の NSIS が作る名前（`<productName>_<版>_x64-setup.exe`）のまま、build-release.ps1 が置く（tests/names.rs）。
+/// Python 版の配布物（`SnipSync.exe`）とは重ならない。
+pub fn installer_name(version: &str) -> String {
+    format!("SnipSync_{version}_x64-setup.exe")
+}
 /// 自動確認は 1 日に 1 回まで（秒）。
 pub const CHECK_INTERVAL: f64 = 24.0 * 3600.0;
 /// 画面に出すリリースの説明文の長さの上限（文字）。

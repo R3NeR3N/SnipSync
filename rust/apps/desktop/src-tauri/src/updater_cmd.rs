@@ -1,6 +1,13 @@
 //! 更新の確認・取得・入れ替えのコマンド（Python 版 gui/dialogs.py の UpdateDialog と、main_window.py の auto_check_updates の、
 //! 画面に依存しない側）。中身は snipsync-updater（本体）と snipsync-whisper（AI モデル）にあり、ここは受け口。
 //! 取得の進み具合は、出来事 update:progress（{done, total}。終わったら両方 null）で届く。
+//!
+//! 本体の更新は、その版の NSIS のインストーラーを一時フォルダーへ取って照合し、起動してからアプリを閉じる
+//! （入れ終わると、インストーラーが新しい版を起動する）。
+//!
+//! 試験用の口: テスト・デバッグのビルドと、feature `update-test-server` を付けたビルドだけ、環境変数
+//! `SNIPSYNC_UPDATE_TEST_SERVER`（`http://127.0.0.1:<ポート>`）で、確認と取得の相手を手元のサーバーに替えられる。
+//! 製品版（build-release.ps1 の既定）には入らない（build-release.ps1 が exe にこの名前が無いことを確かめる）。
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -20,6 +27,8 @@ use tauri::{AppHandle, Emitter, State};
 struct Found {
     release: Option<Release>,
     models: Vec<ModelUpdate>,
+    /// 取得して照合が済んだインストーラー（update_install が起動する）。
+    installer: Option<PathBuf>,
 }
 
 #[derive(Default)]
@@ -50,14 +59,49 @@ fn current_version(app: &AppHandle) -> String {
     app.package_info().version.to_string()
 }
 
-/// 起動したときに、前回の更新で残った .old / .new を片付ける（Python 版 app.py の `cleanup_old`）。配布した exe のときだけ。
+/// 起動したときに、前回の更新で取得したインストーラーを片付ける（Python 版 app.py の `cleanup_old` にあたる）。
+/// 配布した exe のときだけ。
 pub fn cleanup_on_start() {
-    if !frozen() {
-        return;
+    if frozen() {
+        install::cleanup(&install::update_dir());
     }
-    if let Ok(exe) = std::env::current_exe() {
-        install::cleanup_old(&exe);
+}
+
+/// 試験用の手元のサーバー（`http://127.0.0.1:<ポート>`）。製品版では、この関数ごと無い（常に GitHub）。
+#[cfg(any(debug_assertions, feature = "update-test-server"))]
+fn test_server() -> Option<String> {
+    std::env::var("SNIPSYNC_UPDATE_TEST_SERVER").ok().filter(|s| !s.is_empty())
+}
+
+/// 最新の版を読む（試験用のサーバーが指定されていれば、そこから）。
+fn fetch_latest(version: &str) -> Result<Release, UpdateError> {
+    #[cfg(any(debug_assertions, feature = "update-test-server"))]
+    if let Some(base) = test_server() {
+        return snipsync_updater::test_server::fetch_latest(&base, version);
     }
+    release::fetch_latest(version)
+}
+
+/// インストーラーを取得する（試験用のサーバーが指定されていれば、そこから）。
+fn download(
+    release: &Release,
+    dest: &Path,
+    version: &str,
+    on_progress: &mut dyn FnMut(Option<(u64, i64)>),
+    stop: &AtomicBool,
+) -> Result<PathBuf, UpdateError> {
+    #[cfg(any(debug_assertions, feature = "update-test-server"))]
+    if let Some(base) = test_server() {
+        return snipsync_updater::test_server::download(
+            &base,
+            release,
+            dest,
+            version,
+            on_progress,
+            stop,
+        );
+    }
+    install::download(release, dest, version, on_progress, stop)
 }
 
 #[derive(Serialize)]
@@ -74,7 +118,7 @@ pub struct ReleaseView {
     /// 画面に出す説明文（言語ごと。Python 版 `notes_for` と、長すぎれば切って「…」、空ならタグ）。
     pub notes: Notes,
     pub size: i64,
-    /// この場で入れ替えられるか（Python 版 `can_install`）。できなければ「ダウンロードのページを開く」。
+    /// この場で更新できるか（Python 版 `can_install`。インストーラーで入れた版だけ）。できなければ「ダウンロードのページを開く」。
     pub can_install: bool,
 }
 
@@ -163,7 +207,7 @@ pub async fn update_check(
             &prefs,
             manual,
             &version,
-            || release::fetch_latest(&version).map_err(|e| e.to_string()),
+            || fetch_latest(&version).map_err(|e| e.to_string()),
             || {
                 let c = models::find_model_updates(None);
                 let out = ModelsCheck {
@@ -200,7 +244,10 @@ pub async fn update_check(
     .map_err(|e| e.to_string())?;
     let Some((f, models)) = checked else { return Ok(None) };
     let mut found = state.found();
-    *found = Found { release: f.release, models };
+    if let Some(old) = found.installer.take() {
+        let _ = std::fs::remove_file(old); // 前の確認で取得したまま使わなかったもの
+    }
+    *found = Found { release: f.release, models, installer: None };
     Ok(Some(view(&app, &found, f.app_error, f.models_checked, f.models_failed)))
 }
 
@@ -274,8 +321,8 @@ impl Drop for Busy<'_> {
     }
 }
 
-/// 新しい版を、いまの exe の隣（.new）へ取得して照合する（Python 版 `_install` の取得まで）。
-/// 失敗・停止なら .new を消す。入れ替えは、未保存の字幕の確認のあとで update_install が行う。
+/// 新しい版のインストーラーを一時フォルダーへ取得して照合する（Python 版 `_install` の取得まで）。
+/// 失敗・停止なら消す。起動は、未保存の字幕の確認のあとで update_install が行う。
 #[tauri::command]
 pub async fn update_download(
     app: AppHandle,
@@ -294,52 +341,63 @@ pub async fn update_download(
     let version = current_version(&app);
     let app2 = app.clone();
     let out = tauri::async_runtime::spawn_blocking(move || {
-        let dest = install::new_exe_path(&exe);
+        let dest = install::installer_path(&install::update_dir(), &release);
         let mut on_progress = |p: Option<(u64, i64)>| match p {
             Some((done, total)) => {
                 emit_progress(&app2, Some(done), u64::try_from(total).ok().filter(|t| *t > 0))
             }
             None => emit_progress(&app2, None, None),
         };
-        let result = install::download(&release, &dest, &version, &mut on_progress, &stop);
+        let result = download(&release, &dest, &version, &mut on_progress, &stop);
         if result.is_err() {
-            discard_new(&exe);
+            let _ = std::fs::remove_file(&dest);
         }
         result
     })
     .await
     .map_err(|e| e.to_string())?;
     Ok(match out {
-        Ok(_) => Transfer::done(),
+        Ok(path) => {
+            state.found().installer = Some(path);
+            Transfer::done()
+        }
         Err(UpdateError::Cancelled) => Transfer::cancelled(),
         Err(e) => Transfer::failed(e.to_string()),
     })
 }
 
-fn discard_new(exe: &Path) {
-    let _ = std::fs::remove_file(install::new_exe_path(exe));
+/// 取得したインストーラーを消す。
+fn discard_installer(state: &Updates) {
+    if let Some(path) = state.found().installer.take() {
+        let _ = std::fs::remove_file(path);
+    }
 }
 
 /// 取得した新しい版を使わない（未保存の字幕の確認で取り消したとき。Python 版 `_failed` の `.new` の片付け）。
 #[tauri::command]
-pub fn update_discard() -> Result<(), String> {
-    discard_new(&current_exe()?);
-    Ok(())
+pub fn update_discard(state: State<'_, Updates>) {
+    discard_installer(&state);
 }
 
-/// 取得済みの新しい版と入れ替えて起動し、この窓を閉じる（Python 版 `_installed` の `swap_and_relaunch`・`exit_now`）。
-/// 画面の側は、呼ぶ前に未保存の字幕の確認と設定の保存を済ませる。失敗したら .new を消して Err（窓は閉じない）。
+/// 取得済みのインストーラーを起動し、この窓を閉じる（Python 版 `_installed` の `swap_and_relaunch`・`exit_now`）。
+/// インストーラーが入れ終わったら、新しい版を起動する。画面の側は、呼ぶ前に未保存の字幕の確認と設定の保存を
+/// 済ませる。起動できなければインストーラーを消して Err（窓は閉じない）。
 #[tauri::command]
-pub fn update_install(app: AppHandle, window: tauri::Window) -> Result<(), String> {
-    let exe = current_exe()?;
+pub fn update_install(
+    app: AppHandle,
+    window: tauri::Window,
+    state: State<'_, Updates>,
+) -> Result<(), String> {
     if !frozen() {
         return Err("この場では入れ替えられません".into());
     }
-    let new_exe = install::new_exe_path(&exe);
+    let Some(installer) = state.found().installer.clone() else {
+        return Err("新しい版を取得していません".into());
+    };
     // 新しい版が、閉じる前と同じ位置に開くように、先に窓の配置を書く
     crate::prefs::remember_window(&window);
-    if let Err(e) = install::swap_and_relaunch(&new_exe, &exe) {
-        discard_new(&exe);
+    if let Err(e) = install::run_installer(&installer) {
+        discard_installer(&state);
         return Err(e.to_string());
     }
     app.exit(0);
