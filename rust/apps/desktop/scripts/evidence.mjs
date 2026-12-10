@@ -57,6 +57,12 @@ for (const lang of ["ja", "en"]) {
   await page.locator(".cue-row").nth(2).click();
   await shot(page, lang, "02-loaded");
 
+  // 字幕の表の複数選択（Shift）と、本文を直した行（黄色）
+  await page.locator(".cue-editor").fill(lang === "ja" ? "ここを直しました" : "Edited this line");
+  await page.locator(".cue-row").nth(4).click({ modifiers: ["Shift"] });
+  await shot(page, lang, "02b-multi-select");
+  summary[`${lang}-multiSelect`] = await page.evaluate(() => window.__snipsyncDebug.store.get().selectedCues);
+
   // 波形の拡大（ホイール）・選択（ドラッグ）・マウスの位置
   const box = await canvasBox(page);
   const cx = box.x + box.width * 0.3;
@@ -71,13 +77,50 @@ for (const lang of ["ja", "en"]) {
   await page.mouse.move(cx + 400, cy);
   await shot(page, lang, "03-zoomed-selection");
 
+  // 選んだ区間を「削除する」（手動のカット）→ 一覧を開く
+  await page.locator(".manual-bar .btn").first().click();
+  await page.waitForTimeout(200);
+  await page.locator(".manual-bar .btn").last().click();
+  await shot(page, lang, "03b-manual-cut-list");
+  summary[`${lang}-manual`] = await page.evaluate(() => window.__snipsyncDebug.store.get().files[0].review.manual);
+  await page.keyboard.press("Escape");
+
   // 字幕の欄のタブ
   const tabs = page.locator(".review-panel .seg").first().getByRole("radio");
   await tabs.nth(1).click();
+  await page.locator(".spk-row").first().click();
   await shot(page, lang, "04-review-speakers");
   await tabs.nth(2).click();
+  await page.waitForTimeout(200); // 書き出しの確認の作り直し（80ms 待ってから）
   await shot(page, lang, "05-review-text");
   await tabs.nth(0).click();
+
+  // 検索・置換（Python 版に無い機能）
+  await page.getByRole("button", { name: lang === "ja" ? "検索" : "Find", exact: true }).click();
+  await page.locator(".find-entry").first().fill(lang === "ja" ? "字幕" : "line");
+  await page.locator(".find-entry").nth(1).fill(lang === "ja" ? "テロップ" : "row");
+  await shot(page, lang, "05b-find");
+  await page.getByRole("button", { name: lang === "ja" ? "すべて置換" : "Replace all" }).click();
+  await shot(page, lang, "05c-replaced");
+  await page.getByRole("button", { name: lang === "ja" ? "閉じる" : "Close", exact: true }).click();
+
+  // 再生（偽物の再生。位置が進み、字幕の表に ▶ が付く）
+  await page.evaluate(() => window.__snipsyncDebug.playback.toggle());
+  await page.waitForTimeout(1200);
+  await shot(page, lang, "05d-playing");
+  summary[`${lang}-playback`] = await page.evaluate(() => ({ ...window.__snipsyncDebug.playbackStore.get() }));
+  await page.evaluate(() => window.__snipsyncDebug.playback.pause());
+
+  // 削除と一緒にカット → 保存で確かめる窓 →「はい」で保存
+  await page.locator(".cue-row").nth(1).click();
+  await page.locator(".cue-detail .switch").first().click();
+  await page.locator(".cue-detail .btn-danger").click();
+  await page.locator(".review-panel .btn-primary").last().click();
+  await page.locator(".modal").waitFor();
+  await shot(page, lang, "05e-confirm-cut");
+  await page.getByRole("button", { name: lang === "ja" ? "はい" : "Yes", exact: true }).click();
+  await page.waitForTimeout(200);
+  await shot(page, lang, "05f-saved");
 
   // 設定の欄のタブ
   const stabs = page.locator(".settings-panel > .seg").getByRole("radio");
