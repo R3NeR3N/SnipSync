@@ -404,7 +404,15 @@ pub fn download_model(
 ) -> Result<PathBuf, DownloadError> {
     let spec = get_spec(key);
     let dest = model_path(key);
-    fetch_verified(&download_url(spec, spec.revision), spec.sha256, &dest, on_progress, stop, NET)
+    fetch_verified(
+        &download_url(spec, spec.revision),
+        spec.sha256,
+        spec.size,
+        &dest,
+        on_progress,
+        stop,
+        NET,
+    )
 }
 
 /// Python 版 `prepare_model`。エンジンに渡すモデルのパス。未取得なら取得する。
@@ -428,9 +436,11 @@ pub fn prepare_model(
 }
 
 /// 取得して照合し、dest に置く。`<dest>.part` に書き、合ったときだけ置き換える。
+/// size は期待する大きさ。これより大きい返事は、書く前（Content-Length）か書く途中で打ち切る（ディスクを埋めさせない）。
 fn fetch_verified(
     url: &str,
     expected: &str,
+    size: u64,
     dest: &Path,
     on_progress: &mut dyn FnMut(u64, u64),
     stop: &Stop,
@@ -454,7 +464,7 @@ fn fetch_verified(
         let (url, tmp, cancelled, done, total) =
             (url.to_string(), tmp.clone(), cancelled.clone(), done.clone(), total.clone());
         thread::spawn(move || {
-            let result = transfer(&url, &tmp, &cancelled, &done, &total, net);
+            let result = transfer(&url, &tmp, size, &cancelled, &done, &total, net);
             if result.is_err() {
                 let _ = fs::remove_file(&tmp);
             }
@@ -499,23 +509,31 @@ fn fetch_verified(
     Ok(dest.to_path_buf())
 }
 
-/// 転送 1 回。SHA-256 を数えながら tmp に書き、SHA-256 を返す。
+/// 転送 1 回。SHA-256 を数えながら tmp に書き、SHA-256 を返す。max より大きい返事は打ち切る。
 fn transfer(
     url: &str,
     tmp: &Path,
+    max: u64,
     cancelled: &AtomicBool,
     done: &AtomicU64,
     total: &AtomicU64,
     net: Net,
 ) -> Result<String, DownloadError> {
+    let too_large = || {
+        DownloadError::BadResponse(format!("返事が {max} バイトより大きいので、取得をやめました"))
+    };
     let resp = agent(net, net.stall).get(url).call()?;
     if let Some(len) = resp.body().content_length() {
+        if len > max {
+            return Err(too_large());
+        }
         total.store(len, Ordering::SeqCst);
     }
-    let mut body = resp.into_body().into_reader(); // 大きさの上限なし（into_reader の既定）
+    let mut body = resp.into_body().into_reader(); // 大きさの上限は、下で max と比べる
     let mut out = File::create(tmp)?;
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; 1 << 20];
+    let mut written = 0u64;
     loop {
         if cancelled.load(Ordering::SeqCst) {
             return Err(DownloadError::Cancelled);
@@ -523,6 +541,10 @@ fn transfer(
         let n = body.read(&mut buf)?; // Content-Length より早く切れたら、ここで失敗する
         if n == 0 {
             break;
+        }
+        written += n as u64;
+        if written > max {
+            return Err(too_large()); // 書きかけは呼び出し側（転送のスレッド）が消す
         }
         hasher.update(&buf[..n]);
         out.write_all(&buf[..n])?;
@@ -639,16 +661,22 @@ pub fn find_model_updates(keys: Option<&[&str]>) -> ModelCheck {
     find_model_updates_in(&models_dir(), keys, &mut |spec| remote_info(spec))
 }
 
-/// 利用者が許可した更新を取り直す。置き場の main から取り、確認のときに聞いた SHA-256 と照合する。
+/// 利用者が許可した更新を取り直す。置き場の main から取り、確認のときに聞いた SHA-256・大きさと照合する
+/// （Python 版と同じ。照合の相手は置き場が答えた値なので、置き場そのものを信じる前提）。
+/// 一覧にない・更新の対象外（kotoba など）のモデルは取り直さない。
 pub fn apply_update(
     update: &ModelUpdate,
     on_progress: &mut dyn FnMut(u64, u64),
     stop: &Stop,
 ) -> Result<PathBuf, DownloadError> {
     let spec = get_spec(update.key);
+    if spec.key != update.key || !spec.updatable {
+        return Err(DownloadError::BadResponse(format!("{} は更新の対象外です", update.key)));
+    }
     fetch_verified(
         &download_url(spec, "main"),
         &update.remote,
+        update.size,
         &model_path(update.key),
         on_progress,
         stop,
@@ -720,7 +748,7 @@ mod tests {
         dest: &Path,
         stop: &Stop,
     ) -> Result<PathBuf, DownloadError> {
-        fetch_verified(url, expected, dest, &mut |_, _| {}, stop, TEST_NET)
+        fetch_verified(url, expected, BODY.len() as u64, dest, &mut |_, _| {}, stop, TEST_NET)
     }
 
     fn leftovers(dir: &Path) -> Vec<String> {
@@ -752,6 +780,7 @@ mod tests {
         let got = fetch_verified(
             &format!("{base}/m.bin"),
             &sha_hex(BODY),
+            BODY.len() as u64,
             &dest,
             &mut |d, t| seen.push((d, t)),
             &Stop::never(),
@@ -775,6 +804,45 @@ mod tests {
         assert_eq!(local_sha256(&dest), None);
     }
 
+    /// 期待より大きい返事は、Content-Length を見た時点で、名乗らない返事は書いている途中で打ち切る。
+    #[test]
+    fn a_response_larger_than_the_model_is_refused_and_leaves_nothing() {
+        let mut huge = BODY.to_vec();
+        huge.extend_from_slice(b"and more");
+        let mut unannounced = b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n".to_vec();
+        unannounced.extend_from_slice(&huge);
+        for (name, resp) in
+            [("announced", ok(&huge, huge.len())), ("streamed", (unannounced, Duration::ZERO))]
+        {
+            let dir = temp_dir(&format!("large-{name}"));
+            let dest = dir.join("m.bin");
+            let base = serve(vec![resp]);
+            let err = fetch(&format!("{base}/m.bin"), &sha_hex(&huge), &dest, &Stop::never())
+                .unwrap_err();
+            assert_eq!(
+                err.to_string(),
+                format!("返事が {} バイトより大きいので、取得をやめました", BODY.len()),
+                "{name}"
+            );
+            wait_until_clean(&dir, &[]);
+        }
+    }
+
+    #[test]
+    fn updates_are_applied_only_to_updatable_models() {
+        let update = |key: &'static str| ModelUpdate {
+            key,
+            repo: "x",
+            local: String::new(),
+            remote: "0".repeat(64),
+            size: 1,
+        };
+        for key in ["kotoba-ja", "no-such-model"] {
+            let err = apply_update(&update(key), &mut |_, _| {}, &Stop::never()).unwrap_err();
+            assert_eq!(err.to_string(), format!("{key} は更新の対象外です"));
+        }
+    }
+
     #[test]
     fn hash_mismatch_discards_the_download_and_keeps_the_old_file() {
         let dir = temp_dir("mismatch");
@@ -795,9 +863,18 @@ mod tests {
     fn connection_cut_midway_fails_and_leaves_nothing() {
         let dir = temp_dir("cut");
         let dest = dir.join("m.bin");
+        // 1000 バイトのモデルを、1000 バイトと名乗って送り始め、途中で切る
         let base = serve(vec![ok(BODY, 1000)]);
-        let err =
-            fetch(&format!("{base}/m.bin"), &sha_hex(BODY), &dest, &Stop::never()).unwrap_err();
+        let err = fetch_verified(
+            &format!("{base}/m.bin"),
+            &sha_hex(BODY),
+            1000,
+            &dest,
+            &mut |_, _| {},
+            &Stop::never(),
+            TEST_NET,
+        )
+        .unwrap_err();
         assert!(matches!(err, DownloadError::Io(_) | DownloadError::Http(_)), "{err:?}");
         wait_until_clean(&dir, &[]);
     }
@@ -874,6 +951,7 @@ mod tests {
         let err = fetch_verified(
             "http://example.com/m.bin",
             "00",
+            1,
             &dir.join("m.bin"),
             &mut |_, _| {},
             &Stop::never(),
@@ -959,6 +1037,7 @@ mod tests {
         let got = fetch_verified(
             &url,
             spec.sha256,
+            spec.size,
             &dest,
             &mut |d, t| {
                 if d / 50_000_000 != last {
