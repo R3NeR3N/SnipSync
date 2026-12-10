@@ -2,6 +2,7 @@
 
 - ffmpeg: FFmpeg の開発用ファイル（include・lib・DLL）。ffmpeg-next が FFMPEG_DIR で探す。
 - libclang: C のヘッダーから Rust の宣言を作る bindgen が使う。LIBCLANG_PATH で探す。
+- cmake: whisper-rs が whisper.cpp をビルドするのに使う。CMAKE で探す。
 
 置き場は rust/.cargo/config.toml の [env] が指す。消すときは rust/.tools/ を消すだけでよい。
 
@@ -33,6 +34,10 @@ LIBCLANG_URL = (
     "libclang-18.1.1-py2.py3-none-win_amd64.whl"
 )
 LIBCLANG_SHA256 = "4dd2d3b82fab35e2bf9ca717d7b63ac990a3519c7e312f19fa8e86dcc712f7fb"
+
+# whisper-rs が whisper.cpp（C++）をビルドするのに使う。持ち運び版の zip（インストールしない）。
+CMAKE_URL = "https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-windows-x86_64.zip"
+CMAKE_SHA256 = "bfe6eadb245dc8213e0d3feea316b520cb2aae92f5667ffd76059ba6b05c430c"
 
 
 def _download(url: str, sha256: str, dest: Path) -> None:
@@ -72,6 +77,21 @@ def _fetch_libclang(tmp: Path) -> None:
     print(f"OK: {dest}")
 
 
+def _fetch_cmake(tmp: Path) -> None:
+    dest = TOOLS / "cmake"
+    if (dest / "bin" / "cmake.exe").exists():
+        print(f"OK（取得済み）: {dest}")
+        return
+    archive = tmp / "cmake.zip"
+    _download(CMAKE_URL, CMAKE_SHA256, archive)
+    with zipfile.ZipFile(archive) as z:
+        z.extractall(tmp / "cmake")
+    (top,) = (tmp / "cmake").iterdir()
+    shutil.rmtree(dest, ignore_errors=True)
+    shutil.move(str(top), dest)
+    print(f"OK: {dest}")
+
+
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
@@ -81,6 +101,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as t:
         _fetch_ffmpeg(Path(t))
         _fetch_libclang(Path(t))
+        _fetch_cmake(Path(t))
     return 0
 
 
