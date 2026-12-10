@@ -846,3 +846,38 @@ option {
 .log-error { color: var(--cut); }
 .log-warn { color: var(--warn); }
 .log-muted { color: var(--dust); }
+
+/* ── 更新の確認の窓（Python 版 UpdateDialog。660×600） ── */
+.modal-backdrop.update-backdrop {
+  z-index: 40; /* 未保存の字幕を確かめる窓（z-index 50）を上に出す */
+}
+.modal.update-modal {
+  width: min(660px, calc(100vw - 32px));
+  max-height: min(600px, calc(100vh - 32px));
+}
+.update-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.update-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+.update-notes {
+  height: 150px;
+  flex: none;
+  background: var(--panel);
+  white-space: pre-wrap;
+}
+.update-status {
+  min-height: 1.4em;
+}
+.progress.update-progress {
+  width: 100%;
+}

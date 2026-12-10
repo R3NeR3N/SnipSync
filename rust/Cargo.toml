@@ -10,6 +10,7 @@ members = [
     "crates/snipsync-diarize",
     "crates/snipsync-whisper",
     "crates/snipsync-pipeline",
+    "crates/snipsync-updater",
     "apps/desktop/src-tauri",
 ]
 

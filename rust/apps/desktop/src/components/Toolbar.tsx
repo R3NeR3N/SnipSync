@@ -7,6 +7,7 @@ import { openMedia, setLang } from "../state/actions";
 import { currentDoc, useApp } from "../state/app";
 import { useJobs } from "../state/jobs";
 import { startRun, stopRun, useRun } from "../state/run";
+import { openUpdates } from "../state/updates";
 import { Button, MenuButton, Segmented } from "./controls";
 
 export function Toolbar() {
@@ -48,7 +49,7 @@ export function Toolbar() {
         {tr("ed_redo")}
       </Button>
       <span className="gap8" />
-      <Button kind="ghost" title={tr("tip_updates")} onClick={() => console.info("[SnipSync] 更新の確認は、まだ中身がありません")}>
+      <Button kind="ghost" title={tr("tip_updates")} onClick={() => void openUpdates()}>
         {tr("upd_btn")}
       </Button>
       <Segmented<Lang> options={LANGS} value={lang} onChange={setLang} title={tr("tip_lang")} />

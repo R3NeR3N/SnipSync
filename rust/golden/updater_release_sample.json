@@ -1,0 +1,37 @@
+{
+  "url": "https://api.github.com/repos/R3NeR3N/SnipSync/releases/403400475",
+  "assets_url": "https://api.github.com/repos/R3NeR3N/SnipSync/releases/403400475/assets",
+  "upload_url": "https://uploads.github.com/repos/R3NeR3N/SnipSync/releases/403400475/assets{?name,label}",
+  "html_url": "https://github.com/R3NeR3N/SnipSync/releases/tag/v0.2.0",
+  "id": 403400475,
+  "node_id": "RE_kwDOSWu3Lc4YC2cb",
+  "tag_name": "v0.2.0",
+  "target_commitish": "main",
+  "name": "SnipSync v0.2.0 — 字幕の編集・話者分離・新しい画面 / Subtitle editing, speaker separation, a new window",
+  "draft": false,
+  "immutable": false,
+  "prerelease": false,
+  "created_at": "2026-10-05T05:41:38Z",
+  "updated_at": "2026-10-05T05:59:15Z",
+  "published_at": "2026-10-05T05:44:02Z",
+  "assets": [
+    {
+      "url": "https://api.github.com/repos/R3NeR3N/SnipSync/releases/assets/611631952",
+      "id": 611631952,
+      "node_id": "RA_kwDOSWu3Lc4kdMNQ",
+      "name": "SnipSync.exe",
+      "label": "",
+      "content_type": "application/x-msdos-program",
+      "state": "uploaded",
+      "size": 134548719,
+      "digest": "sha256:2523d9268c7915a6362069ce26ef3e0f5b04a9d4fcc9586dc5ec85bcdcd7fae5",
+      "download_count": 4,
+      "created_at": "2026-10-05T05:43:57Z",
+      "updated_at": "2026-10-05T05:44:01Z",
+      "browser_download_url": "https://github.com/R3NeR3N/SnipSync/releases/download/v0.2.0/SnipSync.exe"
+    }
+  ],
+  "tarball_url": "https://api.github.com/repos/R3NeR3N/SnipSync/tarball/v0.2.0",
+  "zipball_url": "https://api.github.com/repos/R3NeR3N/SnipSync/zipball/v0.2.0",
+  "body": "## 日本語\n\n動画や音声の無音を自動で切り、字幕も作る Windows 用のアプリです。DaVinci Resolve・Premiere Pro・Final Cut Pro に取り込めるタイムラインを書き出します。\n\n### 使い方\n\n下の **Assets** にある `SnipSync.exe` をダウンロードして起動します。インストールも Python も要りません。詳しい使い方は [README](https://github.com/R3NeR3N/SnipSync#readme) にあります。\n\n- 署名していないため、初回に Windows の警告が出ることがあります。\n- 初めて処理するとき、auto-editor（約 45MB）を自動で取得します。字幕を作るときは AI モデルも取得します（small は数百 MB、large-v3 は約 3GB）。\n- NVIDIA の GPU を使う場合は、専用の部品（約 1.4GB）を、確認してから取得します。使わなければ不要です。\n- SHA-256: `2523d9268c7915a6362069ce26ef3e0f5b04a9d4fcc9586dc5ec85bcdcd7fae5`\n\n### v1.0.0 からの主な変更\n\n**画面を作り直しました。** ファイルを選ぶと、切られる場所が波形に重なります（赤が削除、青が倍速）。再生バーで、切ったあとの音を、処理の前に聞けます。設定は「カット」「字幕」「書き出し」の 3 つのタブに分けました。\n\n**字幕を、保存する前に直せます。** 処理は字幕を書く前に止まり、確認画面が開きます。本文の修正、分割、結合、元に戻す、話者の変更（複数行をまとめて）、話者名の入力ができます。「話者名を付ける」をオフにすると、話者名なしで保存できます。\n\n**話者ごとに分けた文字起こしを作れます。** 話者を分けて「山田：…」のように書き出し、`.txt` と `.md` も同時に保存できます。会議の録音から議事録の下書きを作る使い方もできます。音声ファイルだけでも処理できます。\n\n**カットの方法が増えました。** 音量のしきい値に加えて、声で判定する方式を選べます。無音を削らずに、倍速にすることもできます。複数のファイルやフォルダーは、まとめて処理します。\n\n**字幕が、切ったあとの映像に合います。** 字幕は、カット後の音声から作ります。さらに、声が実際にある区間に合わせて、時刻を補正します。\n\n**AI モデルを選べます。** tiny から large-v3 までと、日本語に特化した kotoba-whisper（実験的）、英語専用のモデルがあります。NVIDIA の GPU は任意です。\n\n**処理のたびに、日時のフォルダーを作ります。** 保存先の中に「日時_モデル名」のフォルダーを作り、前の結果を上書きしません（オフにもできます）。出力を移すと DaVinci Resolve が音声を見失う問題を、避けるためです。\n\n**タイムラインにマーカーを入れられます（任意）。** カット点と話者交代に付けます。DaVinci Resolve は `.fcpxml` のマーカーを読まないので、別ファイル `_markers.edl` を書き出します。Resolve では、メディアプールでタイムラインのアイコンを右クリックし、「タイムライン」の「読み込み」から「EDLからタイムラインマーカー」を選んで読み込みます。\n\n### 直した不具合\n\n- ファイル名にスペースや日本語がある動画で、Resolve が音声を見つけられなかった。\n- GPU を選んでも、CPU で動いていた。\n- 文字起こしの途中で「停止」が効かなかった。AI モデルの取得中も同じだった。\n- 処理中に、黒い窓が一瞬開いた。\n- 29.97fps と 59.94fps の動画で、カットと字幕の位置がずれた。\n\n### 制限\n\n- DaVinci Resolve 21 では、マーカーの取り込みを確認しました。Premiere Pro と Final Cut Pro では、まだ確認していません。\n- kotoba-whisper は実験的です。カットの設定によっては、後半を文字にしないことがあります。精度を求めるなら、large-v3-turbo か large-v3 を選んでください。\n- Windows だけに対応しています。\n\nすべての変更は [CHANGELOG](https://github.com/R3NeR3N/SnipSync/blob/main/CHANGELOG.md) にあります。\n\n---\n\n## English\n\nSnipSync cuts the silence out of video and audio and generates subtitles. It writes timelines you can import into DaVinci Resolve, Premiere Pro and Final Cut Pro. Windows only.\n\n### Getting started\n\nDownload `SnipSync.exe` from **Assets** below and run it. No installation and no Python are needed. See the [README](https://github.com/R3NeR3N/SnipSync#readme) for how to use it.\n\n- The EXE is not code-signed, so Windows may show a warning the first time.\n- On first use, SnipSync downloads auto-editor (about 45 MB). For subtitles it also downloads an AI model (a few hundred MB for `small`, about 3 GB for `large-v3`).\n- To use an NVIDIA GPU, it asks first and then downloads the GPU parts (about 1.4 GB). You do not need them otherwise.\n- SHA-256: `2523d9268c7915a6362069ce26ef3e0f5b04a9d4fcc9586dc5ec85bcdcd7fae5`\n\n### What changed since v1.0.0\n\n- **A redesigned window.** Choosing a file overlays the cuts on the waveform (red = removed, blue = sped up). A playback bar lets you listen to the edited result before processing. Settings are split into Cut, Subtitles and Export tabs.\n- **Edit subtitles before they are saved.** Processing pauses and opens a review window: edit text, split, merge, undo, change speakers (several rows at once) and name them. A switch turns speaker names off in the saved files.\n- **Speaker-labelled transcripts.** Subtitles can carry speaker names such as \"Yamada:\", and `.txt` / `.md` are written alongside, so a meeting recording becomes a first draft of the minutes. Audio-only files work too.\n- **More ways to cut.** Besides the volume threshold, you can cut by voice detection, or speed up the silence instead of removing it. Several files or a whole folder run in one go.\n- **Subtitles that match the cut video.** They are generated from the cut audio, then adjusted to where the voice actually is.\n- **Choose your AI model**, from `tiny` to `large-v3`, plus the Japanese-specific kotoba-whisper (experimental) and an English-only model. NVIDIA GPU support is optional.\n- **A dated folder for each run.** Output goes into a \"date_model\" folder inside your save folder, so earlier results are never overwritten (it can be turned off). Moving the output used to make DaVinci Resolve lose the audio.\n- **Timeline markers (optional)** at cut points and speaker changes. DaVinci Resolve ignores markers in `.fcpxml`, so a separate `_markers.edl` is written. In Resolve, right-click the timeline icon in the Media Pool and use Timelines > Import > Timeline Markers from EDL.\n\n### Fixed\n\n- Resolve could not find the audio for videos with spaces or Japanese in the file name.\n- Choosing the GPU still ran on the CPU.\n- \"Stop\" did not work during transcription or while downloading a model.\n- A black console window flashed during processing.\n- Cuts and subtitles drifted on 29.97 fps and 59.94 fps videos.\n\n### Limits\n\n- Markers are confirmed in DaVinci Resolve 21. They are not yet verified in Premiere Pro or Final Cut Pro.\n- kotoba-whisper is experimental. Depending on the cut settings, it may leave out the last part. For accuracy, choose `large-v3-turbo` or `large-v3`.\n\nFull details are in the [CHANGELOG](https://github.com/R3NeR3N/SnipSync/blob/main/CHANGELOG.md).\n"
+}

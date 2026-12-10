@@ -237,10 +237,27 @@ for (const lang of ["ja", "en"]) {
     lastOutDir: window.__snipsyncDebug.run.get().lastOutDir,
     log: window.__snipsyncDebug.store.get().log.lines.slice(-6).map((l) => `${l.tag}: ${l.text}`),
   }));
+
+  // 更新の確認（Python 版 UpdateDialog）: 「更新」→ 本体の新しい版とモデル 1 件 →「更新して再起動」で取得の途中 → 停止
+  const upd = page.locator(".update-modal");
+  await page.locator(".toolbar").getByRole("button", { name: lang === "ja" ? "更新" : "Updates", exact: true }).click();
+  await upd.locator("[data-section='models'] .btn").first().waitFor();
+  await shot(page, lang, "19-update-available");
+  await upd.getByRole("button", { name: lang === "ja" ? "更新して再起動" : "Update and restart", exact: true }).click();
+  await upd.locator(".update-progress").waitFor();
+  await page.waitForTimeout(1500);
+  await shot(page, lang, "20-update-downloading");
+  await upd.locator(".btn-danger").click();
+  await upd.locator(".btn-danger").waitFor({ state: "detached" });
+  await shot(page, lang, "21-update-stopped");
+  summary.update = summary.update ?? {};
+  summary.update[lang] = await upd.locator(".update-status").innerText();
+  await page.keyboard.press("Escape");
+  await upd.waitFor({ state: "detached" });
   await page.close();
 }
 
 await browser.close();
 await server.close();
 writeFileSync(join(out, "summary.json"), JSON.stringify(summary, null, 2));
-console.log(JSON.stringify({ out, shots: summary.shots.length, consoleErrors: summary.consoleErrors, shortcuts: summary.shortcuts, fps: summary.fps, run: summary.run }, null, 2));
+console.log(JSON.stringify({ out, shots: summary.shots.length, consoleErrors: summary.consoleErrors, shortcuts: summary.shortcuts, fps: summary.fps, run: summary.run, update: summary.update }, null, 2));

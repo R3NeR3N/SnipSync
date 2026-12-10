@@ -17,6 +17,7 @@ import { installGuards } from "./state/guards";
 import { initPrefs, logStartup } from "./state/prefs";
 import { installPreview } from "./state/preview";
 import { installRunEvents } from "./state/run";
+import { installUpdates } from "./state/updates";
 
 async function start(): Promise<void> {
   const mock = !inTauri();
@@ -57,6 +58,7 @@ async function start(): Promise<void> {
   );
   log("log_welcome", "muted");
   logStartup();
+  await installUpdates(); // 取得の進み具合を受け、2.5 秒後に自動で更新を確認する
 }
 
 void start();

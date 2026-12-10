@@ -1,0 +1,22 @@
+[package]
+name = "snipsync-updater"
+version = "0.0.0"
+description = "SnipSync 本体の自動更新（GitHub Releases の確認・SHA-256 を照合した取得・exe の入れ替え）。画面に依存しない"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Python 互換の json.loads・json.dumps・str()・str.isspace()・int()（設定のファイルと GitHub の返事を Python 版と同じに読む）
+snipsync-core = { path = "../snipsync-core" }
+sha2 = "=0.11.3"
+# HTTPS は snipsync-autoeditor と同じ（rustls＋ring。外部の DLL・cmake・NASM が要らない）
+ureq = { version = "=3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "=0.23.48", default-features = false, features = ["ring", "std"] }
+unicode-normalization = "0.1.26"  # 取得先の URL の確認（Python の urlsplit が NFKC で調べる）
+
+[dev-dependencies]
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
+
+[lints]
+workspace = true

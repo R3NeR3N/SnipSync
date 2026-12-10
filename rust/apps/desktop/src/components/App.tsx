@@ -19,6 +19,7 @@ import { ReviewPanel } from "./ReviewPanel";
 import { SettingsPanel } from "./SettingsPanel";
 import { StatusBar } from "./StatusBar";
 import { Toolbar } from "./Toolbar";
+import { UpdateDialog } from "./UpdateDialog";
 import { WorkPanel } from "./WorkPanel";
 
 const FILES_MIN = 170;
@@ -132,6 +133,7 @@ export function App() {
         <LogPanel height={logHeight} />
       </div>
       <StatusBar />
+      <UpdateDialog />
     </div>
   );
 }

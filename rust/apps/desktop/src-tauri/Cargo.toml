@@ -26,6 +26,7 @@ snipsync-core = { path = "../../../crates/snipsync-core" }
 snipsync-pipeline = { path = "../../../crates/snipsync-pipeline" }
 snipsync-autoeditor = { path = "../../../crates/snipsync-autoeditor" }
 snipsync-whisper = { path = "../../../crates/snipsync-whisper" }
+snipsync-updater = { path = "../../../crates/snipsync-updater" }  # 自動更新（updater_cmd.rs）
 
 [lints]
 workspace = true
