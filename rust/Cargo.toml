@@ -2,7 +2,12 @@
 # 置き場と進め方: docs/handoff/2026-12-10-rust-migration-handoff.md（git の外）と MEMORY.md。
 [workspace]
 resolver = "3"
-members = ["crates/snipsync-core", "crates/snipsync-media"]
+# 1 行に 1 つ。並行して足すとき、マージで両方を残しやすい
+members = [
+    "crates/snipsync-core",
+    "crates/snipsync-media",
+    "crates/snipsync-autoeditor",
+]
 
 [workspace.package]
 edition = "2024"

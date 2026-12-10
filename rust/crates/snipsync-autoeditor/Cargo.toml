@@ -1,0 +1,23 @@
+[package]
+name = "snipsync-autoeditor"
+version = "0.0.0"
+description = "SnipSync が使う auto-editor（外部の公式バイナリ）の取得・検証・コマンドの組み立て・起動"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+snipsync-core = { path = "../snipsync-core" }  # CUT_SPEED と、Python の str.rstrip()
+sha2 = "=0.11.3"
+# HTTPS は rustls（暗号は ring、ルート証明書は同梱の webpki-roots）。OpenSSL などの外部の DLL を要らない。
+# ureq の既定の暗号（aws-lc-rs）は、ビルドに cmake・NASM が要るので使わない。
+ureq = { version = "=3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "=0.23.48", default-features = false, features = ["ring", "std"] }
+# Windows の Job Object（アプリが落ちても auto-editor を残さない）。unsafe はこのクレートの中に閉じている。
+process-wrap = { version = "=11.1.0", default-features = false, features = ["std", "job-object", "creation-flags", "kill-on-drop"] }
+
+[dev-dependencies]
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
+
+[lints]
+workspace = true
