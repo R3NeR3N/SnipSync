@@ -609,7 +609,7 @@ null,
 "hot_text": "字幕，字幕，字幕;",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，字幕，字幕;",
+"hotwords": "字幕, 字幕, 字幕;",
 "language": null,
 "word_timestamps": true
 },
@@ -617,14 +617,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，字幕，字幕;",
+"hotwords": "字幕, 字幕, 字幕;",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕，字幕，字幕;",
+"hotwords": "字幕, 字幕, 字幕;",
 "word_timestamps": true
 }
 },
@@ -787,7 +787,7 @@ null,
 "hot_text": "kotoba，auto-editor",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，auto-editor",
+"hotwords": "kotoba, auto-editor",
 "language": null,
 "word_timestamps": true
 },
@@ -795,14 +795,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，auto-editor",
+"hotwords": "kotoba, auto-editor",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba，auto-editor",
+"hotwords": "kotoba, auto-editor",
 "word_timestamps": true
 }
 },
@@ -847,7 +847,7 @@ null,
 "hot_text": "東京 ,話者，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京, 話者，",
+"hotwords": "東京, 話者",
 "language": "fr",
 "word_timestamps": true
 },
@@ -855,14 +855,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京, 話者，",
+"hotwords": "東京, 話者",
 "language": "fr",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京, 話者，",
+"hotwords": "東京, 話者",
 "word_timestamps": true
 }
 },
@@ -1367,7 +1367,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": null,
 "word_timestamps": true
 },
@@ -1375,14 +1375,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": null,
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": true
 }
 },
@@ -1457,7 +1457,7 @@ null,
 "hot_text": "字幕、 DaVinci Resolve, DaVinci Resolve，東京，話者",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, DaVinci Resolve, DaVinci Resolve，東京，話者",
+"hotwords": "字幕, DaVinci Resolve, DaVinci Resolve, 東京, 話者",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": true
@@ -1466,14 +1466,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, DaVinci Resolve, DaVinci Resolve，東京，話者",
+"hotwords": "字幕, DaVinci Resolve, DaVinci Resolve, 東京, 話者",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕, DaVinci Resolve, DaVinci Resolve，東京，話者",
+"hotwords": "字幕, DaVinci Resolve, DaVinci Resolve, 東京, 話者",
 "word_timestamps": true
 }
 },
@@ -1488,7 +1488,7 @@ null,
 "hot_text": "kotoba、auto-editor あ、 話者、   ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, auto-editor あ, 話者, ，",
+"hotwords": "kotoba, auto-editor あ, 話者",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": true
@@ -1497,14 +1497,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, auto-editor あ, 話者, ，",
+"hotwords": "kotoba, auto-editor あ, 話者",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, auto-editor あ, 話者, ，",
+"hotwords": "kotoba, auto-editor あ, 話者",
 "word_timestamps": true
 }
 },
@@ -1825,7 +1825,7 @@ null,
 "hot_text": "auto-editor，話者\n\n，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，話者, ，",
+"hotwords": "auto-editor, 話者",
 "language": null,
 "word_timestamps": true
 },
@@ -1833,14 +1833,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，話者, ，",
+"hotwords": "auto-editor, 話者",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor，話者, ，",
+"hotwords": "auto-editor, 話者",
 "word_timestamps": true
 }
 },
@@ -2068,7 +2068,7 @@ null,
 "hot_text": "東京 ,字幕;字幕，SnipSync ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京, 字幕;字幕，SnipSync",
+"hotwords": "東京, 字幕;字幕, SnipSync",
 "language": "en",
 "word_timestamps": true
 },
@@ -2076,14 +2076,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京, 字幕;字幕，SnipSync",
+"hotwords": "東京, 字幕;字幕, SnipSync",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京, 字幕;字幕，SnipSync",
+"hotwords": "東京, 字幕;字幕, SnipSync",
 "word_timestamps": true
 }
 },
@@ -2098,7 +2098,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "de",
 "word_timestamps": true
 },
@@ -2106,14 +2106,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": true
 }
 },
@@ -2128,7 +2128,7 @@ null,
 "hot_text": "話者\n話者，字幕;Whisper ,DaVinci Resolve ,",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, 話者，字幕;Whisper, DaVinci Resolve",
+"hotwords": "話者, 話者, 字幕;Whisper, DaVinci Resolve",
 "language": null,
 "word_timestamps": true
 },
@@ -2136,14 +2136,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, 話者，字幕;Whisper, DaVinci Resolve",
+"hotwords": "話者, 話者, 字幕;Whisper, DaVinci Resolve",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, 話者，字幕;Whisper, DaVinci Resolve",
+"hotwords": "話者, 話者, 字幕;Whisper, DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -2577,7 +2577,7 @@ null,
 "hot_text": "東京,   ;Whisper,auto-editor，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京, ;Whisper, auto-editor，",
+"hotwords": "東京, ;Whisper, auto-editor",
 "language": null,
 "word_timestamps": true
 },
@@ -2585,14 +2585,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京, ;Whisper, auto-editor，",
+"hotwords": "東京, ;Whisper, auto-editor",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京, ;Whisper, auto-editor，",
+"hotwords": "東京, ;Whisper, auto-editor",
 "word_timestamps": true
 }
 },
@@ -2789,7 +2789,7 @@ null,
 "hot_text": "東京\n字幕 東京，SnipSync;",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京, 字幕 東京，SnipSync;",
+"hotwords": "東京, 字幕 東京, SnipSync;",
 "language": "de",
 "word_timestamps": true
 },
@@ -2797,14 +2797,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京, 字幕 東京，SnipSync;",
+"hotwords": "東京, 字幕 東京, SnipSync;",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京, 字幕 東京，SnipSync;",
+"hotwords": "東京, 字幕 東京, SnipSync;",
 "word_timestamps": true
 }
 },
@@ -2907,7 +2907,7 @@ null,
 "hot_text": "話者, Whisper , kotoba;字幕，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, Whisper, kotoba;字幕，",
+"hotwords": "話者, Whisper, kotoba;字幕",
 "language": "zh",
 "word_timestamps": true
 },
@@ -2915,14 +2915,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, Whisper, kotoba;字幕，",
+"hotwords": "話者, Whisper, kotoba;字幕",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, Whisper, kotoba;字幕，",
+"hotwords": "話者, Whisper, kotoba;字幕",
 "word_timestamps": true
 }
 },
@@ -2937,7 +2937,7 @@ null,
 "hot_text": "東京、 DaVinci Resolve;東京 ,字幕，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京, DaVinci Resolve;東京, 字幕，",
+"hotwords": "東京, DaVinci Resolve;東京, 字幕",
 "language": "fr",
 "word_timestamps": true
 },
@@ -2945,14 +2945,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京, DaVinci Resolve;東京, 字幕，",
+"hotwords": "東京, DaVinci Resolve;東京, 字幕",
 "language": "fr",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京, DaVinci Resolve;東京, 字幕，",
+"hotwords": "東京, DaVinci Resolve;東京, 字幕",
 "word_timestamps": true
 }
 },
@@ -3024,7 +3024,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "de",
 "word_timestamps": true
 },
@@ -3032,14 +3032,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": true
 }
 },
@@ -3266,7 +3266,7 @@ null,
 "hot_text": "Whisper，DaVinci Resolve、字幕\n\n話者\n\n",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，DaVinci Resolve, 字幕, 話者",
+"hotwords": "Whisper, DaVinci Resolve, 字幕, 話者",
 "language": null,
 "word_timestamps": false
 },
@@ -3274,14 +3274,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，DaVinci Resolve, 字幕, 話者",
+"hotwords": "Whisper, DaVinci Resolve, 字幕, 話者",
 "language": "en",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper，DaVinci Resolve, 字幕, 話者",
+"hotwords": "Whisper, DaVinci Resolve, 字幕, 話者",
 "word_timestamps": false
 }
 },
@@ -3416,7 +3416,7 @@ null,
 "hot_text": "，kotoba",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "，kotoba",
+"hotwords": "kotoba",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": true
@@ -3425,14 +3425,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "，kotoba",
+"hotwords": "kotoba",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "，kotoba",
+"hotwords": "kotoba",
 "word_timestamps": true
 }
 },
@@ -3447,7 +3447,7 @@ null,
 "hot_text": " 字幕、 字幕\n\n，話者、 ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, 字幕, ，話者",
+"hotwords": "字幕, 字幕, 話者",
 "language": null,
 "word_timestamps": true
 },
@@ -3455,14 +3455,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, 字幕, ，話者",
+"hotwords": "字幕, 字幕, 話者",
 "language": null,
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕, 字幕, ，話者",
+"hotwords": "字幕, 字幕, 話者",
 "word_timestamps": true
 }
 },
@@ -3477,7 +3477,7 @@ null,
 "hot_text": "あ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "あ，",
+"hotwords": "あ",
 "language": "en",
 "word_timestamps": true
 },
@@ -3485,14 +3485,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "あ，",
+"hotwords": "あ",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "あ，",
+"hotwords": "あ",
 "word_timestamps": true
 }
 },
@@ -3748,7 +3748,7 @@ null,
 "hot_text": "話者, , DaVinci Resolve,東京，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, DaVinci Resolve, 東京，",
+"hotwords": "話者, DaVinci Resolve, 東京",
 "language": "de",
 "word_timestamps": true
 },
@@ -3756,14 +3756,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, DaVinci Resolve, 東京，",
+"hotwords": "話者, DaVinci Resolve, 東京",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, DaVinci Resolve, 東京，",
+"hotwords": "話者, DaVinci Resolve, 東京",
 "word_timestamps": true
 }
 },
@@ -3778,7 +3778,7 @@ null,
 "hot_text": "Whisper，  , 話者, 字幕;",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，, 話者, 字幕;",
+"hotwords": "Whisper, 話者, 字幕;",
 "language": "fr",
 "word_timestamps": true
 },
@@ -3786,14 +3786,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，, 話者, 字幕;",
+"hotwords": "Whisper, 話者, 字幕;",
 "language": "fr",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper，, 話者, 字幕;",
+"hotwords": "Whisper, 話者, 字幕;",
 "word_timestamps": true
 }
 },
@@ -3956,7 +3956,7 @@ null,
 "hot_text": "Whisper ,DaVinci Resolve，\n字幕",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper, DaVinci Resolve，, 字幕",
+"hotwords": "Whisper, DaVinci Resolve, 字幕",
 "language": null,
 "word_timestamps": true
 },
@@ -3964,14 +3964,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper, DaVinci Resolve，, 字幕",
+"hotwords": "Whisper, DaVinci Resolve, 字幕",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper, DaVinci Resolve，, 字幕",
+"hotwords": "Whisper, DaVinci Resolve, 字幕",
 "word_timestamps": true
 }
 },
@@ -4104,7 +4104,7 @@ null,
 "hot_text": "東京，, auto-editor",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京，, auto-editor",
+"hotwords": "東京, auto-editor",
 "language": null,
 "word_timestamps": false
 },
@@ -4112,14 +4112,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京，, auto-editor",
+"hotwords": "東京, auto-editor",
 "language": "JA",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京，, auto-editor",
+"hotwords": "東京, auto-editor",
 "word_timestamps": false
 }
 },
@@ -4425,7 +4425,7 @@ null,
 "hot_text": "Whisper あ，  \n\n\nあ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper あ，, あ，",
+"hotwords": "Whisper あ, あ",
 "language": null,
 "word_timestamps": true
 },
@@ -4433,14 +4433,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper あ，, あ，",
+"hotwords": "Whisper あ, あ",
 "language": null,
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper あ，, あ，",
+"hotwords": "Whisper あ, あ",
 "word_timestamps": true
 }
 },
@@ -4808,7 +4808,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": null,
 "word_timestamps": false
 },
@@ -4816,14 +4816,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "JA",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": false
 }
 },
@@ -4895,7 +4895,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "en",
 "word_timestamps": true
 },
@@ -4903,14 +4903,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": true
 }
 },
@@ -5202,7 +5202,7 @@ null,
 "hot_text": "話者\n\nDaVinci Resolve,DaVinci Resolve，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, DaVinci Resolve, DaVinci Resolve，",
+"hotwords": "話者, DaVinci Resolve, DaVinci Resolve",
 "language": null,
 "word_timestamps": false
 },
@@ -5210,14 +5210,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, DaVinci Resolve, DaVinci Resolve，",
+"hotwords": "話者, DaVinci Resolve, DaVinci Resolve",
 "language": "JA",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, DaVinci Resolve, DaVinci Resolve，",
+"hotwords": "話者, DaVinci Resolve, DaVinci Resolve",
 "word_timestamps": false
 }
 },
@@ -5232,7 +5232,7 @@ null,
 "hot_text": "話者,kotoba SnipSync，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, kotoba SnipSync，",
+"hotwords": "話者, kotoba SnipSync",
 "language": "de",
 "word_timestamps": true
 },
@@ -5240,14 +5240,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, kotoba SnipSync，",
+"hotwords": "話者, kotoba SnipSync",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, kotoba SnipSync，",
+"hotwords": "話者, kotoba SnipSync",
 "word_timestamps": true
 }
 },
@@ -5793,7 +5793,7 @@ null,
 "hot_text": " DaVinci Resolve\n\nWhisper;  ，SnipSync",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve, Whisper;  ，SnipSync",
+"hotwords": "DaVinci Resolve, Whisper;, SnipSync",
 "language": "JA",
 "word_timestamps": true
 },
@@ -5801,14 +5801,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve, Whisper;  ，SnipSync",
+"hotwords": "DaVinci Resolve, Whisper;, SnipSync",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve, Whisper;  ，SnipSync",
+"hotwords": "DaVinci Resolve, Whisper;, SnipSync",
 "word_timestamps": true
 }
 },
@@ -5948,7 +5948,7 @@ null,
 "hot_text": "  ，  , 話者，、 ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "，, 話者，",
+"hotwords": "話者",
 "language": null,
 "word_timestamps": true
 },
@@ -5956,14 +5956,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "，, 話者，",
+"hotwords": "話者",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "，, 話者，",
+"hotwords": "話者",
 "word_timestamps": true
 }
 },
@@ -6215,7 +6215,7 @@ null,
 "hot_text": "話者 あ\n\n，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者 あ, ，",
+"hotwords": "話者 あ",
 "language": "de",
 "word_timestamps": false
 },
@@ -6223,14 +6223,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者 あ, ，",
+"hotwords": "話者 あ",
 "language": "de",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者 あ, ，",
+"hotwords": "話者 あ",
 "word_timestamps": false
 }
 },
@@ -6273,7 +6273,7 @@ null,
 "hot_text": "SnipSync\nDaVinci Resolve，Whisper\n\n字幕、",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, DaVinci Resolve，Whisper, 字幕",
+"hotwords": "SnipSync, DaVinci Resolve, Whisper, 字幕",
 "language": "de",
 "word_timestamps": true
 },
@@ -6281,14 +6281,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, DaVinci Resolve，Whisper, 字幕",
+"hotwords": "SnipSync, DaVinci Resolve, Whisper, 字幕",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync, DaVinci Resolve，Whisper, 字幕",
+"hotwords": "SnipSync, DaVinci Resolve, Whisper, 字幕",
 "word_timestamps": true
 }
 },
@@ -6600,7 +6600,7 @@ null,
 "hot_text": "字幕、auto-editor，auto-editor\n字幕、  ;",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, auto-editor，auto-editor, 字幕, ;",
+"hotwords": "字幕, auto-editor, auto-editor, 字幕, ;",
 "language": null,
 "word_timestamps": true
 },
@@ -6608,14 +6608,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, auto-editor，auto-editor, 字幕, ;",
+"hotwords": "字幕, auto-editor, auto-editor, 字幕, ;",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕, auto-editor，auto-editor, 字幕, ;",
+"hotwords": "字幕, auto-editor, auto-editor, 字幕, ;",
 "word_timestamps": true
 }
 },
@@ -7100,7 +7100,7 @@ null,
 "hot_text": "auto-editor, あ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, あ，",
+"hotwords": "auto-editor, あ",
 "language": null,
 "word_timestamps": true
 },
@@ -7108,14 +7108,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, あ，",
+"hotwords": "auto-editor, あ",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor, あ，",
+"hotwords": "auto-editor, あ",
 "word_timestamps": true
 }
 },
@@ -7337,7 +7337,7 @@ null,
 "hot_text": "話者,東京，   話者\n",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, 東京，   話者",
+"hotwords": "話者, 東京, 話者",
 "language": null,
 "word_timestamps": true
 },
@@ -7345,14 +7345,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, 東京，   話者",
+"hotwords": "話者, 東京, 話者",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, 東京，   話者",
+"hotwords": "話者, 東京, 話者",
 "word_timestamps": true
 }
 },
@@ -7397,7 +7397,7 @@ null,
 "hot_text": "DaVinci Resolve, auto-editor ,Whisper\n，話者",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve, auto-editor, Whisper, ，話者",
+"hotwords": "DaVinci Resolve, auto-editor, Whisper, 話者",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": true
@@ -7406,14 +7406,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve, auto-editor, Whisper, ，話者",
+"hotwords": "DaVinci Resolve, auto-editor, Whisper, 話者",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve, auto-editor, Whisper, ，話者",
+"hotwords": "DaVinci Resolve, auto-editor, Whisper, 話者",
 "word_timestamps": true
 }
 },
@@ -7920,7 +7920,7 @@ null,
 "hot_text": "  、 字幕，話者",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，話者",
+"hotwords": "字幕, 話者",
 "language": "en",
 "word_timestamps": true
 },
@@ -7928,14 +7928,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，話者",
+"hotwords": "字幕, 話者",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕，話者",
+"hotwords": "字幕, 話者",
 "word_timestamps": true
 }
 },
@@ -8246,7 +8246,7 @@ null,
 "hot_text": "auto-editor，Whisper、   ,Whisper,あ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，Whisper, Whisper, あ",
+"hotwords": "auto-editor, Whisper, Whisper, あ",
 "language": null,
 "word_timestamps": true
 },
@@ -8254,14 +8254,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，Whisper, Whisper, あ",
+"hotwords": "auto-editor, Whisper, Whisper, あ",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor，Whisper, Whisper, あ",
+"hotwords": "auto-editor, Whisper, Whisper, あ",
 "word_timestamps": true
 }
 },
@@ -8330,7 +8330,7 @@ null,
 "hot_text": "kotoba，auto-editor ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，auto-editor",
+"hotwords": "kotoba, auto-editor",
 "language": "en",
 "word_timestamps": true
 },
@@ -8338,14 +8338,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，auto-editor",
+"hotwords": "kotoba, auto-editor",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba，auto-editor",
+"hotwords": "kotoba, auto-editor",
 "word_timestamps": true
 }
 },
@@ -8455,7 +8455,7 @@ null,
 "hot_text": "  ，話者、",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "，話者",
+"hotwords": "話者",
 "language": "fr",
 "word_timestamps": true
 },
@@ -8463,14 +8463,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "，話者",
+"hotwords": "話者",
 "language": "fr",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "，話者",
+"hotwords": "話者",
 "word_timestamps": true
 }
 },
@@ -8520,7 +8520,7 @@ null,
 "hot_text": "あ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "あ，",
+"hotwords": "あ",
 "language": "de",
 "word_timestamps": true
 },
@@ -8528,14 +8528,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "あ，",
+"hotwords": "あ",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "あ，",
+"hotwords": "あ",
 "word_timestamps": true
 }
 },
@@ -8550,7 +8550,7 @@ null,
 "hot_text": "kotoba\nDaVinci Resolve、  \n\n字幕, あ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, DaVinci Resolve, 字幕, あ，",
+"hotwords": "kotoba, DaVinci Resolve, 字幕, あ",
 "language": null,
 "word_timestamps": true
 },
@@ -8558,14 +8558,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, DaVinci Resolve, 字幕, あ，",
+"hotwords": "kotoba, DaVinci Resolve, 字幕, あ",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, DaVinci Resolve, 字幕, あ，",
+"hotwords": "kotoba, DaVinci Resolve, 字幕, あ",
 "word_timestamps": true
 }
 },
@@ -9180,7 +9180,7 @@ null,
 "hot_text": "東京, Whisper\n ,  ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京, Whisper, ，",
+"hotwords": "東京, Whisper",
 "language": "zh",
 "word_timestamps": true
 },
@@ -9188,14 +9188,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京, Whisper, ，",
+"hotwords": "東京, Whisper",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京, Whisper, ，",
+"hotwords": "東京, Whisper",
 "word_timestamps": true
 }
 },
@@ -9331,7 +9331,7 @@ null,
 "hot_text": "Whisper、字幕,  ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper, 字幕, ，",
+"hotwords": "Whisper, 字幕",
 "language": null,
 "word_timestamps": true
 },
@@ -9339,14 +9339,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper, 字幕, ，",
+"hotwords": "Whisper, 字幕",
 "language": null,
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper, 字幕, ，",
+"hotwords": "Whisper, 字幕",
 "word_timestamps": true
 }
 },
@@ -9777,7 +9777,7 @@ null,
 "hot_text": "SnipSync，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync，",
+"hotwords": "SnipSync",
 "language": null,
 "word_timestamps": true
 },
@@ -9785,14 +9785,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync，",
+"hotwords": "SnipSync",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，",
+"hotwords": "SnipSync",
 "word_timestamps": true
 }
 },
@@ -9922,7 +9922,7 @@ null,
 "hot_text": "話者，  , 字幕，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者，, 字幕，",
+"hotwords": "話者, 字幕",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": true
@@ -9931,14 +9931,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者，, 字幕，",
+"hotwords": "話者, 字幕",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者，, 字幕，",
+"hotwords": "話者, 字幕",
 "word_timestamps": true
 }
 },
@@ -10104,7 +10104,7 @@ null,
 "hot_text": "字幕;話者，Whisper ,あ\nSnipSync",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕;話者，Whisper, あ, SnipSync",
+"hotwords": "字幕;話者, Whisper, あ, SnipSync",
 "language": null,
 "word_timestamps": true
 },
@@ -10112,14 +10112,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕;話者，Whisper, あ, SnipSync",
+"hotwords": "字幕;話者, Whisper, あ, SnipSync",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕;話者，Whisper, あ, SnipSync",
+"hotwords": "字幕;話者, Whisper, あ, SnipSync",
 "word_timestamps": true
 }
 },
@@ -10252,7 +10252,7 @@ null,
 "hot_text": "字幕、 字幕，auto-editor, SnipSync;",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, 字幕，auto-editor, SnipSync;",
+"hotwords": "字幕, 字幕, auto-editor, SnipSync;",
 "language": "zh",
 "word_timestamps": true
 },
@@ -10260,14 +10260,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, 字幕，auto-editor, SnipSync;",
+"hotwords": "字幕, 字幕, auto-editor, SnipSync;",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕, 字幕，auto-editor, SnipSync;",
+"hotwords": "字幕, 字幕, auto-editor, SnipSync;",
 "word_timestamps": true
 }
 },
@@ -10553,7 +10553,7 @@ null,
 "hot_text": "Whisper，auto-editor、 DaVinci Resolve",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，auto-editor, DaVinci Resolve",
+"hotwords": "Whisper, auto-editor, DaVinci Resolve",
 "language": "de",
 "word_timestamps": true
 },
@@ -10561,14 +10561,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，auto-editor, DaVinci Resolve",
+"hotwords": "Whisper, auto-editor, DaVinci Resolve",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper，auto-editor, DaVinci Resolve",
+"hotwords": "Whisper, auto-editor, DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -10583,7 +10583,7 @@ null,
 "hot_text": "SnipSync;  、 字幕，字幕, 字幕",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync;, 字幕，字幕, 字幕",
+"hotwords": "SnipSync;, 字幕, 字幕, 字幕",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": true
@@ -10592,14 +10592,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync;, 字幕，字幕, 字幕",
+"hotwords": "SnipSync;, 字幕, 字幕, 字幕",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync;, 字幕，字幕, 字幕",
+"hotwords": "SnipSync;, 字幕, 字幕, 字幕",
 "word_timestamps": true
 }
 },
@@ -10821,7 +10821,7 @@ null,
 "hot_text": "東京，話者、 東京\n, ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京，話者, 東京",
+"hotwords": "東京, 話者, 東京",
 "language": null,
 "word_timestamps": true
 },
@@ -10829,14 +10829,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京，話者, 東京",
+"hotwords": "東京, 話者, 東京",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京，話者, 東京",
+"hotwords": "東京, 話者, 東京",
 "word_timestamps": true
 }
 },
@@ -11121,7 +11121,7 @@ null,
 "hot_text": "  \n\nkotoba，auto-editor、話者\n\n",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，auto-editor, 話者",
+"hotwords": "kotoba, auto-editor, 話者",
 "language": null,
 "word_timestamps": true
 },
@@ -11129,14 +11129,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，auto-editor, 話者",
+"hotwords": "kotoba, auto-editor, 話者",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba，auto-editor, 話者",
+"hotwords": "kotoba, auto-editor, 話者",
 "word_timestamps": true
 }
 },
@@ -11772,7 +11772,7 @@ null,
 "hot_text": "Whisper\n\n ,話者，DaVinci Resolve",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper, 話者，DaVinci Resolve",
+"hotwords": "Whisper, 話者, DaVinci Resolve",
 "language": null,
 "word_timestamps": false
 },
@@ -11780,14 +11780,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper, 話者，DaVinci Resolve",
+"hotwords": "Whisper, 話者, DaVinci Resolve",
 "language": "en",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper, 話者，DaVinci Resolve",
+"hotwords": "Whisper, 話者, DaVinci Resolve",
 "word_timestamps": false
 }
 },
@@ -11839,7 +11839,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "東京，",
+"hotwords": "東京",
 "language": "ja",
 "word_timestamps": true
 },
@@ -11849,7 +11849,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "東京，",
+"hotwords": "東京",
 "language": "ja",
 "word_timestamps": true
 },
@@ -11857,7 +11857,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "東京，",
+"hotwords": "東京",
 "word_timestamps": true
 }
 },
@@ -11926,7 +11926,7 @@ null,
 "hot_text": " ,  , Whisper，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，",
+"hotwords": "Whisper",
 "language": "zh",
 "word_timestamps": true
 },
@@ -11934,14 +11934,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，",
+"hotwords": "Whisper",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper，",
+"hotwords": "Whisper",
 "word_timestamps": true
 }
 },
@@ -12464,7 +12464,7 @@ null,
 "hot_text": "kotoba, kotoba,auto-editor，  ;",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, kotoba, auto-editor，  ;",
+"hotwords": "kotoba, kotoba, auto-editor, ;",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": true
@@ -12473,14 +12473,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, kotoba, auto-editor，  ;",
+"hotwords": "kotoba, kotoba, auto-editor, ;",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, kotoba, auto-editor，  ;",
+"hotwords": "kotoba, kotoba, auto-editor, ;",
 "word_timestamps": true
 }
 },
@@ -12525,7 +12525,7 @@ null,
 "hot_text": "DaVinci Resolve DaVinci Resolve あ，字幕\n",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve DaVinci Resolve あ，字幕",
+"hotwords": "DaVinci Resolve DaVinci Resolve あ, 字幕",
 "language": "zh",
 "word_timestamps": true
 },
@@ -12533,14 +12533,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve DaVinci Resolve あ，字幕",
+"hotwords": "DaVinci Resolve DaVinci Resolve あ, 字幕",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve DaVinci Resolve あ，字幕",
+"hotwords": "DaVinci Resolve DaVinci Resolve あ, 字幕",
 "word_timestamps": true
 }
 },
@@ -12642,7 +12642,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "Whisper，DaVinci Resolve, kotoba",
+"hotwords": "Whisper, DaVinci Resolve, kotoba",
 "language": "ja",
 "word_timestamps": true
 },
@@ -12652,7 +12652,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "Whisper，DaVinci Resolve, kotoba",
+"hotwords": "Whisper, DaVinci Resolve, kotoba",
 "language": "ja",
 "word_timestamps": true
 },
@@ -12660,7 +12660,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "Whisper，DaVinci Resolve, kotoba",
+"hotwords": "Whisper, DaVinci Resolve, kotoba",
 "word_timestamps": true
 }
 },
@@ -12675,7 +12675,7 @@ null,
 "hot_text": "あ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "あ，",
+"hotwords": "あ",
 "language": null,
 "word_timestamps": true
 },
@@ -12683,14 +12683,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "あ，",
+"hotwords": "あ",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "あ，",
+"hotwords": "あ",
 "word_timestamps": true
 }
 },
@@ -12940,7 +12940,7 @@ null,
 "hot_text": "東京，東京\n  ,",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京，東京",
+"hotwords": "東京, 東京",
 "language": "de",
 "word_timestamps": true
 },
@@ -12948,14 +12948,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京，東京",
+"hotwords": "東京, 東京",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京，東京",
+"hotwords": "東京, 東京",
 "word_timestamps": true
 }
 },
@@ -13207,7 +13207,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "fr",
 "word_timestamps": false
 },
@@ -13215,14 +13215,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "fr",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": false
 }
 },
@@ -13237,7 +13237,7 @@ null,
 "hot_text": "話者\n\n話者，DaVinci Resolve、 SnipSync;話者",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, 話者，DaVinci Resolve, SnipSync;話者",
+"hotwords": "話者, 話者, DaVinci Resolve, SnipSync;話者",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": false
@@ -13246,14 +13246,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, 話者，DaVinci Resolve, SnipSync;話者",
+"hotwords": "話者, 話者, DaVinci Resolve, SnipSync;話者",
 "language": "ja",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, 話者，DaVinci Resolve, SnipSync;話者",
+"hotwords": "話者, 話者, DaVinci Resolve, SnipSync;話者",
 "word_timestamps": false
 }
 },
@@ -13322,7 +13322,7 @@ null,
 "hot_text": "東京 kotoba ,auto-editor，Whisper;東京 ,",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京 kotoba, auto-editor，Whisper;東京",
+"hotwords": "東京 kotoba, auto-editor, Whisper;東京",
 "language": null,
 "word_timestamps": true
 },
@@ -13330,14 +13330,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京 kotoba, auto-editor，Whisper;東京",
+"hotwords": "東京 kotoba, auto-editor, Whisper;東京",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京 kotoba, auto-editor，Whisper;東京",
+"hotwords": "東京 kotoba, auto-editor, Whisper;東京",
 "word_timestamps": true
 }
 },
@@ -13753,7 +13753,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": true
@@ -13762,14 +13762,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": true
 }
 },
@@ -13903,7 +13903,7 @@ null,
 "hot_text": "東京 ,,Whisper,kotoba， ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京, Whisper, kotoba，",
+"hotwords": "東京, Whisper, kotoba",
 "language": null,
 "word_timestamps": true
 },
@@ -13911,14 +13911,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京, Whisper, kotoba，",
+"hotwords": "東京, Whisper, kotoba",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京, Whisper, kotoba，",
+"hotwords": "東京, Whisper, kotoba",
 "word_timestamps": true
 }
 },
@@ -14112,7 +14112,7 @@ null,
 "hot_text": "auto-editor，Whisper, ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，Whisper",
+"hotwords": "auto-editor, Whisper",
 "language": null,
 "word_timestamps": false
 },
@@ -14120,14 +14120,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，Whisper",
+"hotwords": "auto-editor, Whisper",
 "language": null,
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor，Whisper",
+"hotwords": "auto-editor, Whisper",
 "word_timestamps": false
 }
 },
@@ -14263,7 +14263,7 @@ null,
 "hot_text": "話者，auto-editor\n\nあ, 、 Whisper",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者，auto-editor, あ, Whisper",
+"hotwords": "話者, auto-editor, あ, Whisper",
 "language": null,
 "word_timestamps": true
 },
@@ -14271,14 +14271,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者，auto-editor, あ, Whisper",
+"hotwords": "話者, auto-editor, あ, Whisper",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者，auto-editor, あ, Whisper",
+"hotwords": "話者, auto-editor, あ, Whisper",
 "word_timestamps": true
 }
 },
@@ -14599,7 +14599,7 @@ null,
 "hot_text": "字幕，東京,   ;auto-editor,あ ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，東京, ;auto-editor, あ",
+"hotwords": "字幕, 東京, ;auto-editor, あ",
 "language": null,
 "word_timestamps": false
 },
@@ -14607,14 +14607,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，東京, ;auto-editor, あ",
+"hotwords": "字幕, 東京, ;auto-editor, あ",
 "language": "JA",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕，東京, ;auto-editor, あ",
+"hotwords": "字幕, 東京, ;auto-editor, あ",
 "word_timestamps": false
 }
 },
@@ -15026,7 +15026,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "ja",
 "word_timestamps": false
 },
@@ -15036,7 +15036,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "ja",
 "word_timestamps": false
 },
@@ -15044,7 +15044,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": false
 }
 },
@@ -15205,7 +15205,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "，kotoba，字幕",
+"hotwords": "kotoba, 字幕",
 "language": "ja",
 "word_timestamps": false
 },
@@ -15215,7 +15215,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "，kotoba，字幕",
+"hotwords": "kotoba, 字幕",
 "language": "ja",
 "word_timestamps": false
 },
@@ -15223,7 +15223,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "，kotoba，字幕",
+"hotwords": "kotoba, 字幕",
 "word_timestamps": false
 }
 },
@@ -15364,7 +15364,7 @@ null,
 "hot_text": "\n\nDaVinci Resolve，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve，",
+"hotwords": "DaVinci Resolve",
 "language": null,
 "word_timestamps": true
 },
@@ -15372,14 +15372,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve，",
+"hotwords": "DaVinci Resolve",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve，",
+"hotwords": "DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -15545,7 +15545,7 @@ null,
 "hot_text": "SnipSync，Whisper\n\n東京，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync，Whisper, 東京，",
+"hotwords": "SnipSync, Whisper, 東京",
 "language": null,
 "word_timestamps": true
 },
@@ -15553,14 +15553,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync，Whisper, 東京，",
+"hotwords": "SnipSync, Whisper, 東京",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，Whisper, 東京，",
+"hotwords": "SnipSync, Whisper, 東京",
 "word_timestamps": true
 }
 },
@@ -15635,7 +15635,7 @@ null,
 "hot_text": "話者 DaVinci Resolve、    東京，あ,",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者 DaVinci Resolve, 東京，あ",
+"hotwords": "話者 DaVinci Resolve, 東京, あ",
 "language": "zh",
 "word_timestamps": true
 },
@@ -15643,14 +15643,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者 DaVinci Resolve, 東京，あ",
+"hotwords": "話者 DaVinci Resolve, 東京, あ",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者 DaVinci Resolve, 東京，あ",
+"hotwords": "話者 DaVinci Resolve, 東京, あ",
 "word_timestamps": true
 }
 },
@@ -15877,7 +15877,7 @@ null,
 "hot_text": ", 東京，DaVinci Resolve，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京，DaVinci Resolve，",
+"hotwords": "東京, DaVinci Resolve",
 "language": "zh",
 "word_timestamps": false
 },
@@ -15885,14 +15885,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京，DaVinci Resolve，",
+"hotwords": "東京, DaVinci Resolve",
 "language": "zh",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京，DaVinci Resolve，",
+"hotwords": "東京, DaVinci Resolve",
 "word_timestamps": false
 }
 },
@@ -16060,7 +16060,7 @@ null,
 "hot_text": "東京，kotoba\n\n   ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京，kotoba",
+"hotwords": "東京, kotoba",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": true
@@ -16069,14 +16069,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京，kotoba",
+"hotwords": "東京, kotoba",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京，kotoba",
+"hotwords": "東京, kotoba",
 "word_timestamps": true
 }
 },
@@ -16394,7 +16394,7 @@ null,
 "hot_text": "東京，字幕、",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京，字幕",
+"hotwords": "東京, 字幕",
 "language": null,
 "word_timestamps": true
 },
@@ -16402,14 +16402,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京，字幕",
+"hotwords": "東京, 字幕",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京，字幕",
+"hotwords": "東京, 字幕",
 "word_timestamps": true
 }
 },
@@ -16483,7 +16483,7 @@ null,
 "hot_text": "kotoba，auto-editor、auto-editor",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，auto-editor, auto-editor",
+"hotwords": "kotoba, auto-editor, auto-editor",
 "language": null,
 "word_timestamps": false
 },
@@ -16491,14 +16491,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，auto-editor, auto-editor",
+"hotwords": "kotoba, auto-editor, auto-editor",
 "language": "JA",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba，auto-editor, auto-editor",
+"hotwords": "kotoba, auto-editor, auto-editor",
 "word_timestamps": false
 }
 },
@@ -16543,7 +16543,7 @@ null,
 "hot_text": "字幕、 話者、 字幕，;kotoba",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, 話者, 字幕，;kotoba",
+"hotwords": "字幕, 話者, 字幕, ;kotoba",
 "language": null,
 "word_timestamps": true
 },
@@ -16551,14 +16551,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, 話者, 字幕，;kotoba",
+"hotwords": "字幕, 話者, 字幕, ;kotoba",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕, 話者, 字幕，;kotoba",
+"hotwords": "字幕, 話者, 字幕, ;kotoba",
 "word_timestamps": true
 }
 },
@@ -16668,7 +16668,7 @@ null,
 "hot_text": "kotoba, 字幕，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, 字幕，",
+"hotwords": "kotoba, 字幕",
 "language": "en",
 "word_timestamps": true
 },
@@ -16676,14 +16676,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, 字幕，",
+"hotwords": "kotoba, 字幕",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, 字幕，",
+"hotwords": "kotoba, 字幕",
 "word_timestamps": true
 }
 },
@@ -16698,7 +16698,7 @@ null,
 "hot_text": "auto-editor，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，",
+"hotwords": "auto-editor",
 "language": "zh",
 "word_timestamps": false
 },
@@ -16706,14 +16706,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，",
+"hotwords": "auto-editor",
 "language": "zh",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor，",
+"hotwords": "auto-editor",
 "word_timestamps": false
 }
 },
@@ -16758,7 +16758,7 @@ null,
 "hot_text": "auto-editor、 あ、kotoba，;",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, あ, kotoba，;",
+"hotwords": "auto-editor, あ, kotoba, ;",
 "language": null,
 "word_timestamps": true
 },
@@ -16766,14 +16766,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, あ, kotoba，;",
+"hotwords": "auto-editor, あ, kotoba, ;",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor, あ, kotoba，;",
+"hotwords": "auto-editor, あ, kotoba, ;",
 "word_timestamps": true
 }
 },
@@ -17000,7 +17000,7 @@ null,
 "hot_text": "Whisper 話者;あ,東京，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper 話者;あ, 東京，",
+"hotwords": "Whisper 話者;あ, 東京",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": false
@@ -17009,14 +17009,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper 話者;あ, 東京，",
+"hotwords": "Whisper 話者;あ, 東京",
 "language": "ja",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper 話者;あ, 東京，",
+"hotwords": "Whisper 話者;あ, 東京",
 "word_timestamps": false
 }
 },
@@ -17096,7 +17096,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "en",
 "word_timestamps": true
 },
@@ -17104,14 +17104,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": true
 }
 },
@@ -17213,7 +17213,7 @@ null,
 "hot_text": "SnipSync;あ，Whisper，,auto-editor",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync;あ，Whisper，, auto-editor",
+"hotwords": "SnipSync;あ, Whisper, auto-editor",
 "language": null,
 "word_timestamps": false
 },
@@ -17221,14 +17221,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync;あ，Whisper，, auto-editor",
+"hotwords": "SnipSync;あ, Whisper, auto-editor",
 "language": null,
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync;あ，Whisper，, auto-editor",
+"hotwords": "SnipSync;あ, Whisper, auto-editor",
 "word_timestamps": false
 }
 },
@@ -17301,7 +17301,7 @@ null,
 "hot_text": "話者,   \n\n   kotoba,SnipSync，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, kotoba, SnipSync，",
+"hotwords": "話者, kotoba, SnipSync",
 "language": null,
 "word_timestamps": true
 },
@@ -17309,14 +17309,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, kotoba, SnipSync，",
+"hotwords": "話者, kotoba, SnipSync",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, kotoba, SnipSync，",
+"hotwords": "話者, kotoba, SnipSync",
 "word_timestamps": true
 }
 },
@@ -17597,7 +17597,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve;東京, auto-editor;あ, 東京，",
+"hotwords": "DaVinci Resolve;東京, auto-editor;あ, 東京",
 "language": "ja",
 "word_timestamps": true
 },
@@ -17607,7 +17607,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve;東京, auto-editor;あ, 東京，",
+"hotwords": "DaVinci Resolve;東京, auto-editor;あ, 東京",
 "language": "ja",
 "word_timestamps": true
 },
@@ -17615,7 +17615,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve;東京, auto-editor;あ, 東京，",
+"hotwords": "DaVinci Resolve;東京, auto-editor;あ, 東京",
 "word_timestamps": true
 }
 },
@@ -17717,7 +17717,7 @@ null,
 "hot_text": "SnipSync、kotoba，東京\n\nあ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, kotoba，東京, あ",
+"hotwords": "SnipSync, kotoba, 東京, あ",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": true
@@ -17726,14 +17726,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, kotoba，東京, あ",
+"hotwords": "SnipSync, kotoba, 東京, あ",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync, kotoba，東京, あ",
+"hotwords": "SnipSync, kotoba, 東京, あ",
 "word_timestamps": true
 }
 },
@@ -17934,7 +17934,7 @@ null,
 "hot_text": "東京，, 東京 、",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京，, 東京",
+"hotwords": "東京, 東京",
 "language": null,
 "word_timestamps": true
 },
@@ -17942,14 +17942,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京，, 東京",
+"hotwords": "東京, 東京",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京，, 東京",
+"hotwords": "東京, 東京",
 "word_timestamps": true
 }
 },
@@ -18555,7 +18555,7 @@ null,
 "hot_text": "DaVinci Resolve 東京\n，字幕,Whisper",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve 東京, ，字幕, Whisper",
+"hotwords": "DaVinci Resolve 東京, 字幕, Whisper",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": true
@@ -18564,14 +18564,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve 東京, ，字幕, Whisper",
+"hotwords": "DaVinci Resolve 東京, 字幕, Whisper",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve 東京, ，字幕, Whisper",
+"hotwords": "DaVinci Resolve 東京, 字幕, Whisper",
 "word_timestamps": true
 }
 },
@@ -18653,7 +18653,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "字幕，DaVinci Resolve;Whisper，DaVinci Resolve",
+"hotwords": "字幕, DaVinci Resolve;Whisper, DaVinci Resolve",
 "language": "ja",
 "word_timestamps": true
 },
@@ -18663,7 +18663,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "字幕，DaVinci Resolve;Whisper，DaVinci Resolve",
+"hotwords": "字幕, DaVinci Resolve;Whisper, DaVinci Resolve",
 "language": "ja",
 "word_timestamps": true
 },
@@ -18671,7 +18671,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "字幕，DaVinci Resolve;Whisper，DaVinci Resolve",
+"hotwords": "字幕, DaVinci Resolve;Whisper, DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -18686,7 +18686,7 @@ null,
 "hot_text": "東京、kotoba，  、 字幕",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京, kotoba，, 字幕",
+"hotwords": "東京, kotoba, 字幕",
 "language": "zh",
 "word_timestamps": true
 },
@@ -18694,14 +18694,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京, kotoba，, 字幕",
+"hotwords": "東京, kotoba, 字幕",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京, kotoba，, 字幕",
+"hotwords": "東京, kotoba, 字幕",
 "word_timestamps": true
 }
 },
@@ -18810,7 +18810,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "，DaVinci Resolve, SnipSync, DaVinci Resolve",
+"hotwords": "DaVinci Resolve, SnipSync, DaVinci Resolve",
 "language": "ja",
 "word_timestamps": true
 },
@@ -18820,7 +18820,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "，DaVinci Resolve, SnipSync, DaVinci Resolve",
+"hotwords": "DaVinci Resolve, SnipSync, DaVinci Resolve",
 "language": "ja",
 "word_timestamps": true
 },
@@ -18828,7 +18828,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "，DaVinci Resolve, SnipSync, DaVinci Resolve",
+"hotwords": "DaVinci Resolve, SnipSync, DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -19203,7 +19203,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，",
+"hotwords": "SnipSync",
 "language": "ja",
 "word_timestamps": false
 },
@@ -19213,7 +19213,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，",
+"hotwords": "SnipSync",
 "language": "ja",
 "word_timestamps": false
 },
@@ -19221,7 +19221,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，",
+"hotwords": "SnipSync",
 "word_timestamps": false
 }
 },
@@ -19323,7 +19323,7 @@ null,
 "hot_text": "  \n  ;字幕、DaVinci Resolve，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": ";字幕, DaVinci Resolve，",
+"hotwords": ";字幕, DaVinci Resolve",
 "language": "de",
 "word_timestamps": true
 },
@@ -19331,14 +19331,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": ";字幕, DaVinci Resolve，",
+"hotwords": ";字幕, DaVinci Resolve",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": ";字幕, DaVinci Resolve，",
+"hotwords": ";字幕, DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -19383,7 +19383,7 @@ null,
 "hot_text": "あ、 auto-editor，kotoba, 東京;",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "あ, auto-editor，kotoba, 東京;",
+"hotwords": "あ, auto-editor, kotoba, 東京;",
 "language": null,
 "word_timestamps": true
 },
@@ -19391,14 +19391,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "あ, auto-editor，kotoba, 東京;",
+"hotwords": "あ, auto-editor, kotoba, 東京;",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "あ, auto-editor，kotoba, 東京;",
+"hotwords": "あ, auto-editor, kotoba, 東京;",
 "word_timestamps": true
 }
 },
@@ -19647,7 +19647,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "zh",
 "word_timestamps": true
 },
@@ -19655,14 +19655,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": true
 }
 },
@@ -19917,7 +19917,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "en",
 "word_timestamps": true
 },
@@ -19925,14 +19925,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": true
 }
 },
@@ -20289,7 +20289,7 @@ null,
 "hot_text": "DaVinci Resolve，あ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve，あ",
+"hotwords": "DaVinci Resolve, あ",
 "language": null,
 "word_timestamps": true
 },
@@ -20297,14 +20297,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve，あ",
+"hotwords": "DaVinci Resolve, あ",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve，あ",
+"hotwords": "DaVinci Resolve, あ",
 "word_timestamps": true
 }
 },
@@ -20349,7 +20349,7 @@ null,
 "hot_text": "Whisper，kotoba，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，kotoba，",
+"hotwords": "Whisper, kotoba",
 "language": "fr",
 "word_timestamps": true
 },
@@ -20357,14 +20357,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，kotoba，",
+"hotwords": "Whisper, kotoba",
 "language": "fr",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper，kotoba，",
+"hotwords": "Whisper, kotoba",
 "word_timestamps": true
 }
 },
@@ -20379,7 +20379,7 @@ null,
 "hot_text": "Whisper，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，",
+"hotwords": "Whisper",
 "language": null,
 "word_timestamps": true
 },
@@ -20387,14 +20387,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，",
+"hotwords": "Whisper",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper，",
+"hotwords": "Whisper",
 "word_timestamps": true
 }
 },
@@ -20466,7 +20466,7 @@ null,
 "hot_text": "話者，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者，",
+"hotwords": "話者",
 "language": "de",
 "word_timestamps": true
 },
@@ -20474,14 +20474,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者，",
+"hotwords": "話者",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者，",
+"hotwords": "話者",
 "word_timestamps": true
 }
 },
@@ -20526,7 +20526,7 @@ null,
 "hot_text": "  、Whisper，SnipSync，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，SnipSync，",
+"hotwords": "Whisper, SnipSync",
 "language": null,
 "word_timestamps": true
 },
@@ -20534,14 +20534,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，SnipSync，",
+"hotwords": "Whisper, SnipSync",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper，SnipSync，",
+"hotwords": "Whisper, SnipSync",
 "word_timestamps": true
 }
 },
@@ -20556,7 +20556,7 @@ null,
 "hot_text": "話者，SnipSync;字幕 ,kotoba",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者，SnipSync;字幕, kotoba",
+"hotwords": "話者, SnipSync;字幕, kotoba",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": false
@@ -20565,14 +20565,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者，SnipSync;字幕, kotoba",
+"hotwords": "話者, SnipSync;字幕, kotoba",
 "language": "ja",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者，SnipSync;字幕, kotoba",
+"hotwords": "話者, SnipSync;字幕, kotoba",
 "word_timestamps": false
 }
 },
@@ -20856,7 +20856,7 @@ null,
 "hot_text": "kotoba、字幕，Whisper、auto-editor,話者 ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, 字幕，Whisper, auto-editor, 話者",
+"hotwords": "kotoba, 字幕, Whisper, auto-editor, 話者",
 "language": "en",
 "word_timestamps": true
 },
@@ -20864,14 +20864,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, 字幕，Whisper, auto-editor, 話者",
+"hotwords": "kotoba, 字幕, Whisper, auto-editor, 話者",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, 字幕，Whisper, auto-editor, 話者",
+"hotwords": "kotoba, 字幕, Whisper, auto-editor, 話者",
 "word_timestamps": true
 }
 },
@@ -20886,7 +20886,7 @@ null,
 "hot_text": "あ，auto-editor",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "あ，auto-editor",
+"hotwords": "あ, auto-editor",
 "language": null,
 "word_timestamps": true
 },
@@ -20894,14 +20894,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "あ，auto-editor",
+"hotwords": "あ, auto-editor",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "あ，auto-editor",
+"hotwords": "あ, auto-editor",
 "word_timestamps": true
 }
 },
@@ -21282,7 +21282,7 @@ null,
 "hot_text": "東京 kotoba，kotoba，\n\nWhisper ,",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京 kotoba，kotoba，, Whisper",
+"hotwords": "東京 kotoba, kotoba, Whisper",
 "language": "zh",
 "word_timestamps": true
 },
@@ -21290,14 +21290,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京 kotoba，kotoba，, Whisper",
+"hotwords": "東京 kotoba, kotoba, Whisper",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京 kotoba，kotoba，, Whisper",
+"hotwords": "東京 kotoba, kotoba, Whisper",
 "word_timestamps": true
 }
 },
@@ -21590,7 +21590,7 @@ null,
 "hot_text": "auto-editor，SnipSync;kotoba",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，SnipSync;kotoba",
+"hotwords": "auto-editor, SnipSync;kotoba",
 "language": null,
 "word_timestamps": true
 },
@@ -21598,14 +21598,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，SnipSync;kotoba",
+"hotwords": "auto-editor, SnipSync;kotoba",
 "language": null,
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor，SnipSync;kotoba",
+"hotwords": "auto-editor, SnipSync;kotoba",
 "word_timestamps": true
 }
 },
@@ -21738,7 +21738,7 @@ null,
 "hot_text": "字幕;あ 話者，Whisper\n",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕;あ 話者，Whisper",
+"hotwords": "字幕;あ 話者, Whisper",
 "language": "en",
 "word_timestamps": true
 },
@@ -21746,14 +21746,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕;あ 話者，Whisper",
+"hotwords": "字幕;あ 話者, Whisper",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕;あ 話者，Whisper",
+"hotwords": "字幕;あ 話者, Whisper",
 "word_timestamps": true
 }
 },
@@ -21980,7 +21980,7 @@ null,
 "hot_text": "話者;あ kotoba,kotoba\nDaVinci Resolve，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者;あ kotoba, kotoba, DaVinci Resolve，",
+"hotwords": "話者;あ kotoba, kotoba, DaVinci Resolve",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": true
@@ -21989,14 +21989,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者;あ kotoba, kotoba, DaVinci Resolve，",
+"hotwords": "話者;あ kotoba, kotoba, DaVinci Resolve",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者;あ kotoba, kotoba, DaVinci Resolve，",
+"hotwords": "話者;あ kotoba, kotoba, DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -22071,7 +22071,7 @@ null,
 "hot_text": "東京 kotoba   ，kotoba\n\n",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京 kotoba   ，kotoba",
+"hotwords": "東京 kotoba, kotoba",
 "language": null,
 "word_timestamps": true
 },
@@ -22079,14 +22079,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京 kotoba   ，kotoba",
+"hotwords": "東京 kotoba, kotoba",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京 kotoba   ，kotoba",
+"hotwords": "東京 kotoba, kotoba",
 "word_timestamps": true
 }
 },
@@ -22131,7 +22131,7 @@ null,
 "hot_text": "auto-editor;あ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor;あ，",
+"hotwords": "auto-editor;あ",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": true
@@ -22140,14 +22140,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor;あ，",
+"hotwords": "auto-editor;あ",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor;あ，",
+"hotwords": "auto-editor;あ",
 "word_timestamps": true
 }
 },
@@ -22222,7 +22222,7 @@ null,
 "hot_text": "話者;あ、東京 字幕;話者，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者;あ, 東京 字幕;話者，",
+"hotwords": "話者;あ, 東京 字幕;話者",
 "language": null,
 "word_timestamps": true
 },
@@ -22230,14 +22230,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者;あ, 東京 字幕;話者，",
+"hotwords": "話者;あ, 東京 字幕;話者",
 "language": null,
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者;あ, 東京 字幕;話者，",
+"hotwords": "話者;あ, 東京 字幕;話者",
 "word_timestamps": true
 }
 },
@@ -22342,7 +22342,7 @@ null,
 "hot_text": "話者、Whisper 東京\n\n、 SnipSync，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, Whisper 東京, SnipSync，",
+"hotwords": "話者, Whisper 東京, SnipSync",
 "language": null,
 "word_timestamps": false
 },
@@ -22350,14 +22350,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, Whisper 東京, SnipSync，",
+"hotwords": "話者, Whisper 東京, SnipSync",
 "language": null,
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, Whisper 東京, SnipSync，",
+"hotwords": "話者, Whisper 東京, SnipSync",
 "word_timestamps": false
 }
 },
@@ -22525,7 +22525,7 @@ null,
 "hot_text": "auto-editor,SnipSync，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, SnipSync，",
+"hotwords": "auto-editor, SnipSync",
 "language": null,
 "word_timestamps": true
 },
@@ -22533,14 +22533,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, SnipSync，",
+"hotwords": "auto-editor, SnipSync",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor, SnipSync，",
+"hotwords": "auto-editor, SnipSync",
 "word_timestamps": true
 }
 },
@@ -22744,7 +22744,7 @@ null,
 "hot_text": "  ，SnipSync DaVinci Resolve あ、DaVinci Resolve\n\n",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "，SnipSync DaVinci Resolve あ, DaVinci Resolve",
+"hotwords": "SnipSync DaVinci Resolve あ, DaVinci Resolve",
 "language": null,
 "word_timestamps": false
 },
@@ -22752,14 +22752,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "，SnipSync DaVinci Resolve あ, DaVinci Resolve",
+"hotwords": "SnipSync DaVinci Resolve あ, DaVinci Resolve",
 "language": "JA",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "，SnipSync DaVinci Resolve あ, DaVinci Resolve",
+"hotwords": "SnipSync DaVinci Resolve あ, DaVinci Resolve",
 "word_timestamps": false
 }
 },
@@ -22805,7 +22805,7 @@ null,
 "hot_text": " ,話者、kotoba,Whisper，DaVinci Resolve",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, kotoba, Whisper，DaVinci Resolve",
+"hotwords": "話者, kotoba, Whisper, DaVinci Resolve",
 "language": null,
 "word_timestamps": true
 },
@@ -22813,14 +22813,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, kotoba, Whisper，DaVinci Resolve",
+"hotwords": "話者, kotoba, Whisper, DaVinci Resolve",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, kotoba, Whisper，DaVinci Resolve",
+"hotwords": "話者, kotoba, Whisper, DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -23021,7 +23021,7 @@ null,
 "hot_text": "東京，字幕\n   ,東京",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京，字幕, 東京",
+"hotwords": "東京, 字幕, 東京",
 "language": null,
 "word_timestamps": true
 },
@@ -23029,14 +23029,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京，字幕, 東京",
+"hotwords": "東京, 字幕, 東京",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京，字幕, 東京",
+"hotwords": "東京, 字幕, 東京",
 "word_timestamps": true
 }
 },
@@ -23084,7 +23084,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "あ, 話者，, kotoba, Whisper",
+"hotwords": "あ, 話者, kotoba, Whisper",
 "language": "ja",
 "word_timestamps": true
 },
@@ -23094,7 +23094,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "あ, 話者，, kotoba, Whisper",
+"hotwords": "あ, 話者, kotoba, Whisper",
 "language": "ja",
 "word_timestamps": true
 },
@@ -23102,7 +23102,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "あ, 話者，, kotoba, Whisper",
+"hotwords": "あ, 話者, kotoba, Whisper",
 "word_timestamps": true
 }
 },
@@ -23390,7 +23390,7 @@ null,
 "hot_text": "話者;Whisper，話者、DaVinci Resolve ,話者",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者;Whisper，話者, DaVinci Resolve, 話者",
+"hotwords": "話者;Whisper, 話者, DaVinci Resolve, 話者",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": true
@@ -23399,14 +23399,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者;Whisper，話者, DaVinci Resolve, 話者",
+"hotwords": "話者;Whisper, 話者, DaVinci Resolve, 話者",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者;Whisper，話者, DaVinci Resolve, 話者",
+"hotwords": "話者;Whisper, 話者, DaVinci Resolve, 話者",
 "word_timestamps": true
 }
 },
@@ -23452,7 +23452,7 @@ null,
 "hot_text": "Whisper，東京\n字幕，auto-editor,",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，東京, 字幕，auto-editor",
+"hotwords": "Whisper, 東京, 字幕, auto-editor",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": true
@@ -23461,14 +23461,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，東京, 字幕，auto-editor",
+"hotwords": "Whisper, 東京, 字幕, auto-editor",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper，東京, 字幕，auto-editor",
+"hotwords": "Whisper, 東京, 字幕, auto-editor",
 "word_timestamps": true
 }
 },
@@ -23660,7 +23660,7 @@ null,
 "hot_text": "   ,Whisper，DaVinci Resolve\n\nあ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，DaVinci Resolve, あ",
+"hotwords": "Whisper, DaVinci Resolve, あ",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": true
@@ -23669,14 +23669,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，DaVinci Resolve, あ",
+"hotwords": "Whisper, DaVinci Resolve, あ",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper，DaVinci Resolve, あ",
+"hotwords": "Whisper, DaVinci Resolve, あ",
 "word_timestamps": true
 }
 },
@@ -23691,7 +23691,7 @@ null,
 "hot_text": "auto-editor、 ;東京，Whisper",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, ;東京，Whisper",
+"hotwords": "auto-editor, ;東京, Whisper",
 "language": null,
 "word_timestamps": true
 },
@@ -23699,14 +23699,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, ;東京，Whisper",
+"hotwords": "auto-editor, ;東京, Whisper",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor, ;東京，Whisper",
+"hotwords": "auto-editor, ;東京, Whisper",
 "word_timestamps": true
 }
 },
@@ -23780,7 +23780,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，字幕, 話者, ;東京;",
+"hotwords": "SnipSync, 字幕, 話者, ;東京;",
 "language": "ja",
 "word_timestamps": false
 },
@@ -23790,7 +23790,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，字幕, 話者, ;東京;",
+"hotwords": "SnipSync, 字幕, 話者, ;東京;",
 "language": "ja",
 "word_timestamps": false
 },
@@ -23798,7 +23798,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，字幕, 話者, ;東京;",
+"hotwords": "SnipSync, 字幕, 話者, ;東京;",
 "word_timestamps": false
 }
 },
@@ -23813,7 +23813,7 @@ null,
 "hot_text": "  、 DaVinci Resolve，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve，",
+"hotwords": "DaVinci Resolve",
 "language": null,
 "word_timestamps": true
 },
@@ -23821,14 +23821,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve，",
+"hotwords": "DaVinci Resolve",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve，",
+"hotwords": "DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -24139,7 +24139,7 @@ null,
 "hot_text": "，kotoba",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "，kotoba",
+"hotwords": "kotoba",
 "language": "ja",
 "word_timestamps": false
 },
@@ -24147,14 +24147,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "，kotoba",
+"hotwords": "kotoba",
 "language": "ja",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "，kotoba",
+"hotwords": "kotoba",
 "word_timestamps": false
 }
 },
@@ -24459,7 +24459,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": null,
 "word_timestamps": true
 },
@@ -24467,14 +24467,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": null,
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": true
 }
 },
@@ -24491,7 +24491,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "東京, 東京, Whisper，",
+"hotwords": "東京, 東京, Whisper",
 "language": "ja",
 "word_timestamps": true
 },
@@ -24501,7 +24501,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "東京, 東京, Whisper，",
+"hotwords": "東京, 東京, Whisper",
 "language": "ja",
 "word_timestamps": true
 },
@@ -24509,7 +24509,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "東京, 東京, Whisper，",
+"hotwords": "東京, 東京, Whisper",
 "word_timestamps": true
 }
 },
@@ -24554,7 +24554,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": null,
 "word_timestamps": true
 },
@@ -24562,14 +24562,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": true
 }
 },
@@ -24794,7 +24794,7 @@ null,
 "hot_text": "東京、 DaVinci Resolve，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京, DaVinci Resolve，",
+"hotwords": "東京, DaVinci Resolve",
 "language": null,
 "word_timestamps": true
 },
@@ -24802,14 +24802,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京, DaVinci Resolve，",
+"hotwords": "東京, DaVinci Resolve",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京, DaVinci Resolve，",
+"hotwords": "東京, DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -24952,7 +24952,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": null,
 "word_timestamps": true
 },
@@ -24960,14 +24960,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": null,
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": true
 }
 },
@@ -25193,7 +25193,7 @@ null,
 "hot_text": "字幕 SnipSync, 字幕，字幕\nDaVinci Resolve",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕 SnipSync, 字幕，字幕, DaVinci Resolve",
+"hotwords": "字幕 SnipSync, 字幕, 字幕, DaVinci Resolve",
 "language": null,
 "word_timestamps": true
 },
@@ -25201,14 +25201,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕 SnipSync, 字幕，字幕, DaVinci Resolve",
+"hotwords": "字幕 SnipSync, 字幕, 字幕, DaVinci Resolve",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕 SnipSync, 字幕，字幕, DaVinci Resolve",
+"hotwords": "字幕 SnipSync, 字幕, 字幕, DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -25285,7 +25285,7 @@ null,
 "hot_text": "字幕,SnipSync, Whisper，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, SnipSync, Whisper，",
+"hotwords": "字幕, SnipSync, Whisper",
 "language": null,
 "word_timestamps": true
 },
@@ -25293,14 +25293,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, SnipSync, Whisper，",
+"hotwords": "字幕, SnipSync, Whisper",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕, SnipSync, Whisper，",
+"hotwords": "字幕, SnipSync, Whisper",
 "word_timestamps": true
 }
 },
@@ -25317,7 +25317,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, auto-editor, kotoba, SnipSync, auto-editor，",
+"hotwords": "kotoba, auto-editor, kotoba, SnipSync, auto-editor",
 "language": "ja",
 "word_timestamps": true
 },
@@ -25327,7 +25327,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, auto-editor, kotoba, SnipSync, auto-editor，",
+"hotwords": "kotoba, auto-editor, kotoba, SnipSync, auto-editor",
 "language": "ja",
 "word_timestamps": true
 },
@@ -25335,7 +25335,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, auto-editor, kotoba, SnipSync, auto-editor，",
+"hotwords": "kotoba, auto-editor, kotoba, SnipSync, auto-editor",
 "word_timestamps": true
 }
 },
@@ -25385,7 +25385,7 @@ null,
 "hot_text": "東京，東京、話者",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京，東京, 話者",
+"hotwords": "東京, 東京, 話者",
 "language": null,
 "word_timestamps": true
 },
@@ -25393,14 +25393,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京，東京, 話者",
+"hotwords": "東京, 東京, 話者",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京，東京, 話者",
+"hotwords": "東京, 東京, 話者",
 "word_timestamps": true
 }
 },
@@ -25506,7 +25506,7 @@ null,
 "hot_text": "DaVinci Resolve;DaVinci Resolve，東京",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve;DaVinci Resolve，東京",
+"hotwords": "DaVinci Resolve;DaVinci Resolve, 東京",
 "language": null,
 "word_timestamps": true
 },
@@ -25514,14 +25514,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve;DaVinci Resolve，東京",
+"hotwords": "DaVinci Resolve;DaVinci Resolve, 東京",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve;DaVinci Resolve，東京",
+"hotwords": "DaVinci Resolve;DaVinci Resolve, 東京",
 "word_timestamps": true
 }
 },
@@ -25631,7 +25631,7 @@ null,
 "hot_text": "Whisper，kotoba,  、字幕",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，kotoba, 字幕",
+"hotwords": "Whisper, kotoba, 字幕",
 "language": null,
 "word_timestamps": true
 },
@@ -25639,14 +25639,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper，kotoba, 字幕",
+"hotwords": "Whisper, kotoba, 字幕",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper，kotoba, 字幕",
+"hotwords": "Whisper, kotoba, 字幕",
 "word_timestamps": true
 }
 },
@@ -25894,7 +25894,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor，あ;",
+"hotwords": "auto-editor, あ;",
 "language": "ja",
 "word_timestamps": true
 },
@@ -25904,7 +25904,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor，あ;",
+"hotwords": "auto-editor, あ;",
 "language": "ja",
 "word_timestamps": true
 },
@@ -25912,7 +25912,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor，あ;",
+"hotwords": "auto-editor, あ;",
 "word_timestamps": true
 }
 },
@@ -26134,7 +26134,7 @@ null,
 "hot_text": " 字幕;SnipSync、 SnipSync，  \n",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕;SnipSync, SnipSync，",
+"hotwords": "字幕;SnipSync, SnipSync",
 "language": null,
 "word_timestamps": true
 },
@@ -26142,14 +26142,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕;SnipSync, SnipSync，",
+"hotwords": "字幕;SnipSync, SnipSync",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕;SnipSync, SnipSync，",
+"hotwords": "字幕;SnipSync, SnipSync",
 "word_timestamps": true
 }
 },
@@ -26252,7 +26252,7 @@ null,
 "hot_text": "東京，Whisper ,Whisper",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京，Whisper, Whisper",
+"hotwords": "東京, Whisper, Whisper",
 "language": null,
 "word_timestamps": true
 },
@@ -26260,14 +26260,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京，Whisper, Whisper",
+"hotwords": "東京, Whisper, Whisper",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京，Whisper, Whisper",
+"hotwords": "東京, Whisper, Whisper",
 "word_timestamps": true
 }
 },
@@ -26457,7 +26457,7 @@ null,
 "hot_text": "字幕、 東京，  ,,",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, 東京，",
+"hotwords": "字幕, 東京",
 "language": "en",
 "word_timestamps": true
 },
@@ -26465,14 +26465,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, 東京，",
+"hotwords": "字幕, 東京",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕, 東京，",
+"hotwords": "字幕, 東京",
 "word_timestamps": true
 }
 },
@@ -26692,7 +26692,7 @@ null,
 "hot_text": "話者\n東京，Whisper ,話者",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, 東京，Whisper, 話者",
+"hotwords": "話者, 東京, Whisper, 話者",
 "language": "ja",
 "word_timestamps": true
 },
@@ -26700,14 +26700,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, 東京，Whisper, 話者",
+"hotwords": "話者, 東京, Whisper, 話者",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, 東京，Whisper, 話者",
+"hotwords": "話者, 東京, Whisper, 話者",
 "word_timestamps": true
 }
 },
@@ -26845,7 +26845,7 @@ null,
 "hot_text": "\n\nauto-editor，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，",
+"hotwords": "auto-editor",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": true
@@ -26854,14 +26854,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，",
+"hotwords": "auto-editor",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor，",
+"hotwords": "auto-editor",
 "word_timestamps": true
 }
 },
@@ -27024,7 +27024,7 @@ null,
 "hot_text": "kotoba、 kotoba，\n\n、 あ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, kotoba，, あ，",
+"hotwords": "kotoba, kotoba, あ",
 "language": "de",
 "word_timestamps": true
 },
@@ -27032,14 +27032,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, kotoba，, あ，",
+"hotwords": "kotoba, kotoba, あ",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, kotoba，, あ，",
+"hotwords": "kotoba, kotoba, あ",
 "word_timestamps": true
 }
 },
@@ -27359,7 +27359,7 @@ null,
 "hot_text": "auto-editor;Whisper、話者\nDaVinci Resolve，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor;Whisper, 話者, DaVinci Resolve，",
+"hotwords": "auto-editor;Whisper, 話者, DaVinci Resolve",
 "language": null,
 "word_timestamps": true
 },
@@ -27367,14 +27367,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor;Whisper, 話者, DaVinci Resolve，",
+"hotwords": "auto-editor;Whisper, 話者, DaVinci Resolve",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor;Whisper, 話者, DaVinci Resolve，",
+"hotwords": "auto-editor;Whisper, 話者, DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -27452,7 +27452,7 @@ null,
 "hot_text": "字幕\n\n東京，, ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, 東京，",
+"hotwords": "字幕, 東京",
 "language": null,
 "word_timestamps": true
 },
@@ -27460,14 +27460,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, 東京，",
+"hotwords": "字幕, 東京",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕, 東京，",
+"hotwords": "字幕, 東京",
 "word_timestamps": true
 }
 },
@@ -27716,7 +27716,7 @@ null,
 "hot_text": "SnipSync，DaVinci Resolve、SnipSync ,auto-editor",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync，DaVinci Resolve, SnipSync, auto-editor",
+"hotwords": "SnipSync, DaVinci Resolve, SnipSync, auto-editor",
 "language": null,
 "word_timestamps": true
 },
@@ -27724,14 +27724,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync，DaVinci Resolve, SnipSync, auto-editor",
+"hotwords": "SnipSync, DaVinci Resolve, SnipSync, auto-editor",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，DaVinci Resolve, SnipSync, auto-editor",
+"hotwords": "SnipSync, DaVinci Resolve, SnipSync, auto-editor",
 "word_timestamps": true
 }
 },
@@ -28182,7 +28182,7 @@ null,
 "hot_text": "SnipSync,auto-editor\n\n  ，あ ,kotoba",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, auto-editor, ，あ, kotoba",
+"hotwords": "SnipSync, auto-editor, あ, kotoba",
 "language": "zh",
 "word_timestamps": true
 },
@@ -28190,14 +28190,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, auto-editor, ，あ, kotoba",
+"hotwords": "SnipSync, auto-editor, あ, kotoba",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync, auto-editor, ，あ, kotoba",
+"hotwords": "SnipSync, auto-editor, あ, kotoba",
 "word_timestamps": true
 }
 },
@@ -28273,7 +28273,7 @@ null,
 "hot_text": "話者,SnipSync\n話者，SnipSync，  ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, SnipSync, 話者，SnipSync，  ，",
+"hotwords": "話者, SnipSync, 話者, SnipSync",
 "language": "de",
 "word_timestamps": true
 },
@@ -28281,14 +28281,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, SnipSync, 話者，SnipSync，  ，",
+"hotwords": "話者, SnipSync, 話者, SnipSync",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, SnipSync, 話者，SnipSync，  ，",
+"hotwords": "話者, SnipSync, 話者, SnipSync",
 "word_timestamps": true
 }
 },
@@ -28394,7 +28394,7 @@ null,
 "hot_text": "DaVinci Resolve\n\n東京，字幕 ,東京,",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve, 東京，字幕, 東京",
+"hotwords": "DaVinci Resolve, 東京, 字幕, 東京",
 "language": null,
 "word_timestamps": true
 },
@@ -28402,14 +28402,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve, 東京，字幕, 東京",
+"hotwords": "DaVinci Resolve, 東京, 字幕, 東京",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve, 東京，字幕, 東京",
+"hotwords": "DaVinci Resolve, 東京, 字幕, 東京",
 "word_timestamps": true
 }
 },
@@ -28484,7 +28484,7 @@ null,
 "hot_text": "SnipSync、 字幕,あ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, 字幕, あ，",
+"hotwords": "SnipSync, 字幕, あ",
 "language": null,
 "word_timestamps": true
 },
@@ -28492,14 +28492,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, 字幕, あ，",
+"hotwords": "SnipSync, 字幕, あ",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync, 字幕, あ，",
+"hotwords": "SnipSync, 字幕, あ",
 "word_timestamps": true
 }
 },
@@ -28722,7 +28722,7 @@ null,
 "hot_text": "話者;，話者;  \n話者 ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者;，話者;, 話者",
+"hotwords": "話者;, 話者;, 話者",
 "language": null,
 "word_timestamps": false
 },
@@ -28730,14 +28730,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者;，話者;, 話者",
+"hotwords": "話者;, 話者;, 話者",
 "language": "ja",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者;，話者;, 話者",
+"hotwords": "話者;, 話者;, 話者",
 "word_timestamps": false
 }
 },
@@ -28754,7 +28754,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, あ, ，あ",
+"hotwords": "kotoba, あ, あ",
 "language": "ja",
 "word_timestamps": true
 },
@@ -28764,7 +28764,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, あ, ，あ",
+"hotwords": "kotoba, あ, あ",
 "language": "ja",
 "word_timestamps": true
 },
@@ -28772,7 +28772,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, あ, ，あ",
+"hotwords": "kotoba, あ, あ",
 "word_timestamps": true
 }
 },
@@ -29293,7 +29293,7 @@ null,
 "hot_text": "auto-editor，   kotoba",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，   kotoba",
+"hotwords": "auto-editor, kotoba",
 "language": null,
 "word_timestamps": true
 },
@@ -29301,14 +29301,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，   kotoba",
+"hotwords": "auto-editor, kotoba",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor，   kotoba",
+"hotwords": "auto-editor, kotoba",
 "word_timestamps": true
 }
 },
@@ -29407,7 +29407,7 @@ null,
 "hot_text": "DaVinci Resolve,Whisper，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve, Whisper，",
+"hotwords": "DaVinci Resolve, Whisper",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": true
@@ -29416,14 +29416,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve, Whisper，",
+"hotwords": "DaVinci Resolve, Whisper",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve, Whisper，",
+"hotwords": "DaVinci Resolve, Whisper",
 "word_timestamps": true
 }
 },
@@ -29555,7 +29555,7 @@ null,
 "hot_text": "DaVinci Resolve ,SnipSync，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve, SnipSync，",
+"hotwords": "DaVinci Resolve, SnipSync",
 "language": null,
 "word_timestamps": true
 },
@@ -29563,14 +29563,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve, SnipSync，",
+"hotwords": "DaVinci Resolve, SnipSync",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve, SnipSync，",
+"hotwords": "DaVinci Resolve, SnipSync",
 "word_timestamps": true
 }
 },
@@ -29834,7 +29834,7 @@ null,
 "hot_text": "あ，話者, SnipSync, 字幕, ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "あ，話者, SnipSync, 字幕",
+"hotwords": "あ, 話者, SnipSync, 字幕",
 "language": null,
 "word_timestamps": true
 },
@@ -29842,14 +29842,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "あ，話者, SnipSync, 字幕",
+"hotwords": "あ, 話者, SnipSync, 字幕",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "あ，話者, SnipSync, 字幕",
+"hotwords": "あ, 話者, SnipSync, 字幕",
 "word_timestamps": true
 }
 },
@@ -29894,7 +29894,7 @@ null,
 "hot_text": "あ，SnipSync, ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "あ，SnipSync",
+"hotwords": "あ, SnipSync",
 "language": "en",
 "word_timestamps": true
 },
@@ -29902,14 +29902,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "あ，SnipSync",
+"hotwords": "あ, SnipSync",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "あ，SnipSync",
+"hotwords": "あ, SnipSync",
 "word_timestamps": true
 }
 },
@@ -30491,7 +30491,7 @@ null,
 "hot_text": "kotoba, \nauto-editor，SnipSync,",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, auto-editor，SnipSync",
+"hotwords": "kotoba, auto-editor, SnipSync",
 "language": null,
 "word_timestamps": true
 },
@@ -30499,14 +30499,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, auto-editor，SnipSync",
+"hotwords": "kotoba, auto-editor, SnipSync",
 "language": null,
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, auto-editor，SnipSync",
+"hotwords": "kotoba, auto-editor, SnipSync",
 "word_timestamps": true
 }
 },
@@ -30701,7 +30701,7 @@ null,
 "hot_text": "SnipSync auto-editor，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync auto-editor，",
+"hotwords": "SnipSync auto-editor",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": false
@@ -30710,14 +30710,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync auto-editor，",
+"hotwords": "SnipSync auto-editor",
 "language": "ja",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync auto-editor，",
+"hotwords": "SnipSync auto-editor",
 "word_timestamps": false
 }
 },
@@ -30732,7 +30732,7 @@ null,
 "hot_text": "SnipSync\n\nWhisper，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, Whisper，",
+"hotwords": "SnipSync, Whisper",
 "language": "fr",
 "word_timestamps": true
 },
@@ -30740,14 +30740,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, Whisper，",
+"hotwords": "SnipSync, Whisper",
 "language": "fr",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync, Whisper，",
+"hotwords": "SnipSync, Whisper",
 "word_timestamps": true
 }
 },
@@ -30789,7 +30789,6 @@ null,
 "hot_text": "，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "，",
 "language": "en",
 "word_timestamps": true
 },
@@ -30797,14 +30796,12 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "，",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "，",
 "word_timestamps": true
 }
 },
@@ -30908,7 +30905,7 @@ null,
 "hot_text": "字幕 ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕 ，",
+"hotwords": "字幕",
 "language": "en",
 "word_timestamps": true
 },
@@ -30916,14 +30913,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕 ，",
+"hotwords": "字幕",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕 ，",
+"hotwords": "字幕",
 "word_timestamps": true
 }
 },
@@ -30973,7 +30970,7 @@ null,
 "hot_text": "   auto-editor,あ DaVinci Resolve，kotoba;",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, あ DaVinci Resolve，kotoba;",
+"hotwords": "auto-editor, あ DaVinci Resolve, kotoba;",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": true
@@ -30982,14 +30979,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, あ DaVinci Resolve，kotoba;",
+"hotwords": "auto-editor, あ DaVinci Resolve, kotoba;",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor, あ DaVinci Resolve，kotoba;",
+"hotwords": "auto-editor, あ DaVinci Resolve, kotoba;",
 "word_timestamps": true
 }
 },
@@ -31454,7 +31451,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "de",
 "word_timestamps": false
 },
@@ -31462,14 +31459,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "de",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": false
 }
 },
@@ -31484,7 +31481,7 @@ null,
 "hot_text": "字幕，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，",
+"hotwords": "字幕",
 "language": null,
 "word_timestamps": true
 },
@@ -31492,14 +31489,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，",
+"hotwords": "字幕",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕，",
+"hotwords": "字幕",
 "word_timestamps": true
 }
 },
@@ -31845,7 +31842,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": true
@@ -31854,14 +31851,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": true
 }
 },
@@ -31906,7 +31903,7 @@ null,
 "hot_text": "Whisper,kotoba\n話者，kotoba\n\n\n\n",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper, kotoba, 話者，kotoba",
+"hotwords": "Whisper, kotoba, 話者, kotoba",
 "language": "de",
 "word_timestamps": true
 },
@@ -31914,14 +31911,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper, kotoba, 話者，kotoba",
+"hotwords": "Whisper, kotoba, 話者, kotoba",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper, kotoba, 話者，kotoba",
+"hotwords": "Whisper, kotoba, 話者, kotoba",
 "word_timestamps": true
 }
 },
@@ -32112,7 +32109,7 @@ null,
 "hot_text": "kotoba ,SnipSync，話者,",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, SnipSync，話者",
+"hotwords": "kotoba, SnipSync, 話者",
 "language": null,
 "word_timestamps": true
 },
@@ -32120,14 +32117,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, SnipSync，話者",
+"hotwords": "kotoba, SnipSync, 話者",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, SnipSync，話者",
+"hotwords": "kotoba, SnipSync, 話者",
 "word_timestamps": true
 }
 },
@@ -32407,7 +32404,7 @@ null,
 "hot_text": "，あ，  \n\n",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "，あ，",
+"hotwords": "あ",
 "language": null,
 "word_timestamps": true
 },
@@ -32415,14 +32412,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "，あ，",
+"hotwords": "あ",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "，あ，",
+"hotwords": "あ",
 "word_timestamps": true
 }
 },
@@ -32439,7 +32436,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "話者, 字幕, ，字幕, kotoba",
+"hotwords": "話者, 字幕, 字幕, kotoba",
 "language": "ja",
 "word_timestamps": true
 },
@@ -32449,7 +32446,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "話者, 字幕, ，字幕, kotoba",
+"hotwords": "話者, 字幕, 字幕, kotoba",
 "language": "ja",
 "word_timestamps": true
 },
@@ -32457,7 +32454,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "話者, 字幕, ，字幕, kotoba",
+"hotwords": "話者, 字幕, 字幕, kotoba",
 "word_timestamps": true
 }
 },
@@ -32499,7 +32496,7 @@ null,
 "hot_text": "字幕，  ,auto-editor 東京，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，, auto-editor 東京，",
+"hotwords": "字幕, auto-editor 東京",
 "language": null,
 "word_timestamps": false
 },
@@ -32507,14 +32504,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，, auto-editor 東京，",
+"hotwords": "字幕, auto-editor 東京",
 "language": "zh",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕，, auto-editor 東京，",
+"hotwords": "字幕, auto-editor 東京",
 "word_timestamps": false
 }
 },
@@ -32736,7 +32733,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync, 字幕, kotoba，東京",
+"hotwords": "SnipSync, 字幕, kotoba, 東京",
 "language": "ja",
 "word_timestamps": true
 },
@@ -32746,7 +32743,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync, 字幕, kotoba，東京",
+"hotwords": "SnipSync, 字幕, kotoba, 東京",
 "language": "ja",
 "word_timestamps": true
 },
@@ -32754,7 +32751,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync, 字幕, kotoba，東京",
+"hotwords": "SnipSync, 字幕, kotoba, 東京",
 "word_timestamps": true
 }
 },
@@ -32892,7 +32889,7 @@ null,
 "hot_text": "字幕，Whisper\n\nSnipSync,",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，Whisper, SnipSync",
+"hotwords": "字幕, Whisper, SnipSync",
 "language": null,
 "word_timestamps": true
 },
@@ -32900,14 +32897,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，Whisper, SnipSync",
+"hotwords": "字幕, Whisper, SnipSync",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕，Whisper, SnipSync",
+"hotwords": "字幕, Whisper, SnipSync",
 "word_timestamps": true
 }
 },
@@ -32984,7 +32981,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，auto-editor",
+"hotwords": "SnipSync, auto-editor",
 "language": "ja",
 "word_timestamps": true
 },
@@ -32994,7 +32991,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，auto-editor",
+"hotwords": "SnipSync, auto-editor",
 "language": "ja",
 "word_timestamps": true
 },
@@ -33002,7 +32999,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，auto-editor",
+"hotwords": "SnipSync, auto-editor",
 "word_timestamps": true
 }
 },
@@ -33245,7 +33242,7 @@ null,
 "hot_text": " ,kotoba、 DaVinci Resolve   ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, DaVinci Resolve   ，",
+"hotwords": "kotoba, DaVinci Resolve",
 "language": null,
 "word_timestamps": true
 },
@@ -33253,14 +33250,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, DaVinci Resolve   ，",
+"hotwords": "kotoba, DaVinci Resolve",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, DaVinci Resolve   ，",
+"hotwords": "kotoba, DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -33367,7 +33364,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "東京, auto-editor, あ，",
+"hotwords": "東京, auto-editor, あ",
 "language": "ja",
 "word_timestamps": true
 },
@@ -33377,7 +33374,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "東京, auto-editor, あ，",
+"hotwords": "東京, auto-editor, あ",
 "language": "ja",
 "word_timestamps": true
 },
@@ -33385,7 +33382,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "東京, auto-editor, あ，",
+"hotwords": "東京, auto-editor, あ",
 "word_timestamps": true
 }
 },
@@ -33511,7 +33508,7 @@ null,
 "hot_text": "auto-editor,話者\n\n話者,あ;DaVinci Resolve，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, 話者, 話者, あ;DaVinci Resolve，",
+"hotwords": "auto-editor, 話者, 話者, あ;DaVinci Resolve",
 "language": null,
 "word_timestamps": true
 },
@@ -33519,14 +33516,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, 話者, 話者, あ;DaVinci Resolve，",
+"hotwords": "auto-editor, 話者, 話者, あ;DaVinci Resolve",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor, 話者, 話者, あ;DaVinci Resolve，",
+"hotwords": "auto-editor, 話者, 話者, あ;DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -33571,7 +33568,7 @@ null,
 "hot_text": "auto-editor，   ,  、 ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，",
+"hotwords": "auto-editor",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": true
@@ -33580,14 +33577,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，",
+"hotwords": "auto-editor",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor，",
+"hotwords": "auto-editor",
 "word_timestamps": true
 }
 },
@@ -33602,7 +33599,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "en",
 "word_timestamps": true
 },
@@ -33610,14 +33607,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": true
 }
 },
@@ -33697,7 +33694,7 @@ null,
 "hot_text": "kotoba，話者\n  、kotoba;auto-editor, ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，話者, kotoba;auto-editor",
+"hotwords": "kotoba, 話者, kotoba;auto-editor",
 "language": null,
 "word_timestamps": true
 },
@@ -33705,14 +33702,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，話者, kotoba;auto-editor",
+"hotwords": "kotoba, 話者, kotoba;auto-editor",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba，話者, kotoba;auto-editor",
+"hotwords": "kotoba, 話者, kotoba;auto-editor",
 "word_timestamps": true
 }
 },
@@ -34061,7 +34058,7 @@ null,
 "hot_text": "SnipSync，字幕\n\n   東京",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync，字幕, 東京",
+"hotwords": "SnipSync, 字幕, 東京",
 "language": "de",
 "word_timestamps": true
 },
@@ -34069,14 +34066,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync，字幕, 東京",
+"hotwords": "SnipSync, 字幕, 東京",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，字幕, 東京",
+"hotwords": "SnipSync, 字幕, 東京",
 "word_timestamps": true
 }
 },
@@ -34121,7 +34118,7 @@ null,
 "hot_text": "auto-editor\n\nkotoba\n\n東京,あ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, kotoba, 東京, あ，",
+"hotwords": "auto-editor, kotoba, 東京, あ",
 "language": null,
 "word_timestamps": true
 },
@@ -34129,14 +34126,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, kotoba, 東京, あ，",
+"hotwords": "auto-editor, kotoba, 東京, あ",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor, kotoba, 東京, あ，",
+"hotwords": "auto-editor, kotoba, 東京, あ",
 "word_timestamps": true
 }
 },
@@ -34278,7 +34275,7 @@ null,
 "hot_text": "Whisper ,  , 東京\nWhisper、 kotoba，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper, 東京, Whisper, kotoba，",
+"hotwords": "Whisper, 東京, Whisper, kotoba",
 "language": null,
 "word_timestamps": true
 },
@@ -34286,14 +34283,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper, 東京, Whisper, kotoba，",
+"hotwords": "Whisper, 東京, Whisper, kotoba",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper, 東京, Whisper, kotoba，",
+"hotwords": "Whisper, 東京, Whisper, kotoba",
 "word_timestamps": true
 }
 },
@@ -34335,7 +34332,7 @@ null,
 "hot_text": "字幕，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，",
+"hotwords": "字幕",
 "language": null,
 "word_timestamps": false
 },
@@ -34343,14 +34340,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，",
+"hotwords": "字幕",
 "language": null,
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕，",
+"hotwords": "字幕",
 "word_timestamps": false
 }
 },
@@ -34482,7 +34479,7 @@ null,
 "hot_text": "\n\n字幕;auto-editor，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕;auto-editor，",
+"hotwords": "字幕;auto-editor",
 "language": null,
 "word_timestamps": true
 },
@@ -34490,14 +34487,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕;auto-editor，",
+"hotwords": "字幕;auto-editor",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕;auto-editor，",
+"hotwords": "字幕;auto-editor",
 "word_timestamps": true
 }
 },
@@ -34658,7 +34655,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，",
+"hotwords": "SnipSync",
 "language": "ja",
 "word_timestamps": true
 },
@@ -34668,7 +34665,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，",
+"hotwords": "SnipSync",
 "language": "ja",
 "word_timestamps": true
 },
@@ -34676,7 +34673,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，",
+"hotwords": "SnipSync",
 "word_timestamps": true
 }
 },
@@ -34912,7 +34909,7 @@ null,
 "hot_text": "話者、 DaVinci Resolve，,，   ,",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, DaVinci Resolve，, ，",
+"hotwords": "話者, DaVinci Resolve",
 "language": "fr",
 "word_timestamps": true
 },
@@ -34920,14 +34917,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, DaVinci Resolve，, ，",
+"hotwords": "話者, DaVinci Resolve",
 "language": "fr",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, DaVinci Resolve，, ，",
+"hotwords": "話者, DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -35027,7 +35024,7 @@ null,
 "hot_text": "  ;auto-editor，auto-editor ,東京、 SnipSync, ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": ";auto-editor，auto-editor, 東京, SnipSync",
+"hotwords": ";auto-editor, auto-editor, 東京, SnipSync",
 "language": null,
 "word_timestamps": true
 },
@@ -35035,14 +35032,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": ";auto-editor，auto-editor, 東京, SnipSync",
+"hotwords": ";auto-editor, auto-editor, 東京, SnipSync",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": ";auto-editor，auto-editor, 東京, SnipSync",
+"hotwords": ";auto-editor, auto-editor, 東京, SnipSync",
 "word_timestamps": true
 }
 },
@@ -35172,7 +35169,7 @@ null,
 "hot_text": "字幕;話者 字幕\n\n東京 ,auto-editor，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕;話者 字幕, 東京, auto-editor，",
+"hotwords": "字幕;話者 字幕, 東京, auto-editor",
 "language": null,
 "word_timestamps": true
 },
@@ -35180,14 +35177,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕;話者 字幕, 東京, auto-editor，",
+"hotwords": "字幕;話者 字幕, 東京, auto-editor",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕;話者 字幕, 東京, auto-editor，",
+"hotwords": "字幕;話者 字幕, 東京, auto-editor",
 "word_timestamps": true
 }
 },
@@ -35319,7 +35316,7 @@ null,
 "hot_text": "字幕\n  ，話者;",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, ，話者;",
+"hotwords": "字幕, 話者;",
 "language": "de",
 "word_timestamps": true
 },
@@ -35327,14 +35324,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, ，話者;",
+"hotwords": "字幕, 話者;",
 "language": "de",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕, ，話者;",
+"hotwords": "字幕, 話者;",
 "word_timestamps": true
 }
 },
@@ -35503,7 +35500,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "kotoba，あ, 字幕",
+"hotwords": "kotoba, あ, 字幕",
 "language": "ja",
 "word_timestamps": true
 },
@@ -35513,7 +35510,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "kotoba，あ, 字幕",
+"hotwords": "kotoba, あ, 字幕",
 "language": "ja",
 "word_timestamps": true
 },
@@ -35521,7 +35518,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "kotoba，あ, 字幕",
+"hotwords": "kotoba, あ, 字幕",
 "word_timestamps": true
 }
 },
@@ -35773,7 +35770,7 @@ null,
 "hot_text": "話者，kotoba, 東京，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者，kotoba, 東京，",
+"hotwords": "話者, kotoba, 東京",
 "language": null,
 "word_timestamps": true
 },
@@ -35781,14 +35778,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者，kotoba, 東京，",
+"hotwords": "話者, kotoba, 東京",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者，kotoba, 東京，",
+"hotwords": "話者, kotoba, 東京",
 "word_timestamps": true
 }
 },
@@ -35955,7 +35952,7 @@ null,
 "hot_text": "Whisper;，Whisper\n\nDaVinci Resolve",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper;，Whisper, DaVinci Resolve",
+"hotwords": "Whisper;, Whisper, DaVinci Resolve",
 "language": null,
 "word_timestamps": true
 },
@@ -35963,14 +35960,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper;，Whisper, DaVinci Resolve",
+"hotwords": "Whisper;, Whisper, DaVinci Resolve",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper;，Whisper, DaVinci Resolve",
+"hotwords": "Whisper;, Whisper, DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -35985,7 +35982,7 @@ null,
 "hot_text": "，auto-editor、話者",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "，auto-editor, 話者",
+"hotwords": "auto-editor, 話者",
 "language": null,
 "word_timestamps": true
 },
@@ -35993,14 +35990,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "，auto-editor, 話者",
+"hotwords": "auto-editor, 話者",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "，auto-editor, 話者",
+"hotwords": "auto-editor, 話者",
 "word_timestamps": true
 }
 },
@@ -36015,7 +36012,7 @@ null,
 "hot_text": "SnipSync，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync，",
+"hotwords": "SnipSync",
 "language": null,
 "word_timestamps": true
 },
@@ -36023,14 +36020,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync，",
+"hotwords": "SnipSync",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，",
+"hotwords": "SnipSync",
 "word_timestamps": true
 }
 },
@@ -36045,7 +36042,7 @@ null,
 "hot_text": "話者, 字幕 ,SnipSync\n字幕，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, 字幕, SnipSync, 字幕，",
+"hotwords": "話者, 字幕, SnipSync, 字幕",
 "language": "JA",
 "word_timestamps": true
 },
@@ -36053,14 +36050,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, 字幕, SnipSync, 字幕，",
+"hotwords": "話者, 字幕, SnipSync, 字幕",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, 字幕, SnipSync, 字幕，",
+"hotwords": "話者, 字幕, SnipSync, 字幕",
 "word_timestamps": true
 }
 },
@@ -36105,7 +36102,7 @@ null,
 "hot_text": "あ，話者\nkotoba、 auto-editor",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "あ，話者, kotoba, auto-editor",
+"hotwords": "あ, 話者, kotoba, auto-editor",
 "language": null,
 "word_timestamps": true
 },
@@ -36113,14 +36110,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "あ，話者, kotoba, auto-editor",
+"hotwords": "あ, 話者, kotoba, auto-editor",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "あ，話者, kotoba, auto-editor",
+"hotwords": "あ, 話者, kotoba, auto-editor",
 "word_timestamps": true
 }
 },
@@ -36166,7 +36163,7 @@ null,
 "hot_text": "Whisper;auto-editor，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper;auto-editor，",
+"hotwords": "Whisper;auto-editor",
 "language": null,
 "word_timestamps": true
 },
@@ -36174,14 +36171,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper;auto-editor，",
+"hotwords": "Whisper;auto-editor",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper;auto-editor，",
+"hotwords": "Whisper;auto-editor",
 "word_timestamps": true
 }
 },
@@ -36464,7 +36461,7 @@ null,
 "hot_text": "\nkotoba，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，",
+"hotwords": "kotoba",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": true
@@ -36473,14 +36470,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，",
+"hotwords": "kotoba",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba，",
+"hotwords": "kotoba",
 "word_timestamps": true
 }
 },
@@ -36585,7 +36582,7 @@ null,
 "hot_text": "  ,kotoba, auto-editor,、auto-editor，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, auto-editor, auto-editor，",
+"hotwords": "kotoba, auto-editor, auto-editor",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": false
@@ -36594,14 +36591,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, auto-editor, auto-editor，",
+"hotwords": "kotoba, auto-editor, auto-editor",
 "language": "JA",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, auto-editor, auto-editor，",
+"hotwords": "kotoba, auto-editor, auto-editor",
 "word_timestamps": false
 }
 },
@@ -36616,7 +36613,7 @@ null,
 "hot_text": "字幕,SnipSync\n\nauto-editor,，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, SnipSync, auto-editor, ，",
+"hotwords": "字幕, SnipSync, auto-editor",
 "language": null,
 "word_timestamps": true
 },
@@ -36624,14 +36621,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, SnipSync, auto-editor, ，",
+"hotwords": "字幕, SnipSync, auto-editor",
 "language": null,
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕, SnipSync, auto-editor, ，",
+"hotwords": "字幕, SnipSync, auto-editor",
 "word_timestamps": true
 }
 },
@@ -37440,7 +37437,7 @@ null,
 "hot_text": "字幕 ,あ あ， ,  \n\n",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, あ あ，",
+"hotwords": "字幕, あ あ",
 "language": null,
 "word_timestamps": true
 },
@@ -37448,14 +37445,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, あ あ，",
+"hotwords": "字幕, あ あ",
 "language": null,
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕, あ あ，",
+"hotwords": "字幕, あ あ",
 "word_timestamps": true
 }
 },
@@ -37470,7 +37467,7 @@ null,
 "hot_text": "  , Whisper、 あ，Whisper;",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper, あ，Whisper;",
+"hotwords": "Whisper, あ, Whisper;",
 "language": null,
 "word_timestamps": false
 },
@@ -37478,14 +37475,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper, あ，Whisper;",
+"hotwords": "Whisper, あ, Whisper;",
 "language": "zh",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper, あ，Whisper;",
+"hotwords": "Whisper, あ, Whisper;",
 "word_timestamps": false
 }
 },
@@ -37590,7 +37587,7 @@ null,
 "hot_text": "kotoba，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，",
+"hotwords": "kotoba",
 "language": "JA",
 "word_timestamps": true
 },
@@ -37598,14 +37595,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，",
+"hotwords": "kotoba",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba，",
+"hotwords": "kotoba",
 "word_timestamps": true
 }
 },
@@ -37650,7 +37647,7 @@ null,
 "hot_text": "字幕，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，",
+"hotwords": "字幕",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": true
@@ -37659,14 +37656,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕，",
+"hotwords": "字幕",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕，",
+"hotwords": "字幕",
 "word_timestamps": true
 }
 },
@@ -37951,7 +37948,7 @@ null,
 "hot_text": "字幕、   、auto-editor，kotoba;",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, auto-editor，kotoba;",
+"hotwords": "字幕, auto-editor, kotoba;",
 "language": "fr",
 "word_timestamps": false
 },
@@ -37959,14 +37956,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, auto-editor，kotoba;",
+"hotwords": "字幕, auto-editor, kotoba;",
 "language": "fr",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕, auto-editor，kotoba;",
+"hotwords": "字幕, auto-editor, kotoba;",
 "word_timestamps": false
 }
 },
@@ -38042,7 +38039,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, 字幕，東京，kotoba",
+"hotwords": "kotoba, 字幕, 東京, kotoba",
 "language": "ja",
 "word_timestamps": false
 },
@@ -38052,7 +38049,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, 字幕，東京，kotoba",
+"hotwords": "kotoba, 字幕, 東京, kotoba",
 "language": "ja",
 "word_timestamps": false
 },
@@ -38060,7 +38057,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, 字幕，東京，kotoba",
+"hotwords": "kotoba, 字幕, 東京, kotoba",
 "word_timestamps": false
 }
 },
@@ -38192,7 +38189,7 @@ null,
 "hot_text": "kotoba, あ\n\n東京，話者\n\nあ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, あ, 東京，話者, あ",
+"hotwords": "kotoba, あ, 東京, 話者, あ",
 "language": null,
 "word_timestamps": false
 },
@@ -38200,14 +38197,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, あ, 東京，話者, あ",
+"hotwords": "kotoba, あ, 東京, 話者, あ",
 "language": null,
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, あ, 東京，話者, あ",
+"hotwords": "kotoba, あ, 東京, 話者, あ",
 "word_timestamps": false
 }
 },
@@ -38405,7 +38402,7 @@ null,
 "hot_text": "あ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "あ，",
+"hotwords": "あ",
 "language": null,
 "word_timestamps": true
 },
@@ -38413,14 +38410,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "あ，",
+"hotwords": "あ",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "あ，",
+"hotwords": "あ",
 "word_timestamps": true
 }
 },
@@ -38492,7 +38489,7 @@ null,
 "hot_text": "全角，カンマ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": null,
 "word_timestamps": true
 },
@@ -38500,14 +38497,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": true
 }
 },
@@ -38754,7 +38751,7 @@ null,
 "hot_text": "auto-editor，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，",
+"hotwords": "auto-editor",
 "language": "zh",
 "word_timestamps": true
 },
@@ -38762,14 +38759,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，",
+"hotwords": "auto-editor",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor，",
+"hotwords": "auto-editor",
 "word_timestamps": true
 }
 },
@@ -38931,7 +38928,7 @@ null,
 "hot_text": "kotoba、 auto-editor，話者、",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, auto-editor，話者",
+"hotwords": "kotoba, auto-editor, 話者",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": true
@@ -38940,14 +38937,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba, auto-editor，話者",
+"hotwords": "kotoba, auto-editor, 話者",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba, auto-editor，話者",
+"hotwords": "kotoba, auto-editor, 話者",
 "word_timestamps": true
 }
 },
@@ -39815,7 +39812,7 @@ null,
 "hot_text": "auto-editor，字幕 ，、 SnipSync,",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，字幕 ，, SnipSync",
+"hotwords": "auto-editor, 字幕, SnipSync",
 "language": null,
 "word_timestamps": false
 },
@@ -39823,14 +39820,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，字幕 ，, SnipSync",
+"hotwords": "auto-editor, 字幕, SnipSync",
 "language": "zh",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor，字幕 ，, SnipSync",
+"hotwords": "auto-editor, 字幕, SnipSync",
 "word_timestamps": false
 }
 },
@@ -39876,7 +39873,7 @@ null,
 "hot_text": "Whisper Whisper\nWhisper，字幕",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper Whisper, Whisper，字幕",
+"hotwords": "Whisper Whisper, Whisper, 字幕",
 "language": null,
 "word_timestamps": true
 },
@@ -39884,14 +39881,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper Whisper, Whisper，字幕",
+"hotwords": "Whisper Whisper, Whisper, 字幕",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper Whisper, Whisper，字幕",
+"hotwords": "Whisper Whisper, Whisper, 字幕",
 "word_timestamps": true
 }
 },
@@ -39906,7 +39903,7 @@ null,
 "hot_text": "SnipSync，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync，",
+"hotwords": "SnipSync",
 "language": null,
 "word_timestamps": true
 },
@@ -39914,14 +39911,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync，",
+"hotwords": "SnipSync",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync，",
+"hotwords": "SnipSync",
 "word_timestamps": true
 }
 },
@@ -39966,7 +39963,6 @@ null,
 "hot_text": "，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "，",
 "language": null,
 "word_timestamps": true
 },
@@ -39974,14 +39970,12 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "，",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "，",
 "word_timestamps": true
 }
 },
@@ -40198,7 +40192,7 @@ null,
 "hot_text": "Whisper kotoba,話者, 話者，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper kotoba, 話者, 話者，",
+"hotwords": "Whisper kotoba, 話者, 話者",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "JA",
 "word_timestamps": false
@@ -40207,14 +40201,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper kotoba, 話者, 話者，",
+"hotwords": "Whisper kotoba, 話者, 話者",
 "language": "JA",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper kotoba, 話者, 話者，",
+"hotwords": "Whisper kotoba, 話者, 話者",
 "word_timestamps": false
 }
 },
@@ -40229,7 +40223,7 @@ null,
 "hot_text": "東京\nWhisper、 kotoba;Whisper，Whisper，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京, Whisper, kotoba;Whisper，Whisper，",
+"hotwords": "東京, Whisper, kotoba;Whisper, Whisper",
 "language": "JA",
 "word_timestamps": true
 },
@@ -40237,14 +40231,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京, Whisper, kotoba;Whisper，Whisper，",
+"hotwords": "東京, Whisper, kotoba;Whisper, Whisper",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京, Whisper, kotoba;Whisper，Whisper，",
+"hotwords": "東京, Whisper, kotoba;Whisper, Whisper",
 "word_timestamps": true
 }
 },
@@ -40352,7 +40346,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "東京, DaVinci Resolve, ，",
+"hotwords": "東京, DaVinci Resolve",
 "language": "ja",
 "word_timestamps": false
 },
@@ -40362,7 +40356,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "東京, DaVinci Resolve, ，",
+"hotwords": "東京, DaVinci Resolve",
 "language": "ja",
 "word_timestamps": false
 },
@@ -40370,7 +40364,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "東京, DaVinci Resolve, ，",
+"hotwords": "東京, DaVinci Resolve",
 "word_timestamps": false
 }
 },
@@ -40470,7 +40464,7 @@ null,
 "hot_text": "話者、SnipSync，DaVinci Resolve\nWhisper, DaVinci Resolve ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, SnipSync，DaVinci Resolve, Whisper, DaVinci Resolve",
+"hotwords": "話者, SnipSync, DaVinci Resolve, Whisper, DaVinci Resolve",
 "language": null,
 "word_timestamps": true
 },
@@ -40478,14 +40472,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, SnipSync，DaVinci Resolve, Whisper, DaVinci Resolve",
+"hotwords": "話者, SnipSync, DaVinci Resolve, Whisper, DaVinci Resolve",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, SnipSync，DaVinci Resolve, Whisper, DaVinci Resolve",
+"hotwords": "話者, SnipSync, DaVinci Resolve, Whisper, DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -40561,7 +40555,7 @@ null,
 "hot_text": "SnipSync kotoba,DaVinci Resolve，東京,，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync kotoba, DaVinci Resolve，東京, ，",
+"hotwords": "SnipSync kotoba, DaVinci Resolve, 東京",
 "language": null,
 "word_timestamps": true
 },
@@ -40569,14 +40563,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync kotoba, DaVinci Resolve，東京, ，",
+"hotwords": "SnipSync kotoba, DaVinci Resolve, 東京",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync kotoba, DaVinci Resolve，東京, ，",
+"hotwords": "SnipSync kotoba, DaVinci Resolve, 東京",
 "word_timestamps": true
 }
 },
@@ -40593,7 +40587,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "あ，, 話者，",
+"hotwords": "あ, 話者",
 "language": "ja",
 "word_timestamps": true
 },
@@ -40603,7 +40597,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "あ，, 話者，",
+"hotwords": "あ, 話者",
 "language": "ja",
 "word_timestamps": true
 },
@@ -40611,7 +40605,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "あ，, 話者，",
+"hotwords": "あ, 話者",
 "word_timestamps": true
 }
 },
@@ -40836,7 +40830,7 @@ null,
 "hot_text": "auto-editor，話者 字幕",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，話者 字幕",
+"hotwords": "auto-editor, 話者 字幕",
 "language": null,
 "word_timestamps": true
 },
@@ -40844,14 +40838,14 @@ null,
 "mixed": true,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor，話者 字幕",
+"hotwords": "auto-editor, 話者 字幕",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor，話者 字幕",
+"hotwords": "auto-editor, 話者 字幕",
 "word_timestamps": true
 }
 },
@@ -40866,7 +40860,7 @@ null,
 "hot_text": "DaVinci Resolve，  、Whisper",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve，, Whisper",
+"hotwords": "DaVinci Resolve, Whisper",
 "language": "en",
 "word_timestamps": false
 },
@@ -40874,14 +40868,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve，, Whisper",
+"hotwords": "DaVinci Resolve, Whisper",
 "language": "en",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve，, Whisper",
+"hotwords": "DaVinci Resolve, Whisper",
 "word_timestamps": false
 }
 },
@@ -41137,7 +41131,7 @@ null,
 "hot_text": "  \n\n，SnipSync\n\n東京 ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "，SnipSync, 東京",
+"hotwords": "SnipSync, 東京",
 "language": null,
 "word_timestamps": true
 },
@@ -41145,14 +41139,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "，SnipSync, 東京",
+"hotwords": "SnipSync, 東京",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "，SnipSync, 東京",
+"hotwords": "SnipSync, 東京",
 "word_timestamps": true
 }
 },
@@ -41434,7 +41428,7 @@ null,
 "hot_text": "SnipSync,話者\n\n\nWhisper，kotoba",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, 話者, Whisper，kotoba",
+"hotwords": "SnipSync, 話者, Whisper, kotoba",
 "language": null,
 "word_timestamps": true
 },
@@ -41442,14 +41436,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, 話者, Whisper，kotoba",
+"hotwords": "SnipSync, 話者, Whisper, kotoba",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync, 話者, Whisper，kotoba",
+"hotwords": "SnipSync, 話者, Whisper, kotoba",
 "word_timestamps": true
 }
 },
@@ -41611,7 +41605,7 @@ null,
 "hot_text": "Whisper ,字幕\n\n  ，SnipSync 字幕",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper, 字幕, ，SnipSync 字幕",
+"hotwords": "Whisper, 字幕, SnipSync 字幕",
 "language": "ja",
 "word_timestamps": false
 },
@@ -41619,14 +41613,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper, 字幕, ，SnipSync 字幕",
+"hotwords": "Whisper, 字幕, SnipSync 字幕",
 "language": "ja",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper, 字幕, ，SnipSync 字幕",
+"hotwords": "Whisper, 字幕, SnipSync 字幕",
 "word_timestamps": false
 }
 },
@@ -41874,7 +41868,7 @@ null,
 "hot_text": "あ，あ あ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "あ，あ あ，",
+"hotwords": "あ, あ あ",
 "language": null,
 "word_timestamps": false
 },
@@ -41882,14 +41876,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "あ，あ あ，",
+"hotwords": "あ, あ あ",
 "language": null,
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "あ，あ あ，",
+"hotwords": "あ, あ あ",
 "word_timestamps": false
 }
 },
@@ -41961,7 +41955,7 @@ null,
 "hot_text": "kotoba，Whisper，SnipSync,DaVinci Resolve, kotoba",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，Whisper，SnipSync, DaVinci Resolve, kotoba",
+"hotwords": "kotoba, Whisper, SnipSync, DaVinci Resolve, kotoba",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": true
@@ -41970,14 +41964,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "kotoba，Whisper，SnipSync, DaVinci Resolve, kotoba",
+"hotwords": "kotoba, Whisper, SnipSync, DaVinci Resolve, kotoba",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "kotoba，Whisper，SnipSync, DaVinci Resolve, kotoba",
+"hotwords": "kotoba, Whisper, SnipSync, DaVinci Resolve, kotoba",
 "word_timestamps": true
 }
 },
@@ -41992,7 +41986,7 @@ null,
 "hot_text": "字幕、あ，Whisper、あ、 kotoba、 ",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, あ，Whisper, あ, kotoba",
+"hotwords": "字幕, あ, Whisper, あ, kotoba",
 "language": "ja",
 "word_timestamps": true
 },
@@ -42000,14 +41994,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, あ，Whisper, あ, kotoba",
+"hotwords": "字幕, あ, Whisper, あ, kotoba",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕, あ，Whisper, あ, kotoba",
+"hotwords": "字幕, あ, Whisper, あ, kotoba",
 "word_timestamps": true
 }
 },
@@ -42082,7 +42076,7 @@ null,
 "hot_text": "字幕\n\nSnipSync，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, SnipSync，",
+"hotwords": "字幕, SnipSync",
 "language": null,
 "word_timestamps": true
 },
@@ -42090,14 +42084,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "字幕, SnipSync，",
+"hotwords": "字幕, SnipSync",
 "language": "ko",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "字幕, SnipSync，",
+"hotwords": "字幕, SnipSync",
 "word_timestamps": true
 }
 },
@@ -42313,7 +42307,7 @@ null,
 "hot_text": "あ ,Whisper,   ;東京、 DaVinci Resolve，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "あ, Whisper, ;東京, DaVinci Resolve，",
+"hotwords": "あ, Whisper, ;東京, DaVinci Resolve",
 "language": null,
 "word_timestamps": true
 },
@@ -42321,14 +42315,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "あ, Whisper, ;東京, DaVinci Resolve，",
+"hotwords": "あ, Whisper, ;東京, DaVinci Resolve",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "あ, Whisper, ;東京, DaVinci Resolve，",
+"hotwords": "あ, Whisper, ;東京, DaVinci Resolve",
 "word_timestamps": true
 }
 },
@@ -42433,7 +42427,7 @@ null,
 "hot_text": "東京 ,kotoba，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "東京, kotoba，",
+"hotwords": "東京, kotoba",
 "language": null,
 "word_timestamps": true
 },
@@ -42441,14 +42435,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "東京, kotoba，",
+"hotwords": "東京, kotoba",
 "language": "en",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "東京, kotoba，",
+"hotwords": "東京, kotoba",
 "word_timestamps": true
 }
 },
@@ -42557,7 +42551,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "東京, kotoba, 話者，",
+"hotwords": "東京, kotoba, 話者",
 "language": "ja",
 "word_timestamps": true
 },
@@ -42567,7 +42561,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "東京, kotoba, 話者，",
+"hotwords": "東京, kotoba, 話者",
 "language": "ja",
 "word_timestamps": true
 },
@@ -42575,7 +42569,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "東京, kotoba, 話者，",
+"hotwords": "東京, kotoba, 話者",
 "word_timestamps": true
 }
 },
@@ -42712,7 +42706,7 @@ null,
 "hot_text": "  \nWhisper SnipSync;字幕，字幕\n\n",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper SnipSync;字幕，字幕",
+"hotwords": "Whisper SnipSync;字幕, 字幕",
 "initial_prompt": "はい、そうですね。今日は、対話について話します。私は、こう思います。皆さんは、どうですか？",
 "language": "ja",
 "word_timestamps": true
@@ -42721,14 +42715,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "Whisper SnipSync;字幕，字幕",
+"hotwords": "Whisper SnipSync;字幕, 字幕",
 "language": "ja",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "Whisper SnipSync;字幕，字幕",
+"hotwords": "Whisper SnipSync;字幕, 字幕",
 "word_timestamps": true
 }
 },
@@ -43275,7 +43269,7 @@ null,
 "hot_text": "SnipSync,SnipSync, 東京，Whisper;",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, SnipSync, 東京，Whisper;",
+"hotwords": "SnipSync, SnipSync, 東京, Whisper;",
 "language": null,
 "word_timestamps": true
 },
@@ -43283,14 +43277,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, SnipSync, 東京，Whisper;",
+"hotwords": "SnipSync, SnipSync, 東京, Whisper;",
 "language": "JA",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync, SnipSync, 東京，Whisper;",
+"hotwords": "SnipSync, SnipSync, 東京, Whisper;",
 "word_timestamps": true
 }
 },
@@ -44090,7 +44084,7 @@ null,
 "hot_text": "DaVinci Resolve ,auto-editor、東京，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve, auto-editor, 東京，",
+"hotwords": "DaVinci Resolve, auto-editor, 東京",
 "language": "fr",
 "word_timestamps": true
 },
@@ -44098,14 +44092,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "DaVinci Resolve, auto-editor, 東京，",
+"hotwords": "DaVinci Resolve, auto-editor, 東京",
 "language": "fr",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "DaVinci Resolve, auto-editor, 東京，",
+"hotwords": "DaVinci Resolve, auto-editor, 東京",
 "word_timestamps": true
 }
 },
@@ -44562,7 +44556,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "ja",
 "word_timestamps": true
 },
@@ -44572,7 +44566,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "language": "ja",
 "word_timestamps": true
 },
@@ -44580,7 +44574,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "全角，カンマ",
+"hotwords": "全角, カンマ",
 "word_timestamps": true
 }
 },
@@ -44627,7 +44621,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "kotoba Whisper, SnipSync，",
+"hotwords": "kotoba Whisper, SnipSync",
 "language": "ja",
 "word_timestamps": true
 },
@@ -44637,7 +44631,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "kotoba Whisper, SnipSync，",
+"hotwords": "kotoba Whisper, SnipSync",
 "language": "ja",
 "word_timestamps": true
 },
@@ -44645,7 +44639,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "kotoba Whisper, SnipSync，",
+"hotwords": "kotoba Whisper, SnipSync",
 "word_timestamps": true
 }
 },
@@ -44687,7 +44681,7 @@ null,
 "hot_text": "auto-editor, Whisper，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, Whisper，",
+"hotwords": "auto-editor, Whisper",
 "language": "de",
 "word_timestamps": false
 },
@@ -44695,14 +44689,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "auto-editor, Whisper，",
+"hotwords": "auto-editor, Whisper",
 "language": "de",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "auto-editor, Whisper，",
+"hotwords": "auto-editor, Whisper",
 "word_timestamps": false
 }
 },
@@ -44717,7 +44711,7 @@ null,
 "hot_text": "話者、  ，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "話者, ，",
+"hotwords": "話者",
 "language": "zh",
 "word_timestamps": false
 },
@@ -44725,14 +44719,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "話者, ，",
+"hotwords": "話者",
 "language": "zh",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "話者, ，",
+"hotwords": "話者",
 "word_timestamps": false
 }
 },
@@ -44779,7 +44773,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "Whisper, auto-editor, Whisper, あ, kotoba，",
+"hotwords": "Whisper, auto-editor, Whisper, あ, kotoba",
 "language": "ja",
 "word_timestamps": true
 },
@@ -44789,7 +44783,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "Whisper, auto-editor, Whisper, あ, kotoba，",
+"hotwords": "Whisper, auto-editor, Whisper, あ, kotoba",
 "language": "ja",
 "word_timestamps": true
 },
@@ -44797,7 +44791,7 @@ null,
 "beam_size": 5,
 "chunk_length": 15,
 "condition_on_previous_text": false,
-"hotwords": "Whisper, auto-editor, Whisper, あ, kotoba，",
+"hotwords": "Whisper, auto-editor, Whisper, あ, kotoba",
 "word_timestamps": true
 }
 },
@@ -44839,7 +44833,7 @@ null,
 "hot_text": "あ 東京\nあ ,auto-editor，Whisper ,",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "あ 東京, あ, auto-editor，Whisper",
+"hotwords": "あ 東京, あ, auto-editor, Whisper",
 "language": "zh",
 "word_timestamps": true
 },
@@ -44847,14 +44841,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "あ 東京, あ, auto-editor，Whisper",
+"hotwords": "あ 東京, あ, auto-editor, Whisper",
 "language": "zh",
 "word_timestamps": true
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "あ 東京, あ, auto-editor，Whisper",
+"hotwords": "あ 東京, あ, auto-editor, Whisper",
 "word_timestamps": true
 }
 },
@@ -44964,7 +44958,7 @@ null,
 "hot_text": "SnipSync,字幕，",
 "kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, 字幕，",
+"hotwords": "SnipSync, 字幕",
 "language": "JA",
 "word_timestamps": false
 },
@@ -44972,14 +44966,14 @@ null,
 "mixed": false,
 "gapfill_kwargs": {
 "beam_size": 5,
-"hotwords": "SnipSync, 字幕，",
+"hotwords": "SnipSync, 字幕",
 "language": "JA",
 "word_timestamps": false
 },
 "mixed_kwargs": {
 "beam_size": 5,
 "condition_on_previous_text": false,
-"hotwords": "SnipSync, 字幕，",
+"hotwords": "SnipSync, 字幕",
 "word_timestamps": false
 }
 },
@@ -45262,7 +45256,7 @@ null
 ],
 [
 "全角，カンマ",
-"全角，カンマ"
+"全角, カンマ"
 ],
 [
 "mixed\n, 、 ,x",
@@ -45302,7 +45296,7 @@ null
 ],
 [
 "SnipSync 東京;東京，DaVinci Resolve\n\n",
-"SnipSync 東京;東京，DaVinci Resolve"
+"SnipSync 東京;東京, DaVinci Resolve"
 ],
 [
 "　全角空白　",
@@ -45342,7 +45336,7 @@ null
 ],
 [
 "  ，字幕;話者、",
-"，字幕;話者"
+"字幕;話者"
 ],
 [
 "話者, DaVinci Resolve",
@@ -45446,7 +45440,7 @@ null
 ],
 [
 "あ、   \nあ，話者",
-"あ, あ，話者"
+"あ, あ, 話者"
 ],
 [
 "SnipSync ,SnipSync,,、 Whisper;",
@@ -45478,7 +45472,7 @@ null
 ],
 [
 "Whisper，東京 ,字幕\n\nDaVinci Resolve\n字幕;",
-"Whisper，東京, 字幕, DaVinci Resolve, 字幕;"
+"Whisper, 東京, 字幕, DaVinci Resolve, 字幕;"
 ],
 [
 ",,,",
@@ -45518,11 +45512,11 @@ null
 ],
 [
 "auto-editor，auto-editor   、kotoba",
-"auto-editor，auto-editor, kotoba"
+"auto-editor, auto-editor, kotoba"
 ],
 [
 "あ Whisper，",
-"あ Whisper，"
+"あ Whisper"
 ],
 [
 "東京、  \nkotoba、SnipSync\nあ、 ",
@@ -45570,11 +45564,11 @@ null
 ],
 [
 "SnipSync;kotoba，",
-"SnipSync;kotoba，"
+"SnipSync;kotoba"
 ],
 [
 " ,東京，話者、東京、 SnipSync ,",
-"東京，話者, 東京, SnipSync"
+"東京, 話者, 東京, SnipSync"
 ],
 [
 "SnipSync\n\nあ, kotoba、 Whisper;字幕, ",
@@ -45594,7 +45588,7 @@ null
 ],
 [
 "DaVinci Resolve，",
-"DaVinci Resolve，"
+"DaVinci Resolve"
 ],
 [
 "",
@@ -45602,7 +45596,7 @@ null
 ],
 [
 "  ,\n，auto-editor",
-"，auto-editor"
+"auto-editor"
 ],
 [
 " a , b ",
@@ -45618,7 +45612,7 @@ null
 ],
 [
 "auto-editor， ,話者",
-"auto-editor，, 話者"
+"auto-editor, 話者"
 ],
 [
 "DaVinci Resolve、 字幕\n話者, あ、 ",
@@ -45630,7 +45624,7 @@ null
 ],
 [
 "  ，",
-"，"
+null
 ],
 [
 "SnipSync",
@@ -45646,7 +45640,7 @@ null
 ],
 [
 "auto-editor;話者\n字幕，字幕\n",
-"auto-editor;話者, 字幕，字幕"
+"auto-editor;話者, 字幕, 字幕"
 ],
 [
 "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
@@ -45654,7 +45648,7 @@ null
 ],
 [
 " ,SnipSync, 東京\nWhisper\n\nあ，",
-"SnipSync, 東京, Whisper, あ，"
+"SnipSync, 東京, Whisper, あ"
 ],
 [
 "",
@@ -45670,15 +45664,15 @@ null
 ],
 [
 "字幕, SnipSync;DaVinci Resolve;Whisper Whisper，",
-"字幕, SnipSync;DaVinci Resolve;Whisper Whisper，"
+"字幕, SnipSync;DaVinci Resolve;Whisper Whisper"
 ],
 [
 "auto-editor,話者 話者，SnipSync,   ",
-"auto-editor, 話者 話者，SnipSync"
+"auto-editor, 話者 話者, SnipSync"
 ],
 [
 "DaVinci Resolve\nWhisper;;SnipSync, あ，",
-"DaVinci Resolve, Whisper;;SnipSync, あ，"
+"DaVinci Resolve, Whisper;;SnipSync, あ"
 ],
 [
 "SnipSync、 東京 あ、あ",
@@ -45710,11 +45704,11 @@ null
 ],
 [
 "SnipSync ,   kotoba、 auto-editor，auto-editor;",
-"SnipSync, kotoba, auto-editor，auto-editor;"
+"SnipSync, kotoba, auto-editor, auto-editor;"
 ],
 [
 "auto-editor\n ,あ、DaVinci Resolve，Whisper\n\n",
-"auto-editor, あ, DaVinci Resolve，Whisper"
+"auto-editor, あ, DaVinci Resolve, Whisper"
 ],
 [
 "  、 ;Whisper、話者, DaVinci Resolve,",
@@ -45734,7 +45728,7 @@ null
 ],
 [
 "  ，  \n\nkotoba Whisper",
-"，, kotoba Whisper"
+"kotoba Whisper"
 ],
 [
 "話者\nDaVinci Resolve\n\nWhisper\n\n、 東京",
@@ -45858,7 +45852,7 @@ null
 ],
 [
 "東京;SnipSync\nkotoba，",
-"東京;SnipSync, kotoba，"
+"東京;SnipSync, kotoba"
 ],
 [
 "",
@@ -45870,11 +45864,11 @@ null
 ],
 [
 "auto-editor，Whisper ,Whisper",
-"auto-editor，Whisper, Whisper"
+"auto-editor, Whisper, Whisper"
 ],
 [
 "全角，カンマ",
-"全角，カンマ"
+"全角, カンマ"
 ],
 [
 "東京, ",
@@ -45906,7 +45900,7 @@ null
 ],
 [
 "SnipSync，auto-editor，auto-editor\n\nあ、 ",
-"SnipSync，auto-editor，auto-editor, あ"
+"SnipSync, auto-editor, auto-editor, あ"
 ],
 [
 "DaVinci Resolve, kotoba\n\n話者\n\nSnipSync\nDaVinci Resolve",
@@ -45938,11 +45932,11 @@ null
 ],
 [
 "あ，auto-editor;auto-editor",
-"あ，auto-editor;auto-editor"
+"あ, auto-editor;auto-editor"
 ],
 [
 "全角，カンマ",
-"全角，カンマ"
+"全角, カンマ"
 ],
 [
 " a , b ",
@@ -45998,7 +45992,7 @@ null
 ],
 [
 "東京，kotoba\n\nSnipSync;DaVinci Resolve;話者",
-"東京，kotoba, SnipSync;DaVinci Resolve;話者"
+"東京, kotoba, SnipSync;DaVinci Resolve;話者"
 ],
 [
 "auto-editor 東京, SnipSync",
@@ -46010,7 +46004,7 @@ null
 ],
 [
 "Whisper ，",
-"Whisper ，"
+"Whisper"
 ],
 [
 "話者,話者;kotoba",
@@ -46046,11 +46040,11 @@ null
 ],
 [
 "全角，カンマ",
-"全角，カンマ"
+"全角, カンマ"
 ],
 [
 "あ、 東京,字幕，  \n\nあ，",
-"あ, 東京, 字幕，, あ，"
+"あ, 東京, 字幕, あ"
 ],
 [
 "  空白  だけ  ",
@@ -46070,7 +46064,7 @@ null
 ],
 [
 "、 あ、字幕 ,kotoba，",
-"あ, 字幕, kotoba，"
+"あ, 字幕, kotoba"
 ],
 [
 " ",
@@ -46082,11 +46076,11 @@ null
 ],
 [
 "あ，東京，",
-"あ，東京，"
+"あ, 東京"
 ],
 [
 "kotoba，",
-"kotoba，"
+"kotoba"
 ],
 [
 "",
@@ -46110,7 +46104,7 @@ null
 ],
 [
 "SnipSync，DaVinci Resolve DaVinci Resolve;DaVinci Resolve,",
-"SnipSync，DaVinci Resolve DaVinci Resolve;DaVinci Resolve"
+"SnipSync, DaVinci Resolve DaVinci Resolve;DaVinci Resolve"
 ],
 [
 "auto-editor\n字幕;",
@@ -46118,7 +46112,7 @@ null
 ],
 [
 "  ，",
-"，"
+null
 ],
 [
 "  空白  だけ  ",
@@ -46126,11 +46120,11 @@ null
 ],
 [
 "kotoba\nauto-editor、DaVinci Resolve，kotoba ,",
-"kotoba, auto-editor, DaVinci Resolve，kotoba"
+"kotoba, auto-editor, DaVinci Resolve, kotoba"
 ],
 [
 "SnipSync、\n  ，東京 ,Whisper，",
-"SnipSync, ，東京, Whisper，"
+"SnipSync, 東京, Whisper"
 ],
 [
 "DaVinci Resolve ,Whisper DaVinci Resolve, kotoba、 auto-editor",
@@ -46142,15 +46136,15 @@ null
 ],
 [
 "東京，東京\n\nWhisper，",
-"東京，東京, Whisper，"
+"東京, 東京, Whisper"
 ],
 [
 "  ，",
-"，"
+null
 ],
 [
 "  ，DaVinci Resolve,, 東京;",
-"，DaVinci Resolve, 東京;"
+"DaVinci Resolve, 東京;"
 ],
 [
 "",
@@ -46166,7 +46160,7 @@ null
 ],
 [
 "話者，字幕\n\nDaVinci Resolve,DaVinci Resolve，  , ",
-"話者，字幕, DaVinci Resolve, DaVinci Resolve，"
+"話者, 字幕, DaVinci Resolve, DaVinci Resolve"
 ],
 [
 "",
@@ -46174,7 +46168,7 @@ null
 ],
 [
 "あ，",
-"あ，"
+"あ"
 ],
 [
 "auto-editor,字幕",
@@ -46186,7 +46180,7 @@ null
 ],
 [
 "SnipSync,東京，   ",
-"SnipSync, 東京，"
+"SnipSync, 東京"
 ],
 [
 "DaVinci Resolve ,話者 ,",
@@ -46202,11 +46196,11 @@ null
 ],
 [
 "話者，あ ,あ ,",
-"話者，あ, あ"
+"話者, あ, あ"
 ],
 [
 "全角，カンマ",
-"全角，カンマ"
+"全角, カンマ"
 ],
 [
 "DaVinci Resolve、   \n\n",
@@ -46222,7 +46216,7 @@ null
 ],
 [
 "全角，カンマ",
-"全角，カンマ"
+"全角, カンマ"
 ],
 [
 "",
@@ -46246,7 +46240,7 @@ null
 ],
 [
 ";あ，東京、東京",
-";あ，東京, 東京"
+";あ, 東京, 東京"
 ],
 [
 "SnipSync",
@@ -46258,7 +46252,7 @@ null
 ],
 [
 "  ，SnipSync\nkotoba, 字幕、 Whisper",
-"，SnipSync, kotoba, 字幕, Whisper"
+"SnipSync, kotoba, 字幕, Whisper"
 ],
 [
 "改行\n区切り\n\n",
@@ -46286,7 +46280,7 @@ null
 ],
 [
 "，",
-"，"
+null
 ],
 [
 "話者;Whisper kotoba、",
@@ -46310,11 +46304,11 @@ null
 ],
 [
 "DaVinci Resolve，東京\n\n字幕, ",
-"DaVinci Resolve，東京, 字幕"
+"DaVinci Resolve, 東京, 字幕"
 ],
 [
 "字幕、 auto-editor，Whisper, \nauto-editor ",
-"字幕, auto-editor，Whisper, auto-editor"
+"字幕, auto-editor, Whisper, auto-editor"
 ],
 [
 "SnipSync",
@@ -46354,7 +46348,7 @@ null
 ],
 [
 "あ,字幕, 東京，DaVinci Resolve\n\nauto-editor",
-"あ, 字幕, 東京，DaVinci Resolve, auto-editor"
+"あ, 字幕, 東京, DaVinci Resolve, auto-editor"
 ],
 [
 " ,SnipSync auto-editor, あ;",
@@ -46382,7 +46376,7 @@ null
 ],
 [
 "，",
-"，"
+null
 ],
 [
 "",
@@ -46398,7 +46392,7 @@ null
 ],
 [
 "東京\nDaVinci Resolve，SnipSync ,",
-"東京, DaVinci Resolve，SnipSync"
+"東京, DaVinci Resolve, SnipSync"
 ],
 [
 "",
@@ -46422,7 +46416,7 @@ null
 ],
 [
 "  ;DaVinci Resolve，",
-";DaVinci Resolve，"
+";DaVinci Resolve"
 ],
 [
 "  空白  だけ  ",
@@ -46446,7 +46440,7 @@ null
 ],
 [
 "  、 DaVinci Resolve，あ、 あ、,",
-"DaVinci Resolve，あ, あ"
+"DaVinci Resolve, あ, あ"
 ],
 [
 "",
@@ -46466,7 +46460,7 @@ null
 ],
 [
 "全角，カンマ",
-"全角，カンマ"
+"全角, カンマ"
 ],
 [
 "  ;",
@@ -46482,7 +46476,7 @@ null
 ],
 [
 "あ ,東京，auto-editor\nkotoba 東京",
-"あ, 東京，auto-editor, kotoba 東京"
+"あ, 東京, auto-editor, kotoba 東京"
 ],
 [
 "SnipSync あ、話者;",
@@ -46498,7 +46492,7 @@ null
 ],
 [
 "全角，カンマ",
-"全角，カンマ"
+"全角, カンマ"
 ]
 ],
 "cpu_threads": [

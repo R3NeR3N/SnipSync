@@ -99,7 +99,7 @@ pub fn is_mixed(settings: &LanguageSettings, spec: &ModelSpec) -> bool {
 
 /// Python 版 `_hotwords`。用語辞書（カンマ・読点・改行区切り）を「, 」でつなぐ。語が無ければ None。
 pub fn hotwords(text: &str) -> Option<String> {
-    let text = text.replace(['\n', '、'], ",");
+    let text = text.replace(['\n', '、', '，'], ",");
     let words: Vec<&str> = text.split(',').map(strip).filter(|w| !w.is_empty()).collect();
     (!words.is_empty()).then(|| words.join(", "))
 }
