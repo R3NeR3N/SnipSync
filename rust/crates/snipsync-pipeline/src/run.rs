@@ -60,7 +60,7 @@ use crate::params::{CutMode, Export, PendingPaths, PipelineParams, PipelineResul
 use crate::pyio::{
     move_path, read_text, remove_quiet, rmtree_quiet, same_path, win_str, write_text,
 };
-use crate::text::{Device, output_ext, settings_lines, suffix_lower, with_suffix_name};
+use crate::text::{Device, output_ext, settings_lines, suffix_lower};
 use crate::{Callbacks, Level, Progress, TrArg};
 
 /// 声の検出・字幕用の音声のサンプルレート。
@@ -1013,15 +1013,14 @@ impl Run<'_> {
         };
         let cues = &self.result.cues;
         let mut written = Vec::new();
-        // Python 版は `(out_dir / name).with_suffix(".txt")`。名前に「.」があると、最後の「.」から後ろが置き換わる
-        // （my.video → my.txt。字幕は my.video.srt）。Python 版の不具合として報告済み。同じ名前にしておく。
+        // 名前の後ろに足す（with_suffix は「録画 2026.10.04」を「録画 2026.10.txt」にする）
         if self.p.txt {
-            let path = self.out_dir.join(with_suffix_name(&self.name, ".txt"));
+            let path = self.out_dir.join(format!("{}.txt", self.name));
             write_text(&path, &cues_to_txt(cues, &opts))?;
             written.push(path);
         }
         if self.p.md {
-            let path = self.out_dir.join(with_suffix_name(&self.name, ".md"));
+            let path = self.out_dir.join(format!("{}.md", self.name));
             write_text(&path, &cues_to_md(cues, &self.name, &opts))?;
             written.push(path);
         }

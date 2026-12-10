@@ -1135,12 +1135,12 @@ fn no_settings_are_logged_without_subtitles() {
     assert!(!o.has_log("log_settings"));
 }
 
-// ── Python 版の不具合（直さずに同じにしてある。報告済み）─────────────────────────────────
+// ── Python 版で直した不具合（9125d82・3d382c4）──────────────────────────────────────
 
-/// 名前に「.」があると、.txt・.md の名前で最後の「.」から後ろが消える（Python 版 write_transcripts の
-/// with_suffix）。字幕は「録画 2026.10.04.srt」、保留のときの宛先も「録画 2026.10.04.txt」なのに合わない。
+/// 名前に「.」があっても、.txt・.md は名前の後ろに足す（Python 版は with_suffix で「録画 2026.10.txt」にしていた）。
+/// 字幕の「録画 2026.10.04.srt」と同じ名前になる。
 #[test]
-fn python_bug_transcript_names_lose_the_part_after_a_dot() {
+fn transcript_names_keep_the_part_after_a_dot() {
     let tmp = TempDir::new();
     let inp = tmp.path().join("録画 2026.10.04.mp4");
     std::fs::write(&inp, b"dummy").unwrap();
@@ -1153,7 +1153,11 @@ fn python_bug_transcript_names_lose_the_part_after_a_dot() {
     p.md = true;
     let o = run(&inp, &out, &p, &FakeTools::default(), &mut FakeEngines::new(ja_two_speakers()));
     assert_eq!(o.res.srt_path, Some(out.join("録画 2026.10.04.srt")));
-    assert_eq!(o.res.extra_paths, [out.join("録画 2026.10.txt"), out.join("録画 2026.10.md")]);
+    assert_eq!(
+        o.res.extra_paths,
+        [out.join("録画 2026.10.04.txt"), out.join("録画 2026.10.04.md")]
+    );
+    assert!(o.res.extra_paths.iter().all(|p| p.exists()));
 }
 
 /// 字幕を書く繰り返しの途中で停止すると、結果は「字幕なし」なのに、途中までの .srt が残る（Python 版と同じ）。
