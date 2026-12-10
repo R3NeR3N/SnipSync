@@ -69,21 +69,26 @@ def _tail(output):
 VIDEO_PROFILE_EXTS = (".mp4", ".mov", ".mkv", ".m4v")      # H.264 で書き出す入れ物。webm（VP9）などには付けない
 
 
-def _media_video_args(output) -> list[str]:
+def _media_video_args(output, video_codec=None) -> list[str]:
+    # auto-editor は入力と同じコーデックで書き出し、high は H.264 にしか無い（HEVC・MPEG-4 は失敗。PITFALLS 2026-12-11）。
+    # コーデックを読めなかったとき（None）は、拡張子だけで決める。
+    if video_codec not in (None, "h264"):
+        return []
     return ["-vprofile", "high"] if Path(str(output)).suffix.lower() in VIDEO_PROFILE_EXTS else []
 
 
-def build_cut_cmd(ae_path, inp, margin, threshold, export_key, output, *, silent_speed=None):
+def build_cut_cmd(ae_path, inp, margin, threshold, export_key, output, *, silent_speed=None, video_codec=None):
     """auto-editor command: silence cut -> NLE timeline (.fcpxml/.xml) or rendered media.
 
     silent_speed: 無音区間をカットせずこの倍速にする（None=カット）。
     export_key == EXPORT_MEDIA: ``--export`` を付けず、カット済みメディアを書き出す。
+    video_codec: 入力の映像のコーデック名（probe_video_codec）。
     """
     cmd = [str(ae_path), str(inp), *_edit_args(margin, threshold, silent_speed)]
     if export_key != EXPORT_MEDIA:
         cmd += ["--export", export_key]
     else:
-        cmd += _media_video_args(output)
+        cmd += _media_video_args(output, video_codec)
     return cmd + _tail(output)
 
 
@@ -119,14 +124,14 @@ def build_v1_export_cmd(ae_path, inp, margin, threshold, out_json, tb, *, silent
 # （29.3.1 / 31.7.2 とも。Premiere / Resolve / Final Cut Pro の XML が1バイトも違わない）。
 # --cut は1回に1区間しか取れないため、多数の区間はこの経路で渡す。
 
-def build_cut_cmd_from_chunks(ae_path, chunks_json, export_key, output, tb=None):
+def build_cut_cmd_from_chunks(ae_path, chunks_json, export_key, output, tb=None, video_codec=None):
     cmd = [str(ae_path), str(chunks_json)]
     if tb:
         cmd += ["-tb", format_timebase(tb)]
     if export_key != EXPORT_MEDIA:
         cmd += ["--export", export_key]
     else:
-        cmd += _media_video_args(output)
+        cmd += _media_video_args(output, video_codec)
     return cmd + _tail(output)
 
 
@@ -205,6 +210,16 @@ def probe_resolution(path):
         with av.open(str(Path(path).resolve())) as container:
             vs = container.streams.video[0]
             return vs.width, vs.height
+    except Exception:
+        return None
+
+
+def probe_video_codec(path):
+    """最初の映像のコーデック名（"h264"・"hevc"・"mpeg4" など）。映像が無い/読めない場合は None。"""
+    try:
+        import av
+        with av.open(str(Path(path).resolve())) as container:
+            return container.streams.video[0].codec_context.name
     except Exception:
         return None
 
