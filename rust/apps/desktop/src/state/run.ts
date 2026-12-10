@@ -12,11 +12,13 @@ import {
   type RunResult,
   type RunStateEvent,
 } from "../backend/run-commands";
+import type { CueIn, ReviewInput } from "../backend/review";
 import { t, type TextKey } from "../i18n";
 import { fmtTime } from "../waveform/fmt";
 import { log, logLine, setDetail } from "./actions";
-import { appStore, type Cue, type FileDoc, type FileStatus } from "./app";
+import { appStore, type Cue, type FileDoc, type FileStatus, type Settings } from "./app";
 import type { LogTag } from "./log";
+import { adoptResult } from "./review";
 import { createStore, useStore } from "./store";
 
 export interface RunState {
@@ -89,17 +91,19 @@ export async function startRun(): Promise<void> {
     const ids = new Set(docs.map((d) => d.id));
     // 先に「待機中」にする（Rust の「処理中」の知らせが、あとから上書きされないように）。始められなければ戻す
     const before = new Map(docs.map((d) => [d.id, d]));
-    patchFiles((f) => (ids.has(f.id) ? { ...f, status: "queued", cues: [], run: null } : f));
+    // 字幕は作り直すので、前の字幕の欄（review）も外す
+    patchFiles((f) => (ids.has(f.id) ? { ...f, status: "queued", cues: [], run: null, review: null } : f));
     runStore.update((r) => ({ ...r, running: true, stopping: false, index: 0, total: docs.length }));
     try {
       const s = appStore.get();
+      runSettings = s.settings;
       await runCommands.startRun({ files: docs.map((d) => ({ id: d.id, path: d.path })), settings: s.settings, lang: s.lang, now: now() });
       return;
     } catch (e) {
       why = String(e);
       patchFiles((f) => {
         const b = before.get(f.id);
-        return b ? { ...f, status: b.status, cues: b.cues, run: b.run } : f;
+        return b ? { ...f, status: b.status, cues: b.cues, run: b.run, review: b.review } : f;
       });
       runStore.update((r) => ({ ...r, running: false, total: 0 }));
     }
@@ -127,15 +131,58 @@ export function startCues(result: RunResult): Cue[] {
   return cues.map((c) => ({ ...c }));
 }
 
+/** 処理を始めたときの設定（結果を字幕の欄へ渡すとき、セッションに残す。処理の途中で設定を変えても、こちらを使う）。 */
+let runSettings: Settings = appStore.get().settings;
+
+const cueIn = (c: CueDto): CueIn => ({ start: c.start, end: c.end, text: c.text, speaker: c.speaker });
+
+/**
+ * 処理の結果を、字幕の欄の受け口（state/review.ts の adoptResult）の形にする（Python 版 Runner._make_sub に渡すもの）。
+ * Rust の処理は、成功して止めていない結果だけを送ってくる（run.rs）。手動のカット・倍速は、まだ処理に渡していないので空。
+ */
+export function reviewInput(result: RunResult, source: string, settings: Settings): ReviewInput {
+  return {
+    source,
+    title: result.stem,
+    ok: true,
+    stopped: false,
+    cues: result.cues.map(cueIn),
+    baseCues: result.baseCues.map(cueIn),
+    chunks: result.chunks,
+    chunksTb: result.chunksTb,
+    baseChunks: result.baseChunks,
+    timelinePath: result.timelinePath,
+    srtPath: result.srtPath,
+    extraPaths: result.extraPaths,
+    pendingPaths: result.pendingPaths,
+    export: settings.export,
+    markers: settings.markers,
+    settings: { ...settings },
+    manual: [],
+  };
+}
+
+/** 結果の字幕を、字幕の欄（Rust の review）に入れる。状態は Rust の処理が決めたもの（review・saved）に戻す。 */
+async function adopt(id: string, status: FileStatus, input: ReviewInput): Promise<void> {
+  try {
+    if (!(await adoptResult(id, input))) return; // 字幕なし（字幕をオフにした処理）
+    patchFiles((f) => (f.id === id && f.status !== status ? { ...f, status } : f));
+  } catch (e) {
+    logLine(String(e), "error");
+  }
+}
+
 function onFile(e: RunFileEvent): void {
   const status = e.status as FileStatus;
   const result = e.result;
+  const doc = appStore.get().files.find((f) => f.id === e.id);
   patchFiles((f) => {
     if (f.id !== e.id) return f;
     if (!result) return { ...f, status };
     return { ...f, status, run: result, cues: startCues(result) };
   });
-  if (result && appStore.get().currentId === e.id) appStore.update((s) => ({ ...s, selectedCue: null }));
+  if (result && appStore.get().currentId === e.id) appStore.update((s) => ({ ...s, selectedCue: null, selectedCues: [] }));
+  if (result && doc) void adopt(e.id, status, reviewInput(result, doc.path, runSettings));
   if (e.outDir) runStore.update((r) => ({ ...r, lastOutDir: e.outDir }));
 }
 
