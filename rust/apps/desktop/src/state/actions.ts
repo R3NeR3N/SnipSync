@@ -29,6 +29,11 @@ export function log(key: TextKey, tag: LogTag = "", ...args: (string | number)[]
   set((s) => ({ ...s, log: appendLog(s.log, t(s.lang, key, ...args), tag) }));
 }
 
+/** ログに、訳し終えた文をそのまま 1 行足す（Rust の処理から届いた行・失敗の文言）。 */
+export function logLine(text: string, tag: LogTag = ""): void {
+  set((s) => ({ ...s, log: appendLog(s.log, text, tag) }));
+}
+
 export function clearLogLines(): void {
   set((s) => ({ ...s, log: clearLog(s.log) }));
 }

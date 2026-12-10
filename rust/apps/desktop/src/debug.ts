@@ -7,7 +7,9 @@ import { lastShortcut } from "./shortcuts/dispatch";
 import { addPaths, setCues, setRegions } from "./state/actions";
 import { appStore, fileId } from "./state/app";
 import { playback, playbackStore } from "./state/playback";
+import { previewStore } from "./state/preview";
 import * as review from "./state/review";
+import { runStore } from "./state/run";
 import { wave } from "./waveform/shared";
 
 function pct(xs: number[], p: number): number {
@@ -26,6 +28,9 @@ async function until(cond: () => boolean, ms = 10000): Promise<void> {
 
 const api = {
   store: appStore,
+  /** 一括処理・カットの確認の状態（src/state/run.ts・preview.ts）。 */
+  run: runStore,
+  preview: previewStore,
   wave,
   perf,
   lastShortcut,

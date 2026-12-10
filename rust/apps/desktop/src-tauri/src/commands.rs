@@ -52,6 +52,7 @@ pub struct Samples {
 }
 
 impl Samples {
+    /// 読み込み済みの path の音声（カットの確認・処理が使い回す）。
     pub(crate) fn get(&self, path: &Path) -> Option<Arc<Vec<f32>>> {
         let loaded = self.loaded.lock().ok()?;
         loaded.as_ref().filter(|(p, _)| p == path).map(|(_, s)| Arc::clone(s))

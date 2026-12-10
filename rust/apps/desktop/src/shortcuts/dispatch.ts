@@ -1,8 +1,9 @@
 // ショートカットの受け口: 窓の keydown を最初に（capture で）受け、registry.ts の割り当てに当たれば、その動作を呼ぶ。
-// 動作の中身は actions の表（HANDLERS）。字幕の欄と再生は state/review.ts・state/playback.ts。
+// 動作の中身は actions の表（HANDLERS）。字幕の欄と再生は state/review.ts・state/playback.ts、処理の開始は state/run.ts。
 import { openMedia } from "../state/actions";
 import { playback } from "../state/playback";
 import * as review from "../state/review";
+import { startRun } from "../state/run";
 import { findBinding, isBrowserKey, type ActionId, type FocusInfo, type KeyInput } from "./registry";
 
 /** 最後に動かしたショートカット（偽物のモードの確認用。window.__snipsyncDebug から読む）。 */
@@ -23,8 +24,8 @@ export const HANDLERS: Record<ActionId, () => void> = {
   openFolder: stub("openFolder"),
   save: () => void review.save(),
   saveAs: () => void review.saveAs(),
-  // 字幕の欄なら「分ける」、それ以外は「処理を開始」（処理の担当が入れる）
-  ctrlEnter: () => (inReview() ? void review.split() : stub("ctrlEnter")()),
+  // 字幕の欄なら「分ける」、それ以外は「処理を開始」
+  ctrlEnter: () => (inReview() ? void review.split() : void startRun()),
   playToggle: () => void playback.toggle(),
   faster: () => void playback.faster(),
   slower: () => void playback.slower(),

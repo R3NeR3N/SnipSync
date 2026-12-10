@@ -90,6 +90,7 @@ export function SliderRow(props: {
   format: (v: number) => string;
   onChange: (v: number) => void;
   title?: string;
+  disabled?: boolean;
 }) {
   const { lo, hi, steps } = props;
   const pos = Math.round(((props.value - lo) / (hi - lo)) * steps);
@@ -101,6 +102,7 @@ export function SliderRow(props: {
         max={steps}
         step={1}
         value={pos}
+        disabled={props.disabled}
         onChange={(e) => props.onChange(lo + ((hi - lo) * Number(e.currentTarget.value)) / steps)}
       />
       <span className="mono slider-value">{props.format(props.value)}</span>
@@ -127,7 +129,7 @@ export interface MenuItem {
 }
 
 /** 押すと下に選択肢が出るボタン（Qt の QPushButton.setMenu）。 */
-export function MenuButton(props: { label: string; items: MenuItem[]; title?: string; kind?: ButtonKind }) {
+export function MenuButton(props: { label: string; items: MenuItem[]; title?: string; kind?: ButtonKind; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -151,6 +153,7 @@ export function MenuButton(props: { label: string; items: MenuItem[]; title?: st
         aria-haspopup="menu"
         aria-expanded={open}
         title={props.title}
+        disabled={props.disabled}
         onClick={() => setOpen((v) => !v)}
       >
         {props.label}

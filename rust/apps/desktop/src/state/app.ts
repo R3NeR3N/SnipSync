@@ -3,7 +3,8 @@
 //
 // 処理の流れ（auto-editor・文字起こし）の状態は、snipsync-pipeline をつなぐときに、ここへ足す。
 import type { MediaInfo } from "../backend/commands";
-import type { ChunkRow, ManualRow, ReviewView } from "../backend/review";
+import type { ManualRow, ReviewView } from "../backend/review";
+import type { CutPreview, RunResult } from "../backend/run-commands";
 import type { Lang } from "../i18n";
 import type { Region } from "../waveform/model";
 import { emptyLog, type LogState } from "./log";
@@ -48,8 +49,14 @@ export interface FileDoc {
   review?: ReviewView | null;
   /** 手動のカット・倍速（元の動画の秒）。字幕があれば review.manual と同じ。プレビューを作る担当が読む。 */
   manual?: readonly ManualRow[];
-  /** プレビュー（カットマップ）の区間。処理の担当が入れる。あれば再生はこれを使い、無ければ字幕の区間を使う。 */
-  preview?: { chunks: readonly ChunkRow[]; tb: number } | null;
+  /**
+   * カットの確認の結果（カットマップ。src/state/preview.ts）と、そのときの設定（同じ設定なら計算し直さない）。
+   * あれば再生はこの chunks・tb を使い、無ければ字幕の区間を使う（state/playback.ts）。
+   */
+  preview?: CutPreview | null;
+  previewKey?: string;
+  /** 最後の処理の結果（src/state/run.ts。タイムライン・字幕ファイルの置き場、区間、字幕）。 */
+  run?: RunResult | null;
 }
 
 export type SettingsTab = "cut" | "subs" | "export";

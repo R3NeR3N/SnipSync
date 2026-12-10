@@ -1,7 +1,7 @@
 // 編集後の音を聞く（Python 版 gui/playback.py の PlaybackController）。音を鳴らすのは Rust（src-tauri/src/player.rs）。
 // ここは、キー（Space・J・K・L・↑↓）の意味、速さの切り替えをまとめる所、再生位置の追いかけ（約 60 回/秒）を持つ。
 //
-// 再生に使う区間: 処理の担当が入れるプレビューの区間（FileDoc.preview）があればそれ、無ければ字幕の区間（FileDoc.review）。
+// 再生に使う区間: カットの確認の区間（FileDoc.preview。state/preview.ts が入れる）があればそれ、無ければ字幕の区間（FileDoc.review）。
 import { playerCommands as pc, type ChunkRow, type PlayerAction, type PlayerStatus } from "../backend/review";
 import { wave } from "../waveform/shared";
 import { appStore, currentDoc, type FileDoc } from "./app";

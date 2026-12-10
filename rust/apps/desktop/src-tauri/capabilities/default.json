@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "SnipSync の窓（main）に渡す権限。ファイルを選ぶ窓は Rust の側から開くので、dialog の権限は渡さない。",
+  "description": "SnipSync の窓（main）に渡す権限。ファイルを選ぶ窓は Rust の側から開くので、dialog の権限は渡さない。allow-destroy は、閉じる前の確認（src/state/close.ts）のあとで、画面の側が窓を閉じるため。",
   "windows": ["main"],
-  "permissions": ["core:default", "core:window:allow-set-title"]
+  "permissions": ["core:default", "core:window:allow-set-title", "core:window:allow-destroy"]
 }
