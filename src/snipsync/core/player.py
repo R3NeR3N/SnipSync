@@ -199,18 +199,21 @@ class Player:
 
     def load(self, audio: EditedAudio, rate: float = 1.0):
         self.close()
-        self.audio, self.rate = audio, rate
-        self._cache = {1.0: audio.samples}
-        self._buf = self._buffer_for(rate)
-        self._remember(rate, self._buf)
-        self._pos = self._origin = self._reported = 0
-        self._block = None
+        buf = audio.samples if rate == 1.0 else stretch(audio.samples, audio.sr, rate)
+        with self._lock:                   # set_rate が「同じファイルか」を確かめてから音を差し替えるまでの間に、割り込まない
+            self.audio, self.rate = audio, rate
+            self._cache = {1.0: audio.samples}
+            self._buf = buf
+            self._remember(rate, buf)
+            self._pos = self._origin = self._reported = 0
+            self._block = None
 
     def unload(self):
         self.close()
-        self.audio, self._buf, self._cache, self._pos = None, None, {}, 0
-        self._origin = self._reported = 0
-        self._block = None
+        with self._lock:
+            self.audio, self._buf, self._cache, self._pos = None, None, {}, 0
+            self._origin = self._reported = 0
+            self._block = None
 
     def _buffer_for(self, rate: float):
         audio, cache = self.audio, self._cache
