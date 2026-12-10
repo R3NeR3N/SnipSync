@@ -183,6 +183,27 @@ def test_a_file_switch_during_a_rate_change_does_not_mix_in_the_old_sound(player
     assert player._buf is new_audio.samples and 2.0 not in player._cache
 
 
+def test_a_file_switch_right_after_the_rate_change_checked_the_file_does_not_mix_in_the_old_sound(player, monkeypatch):
+    """倍速の切り替えが「同じファイルか」を確かめた直後に、画面のスレッドが別のファイルを読み込んでも、古い音を混ぜない。"""
+    import threading
+
+    new_audio = make_audio()
+    new_audio.samples = new_audio.samples * 0 + 0.5                # 区別できる音
+    real = player._remember
+    switcher = threading.Thread(target=player.load, args=(new_audio,))
+
+    def remember_while_switching(rate, buf):
+        switcher.start()                                            # 画面のスレッドが、ここで読み込みを始める
+        switcher.join(timeout=0.2)                                  # 読み込みが待たされるなら、0.2 秒で先へ進む
+        real(rate, buf)
+
+    monkeypatch.setattr(player, "_remember", remember_while_switching)
+    player.set_rate(2.0)
+    switcher.join()
+    assert player.audio is new_audio and player.rate == 1.0
+    assert player._buf is new_audio.samples and 2.0 not in player._cache
+
+
 def test_rate_change_while_playing_is_picked_up_by_the_running_stream(player):
     player.play()
     s = player.streams[0]
