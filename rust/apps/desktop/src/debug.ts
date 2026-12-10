@@ -6,6 +6,7 @@ import { perf } from "./perf";
 import { lastShortcut } from "./shortcuts/dispatch";
 import { addPaths, setCues, setRegions } from "./state/actions";
 import { appStore, fileId } from "./state/app";
+import { jobsStore } from "./state/jobs";
 import { playback, playbackStore } from "./state/playback";
 import { previewStore } from "./state/preview";
 import * as review from "./state/review";
@@ -30,6 +31,7 @@ const api = {
   store: appStore,
   /** 一括処理・カットの確認の状態（src/state/run.ts・preview.ts）。 */
   run: runStore,
+  jobs: jobsStore,
   preview: previewStore,
   wave,
   perf,

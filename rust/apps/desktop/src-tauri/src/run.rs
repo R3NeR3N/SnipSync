@@ -14,8 +14,8 @@
 //! 「終わりました」のログは、画面の側（`src/state/run.ts`）が出す（Python 版も、画面のスレッドで出している）。
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -33,6 +33,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::i18n;
 use crate::preview::PreviewState;
+use crate::rewrite::{RewriteJob, Rewritten, rewrite_timeline};
 
 /// 処理が終わってから、読み込んだ AI モデルを手放すまで（Python 版 `MODEL_IDLE_MS`）。
 const MODEL_IDLE: Duration = Duration::from_secs(10 * 60);
@@ -46,6 +47,10 @@ pub struct RunState {
     /// 処理を始めるたびに増やす（モデルを手放す時計が、次の処理の最中に手放さないように）。
     generation: AtomicU64,
     tools: Arc<RealTools>,
+    /// 処理と、保存のあとのタイムラインの書き直しを、1 本ずつ順に動かす（Python 版 `JobQueue`）。
+    jobs: Mutex<()>,
+    /// 頼まれたまま終わっていない書き直しの数（Python 版 `JobQueue.busy`。その間は処理を始めない）。
+    pub(crate) rewriting: AtomicUsize,
 }
 
 #[derive(Default)]
@@ -391,7 +396,7 @@ pub fn run_caps() -> Caps {
 #[tauri::command]
 pub fn start_run(app: AppHandle, request: RunRequest) -> Result<(), String> {
     let state = app.state::<RunState>();
-    if state.running.load(Ordering::SeqCst) {
+    if state.running.load(Ordering::SeqCst) || state.rewriting.load(Ordering::SeqCst) > 0 {
         return Err("busy_running".into());
     }
     if request.files.is_empty() {
@@ -463,6 +468,8 @@ fn release_later(app: &AppHandle, generation: u64) {
 /// 背景のスレッドの仕事（Python 版 `_work`）。(完了したファイル数, 全ファイル数)。
 fn work(app: &AppHandle, req: &RunRequest) -> (usize, usize) {
     let state = app.state::<RunState>();
+    // 書き直しの途中なら、終わるのを待つ（Python 版も、同じ 1 本の列で順に動かす）
+    let _turn = state.jobs.lock().unwrap_or_else(PoisonError::into_inner);
     let lang = req.lang.clone();
     let tr = |key: &str, args: &[TrArg]| i18n::t(&lang, key, args);
     let log = |text: &str, tag: &str| emit_log(app, text, tag);
@@ -604,6 +611,31 @@ fn work(app: &AppHandle, req: &RunRequest) -> (usize, usize) {
         file_event(&file.id, status, Some(dto), Some(path_str(&out_dir)));
     }
     (finished, total)
+}
+
+/// 保存のあとのタイムラインの書き直しを、本物の auto-editor で行う（Python 版 `_rewrite` の work）。
+/// 処理の途中なら、終わるのを待ってから始める。止める口は無い（Python 版も should_stop は常に偽）。
+pub fn rewrite_job(app: &AppHandle, job: &RewriteJob, lang: &str) -> Rewritten {
+    let state = app.state::<RunState>();
+    let _turn = state.jobs.lock().unwrap_or_else(PoisonError::into_inner);
+    let log = |text: &str, tag: &str| emit_log(app, text, tag);
+    rewrite_timeline(job, lang, &log, |inp, out, params| {
+        let ae = get_auto_editor_path(&mut |line, level| {
+            log(line, tag_of(level));
+            emit_tool_progress(app, Some(line));
+        });
+        emit_tool_progress(app, None);
+        let ae = ae.map_err(|e| e.to_string())?;
+        let log_app = app.clone();
+        let tr_lang = lang.to_string();
+        let cb = Callbacks::new(
+            move |msg: &str, level: Level| emit_log(&log_app, msg, level.as_str()),
+            Stop::new(|| false),
+            move |key: &str, args: &[TrArg]| i18n::t(&tr_lang, key, args),
+        );
+        let mut engines = WhisperEngines::new();
+        Ok(run_pipeline(&ae, inp, out, params, &cb, &*state.tools, &mut engines, None))
+    })
 }
 
 #[cfg(test)]

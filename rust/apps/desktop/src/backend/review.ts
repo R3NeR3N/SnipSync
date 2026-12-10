@@ -196,7 +196,18 @@ export const reviewCommands = {
   close: (id: string) => invoke<void>("review_close", { id }),
   sibling: (path: string) => invoke<string | null>("review_sibling", { path }),
   rekey: (from: string, to: string) => invoke<void>("review_rekey", { from, to }),
+  /** 保存のあとのタイムラインの書き直し（終わるまで待つ）。書き直す仕事が無ければ null。 */
+  rewrite: (id: string, lang: string) => invoke<RewriteDone | null>("review_rewrite", { id, lang }),
 };
+
+/** タイムラインの書き直しの結果（Rust の RewriteDone。Python 版 rewrite_timeline の戻り値と、セッションの書き込み）。 */
+export interface RewriteDone {
+  ok: boolean;
+  /** 成功: 書き直したタイムラインの名前。失敗: 理由。 */
+  detail: string;
+  /** 編集の続き（.snipsync.json）を書けなかった理由。 */
+  sessionError: string | null;
+}
 
 export const playerCommands = {
   status: () => invoke<PlayerStatus>("player_status"),
@@ -220,6 +231,7 @@ export type ReviewCommandName =
   | "review_close"
   | "review_sibling"
   | "review_rekey"
+  | "review_rewrite"
   | "player_status"
   | "player_load"
   | "player_unload"

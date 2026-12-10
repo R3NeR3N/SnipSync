@@ -5,6 +5,7 @@
 import { playerCommands as pc, type ChunkRow, type PlayerAction, type PlayerStatus } from "../backend/review";
 import { wave } from "../waveform/shared";
 import { appStore, currentDoc, type FileDoc } from "./app";
+import { previewStore } from "./preview";
 import { createStore, useStore } from "./store";
 
 /** 再生の速さの段階（Python 版 core/player.py の RATES。Rust の RATES と同じ）。 */
@@ -64,9 +65,13 @@ export function playSource(doc: FileDoc | null): { path: string; chunks: readonl
   return { path: doc.path, chunks: src.chunks, tb: src.tb, key: `${doc.id}|${src.tb}|${JSON.stringify(src.chunks)}` };
 }
 
-/** いま、再生の操作ができるか（出力先があり、区間があり、音を準備している最中でもない）。Python 版 ready。 */
+/**
+ * いま、再生の操作ができるか（出力先があり、区間があり、カットの確認が古くも計算中でもなく、音を準備している最中でもない）。
+ * Python 版 ready。
+ */
 export function isReady(s: PlaybackState = playbackStore.get()): boolean {
-  return s.available !== false && !s.loading && playSource(currentDoc(appStore.get())) !== null;
+  const p = previewStore.get();
+  return s.available !== false && !s.loading && !p.stale && !p.busy && playSource(currentDoc(appStore.get())) !== null;
 }
 
 const ctl = { rateBusy: false, then: null as (() => void) | null, polling: false, checked: false };
@@ -279,6 +284,13 @@ appStore.subscribe(() => {
   if (key === lastKey) return;
   lastKey = key;
   if (playbackStore.get().loadedKey !== null && playbackStore.get().loadedKey !== key) void playback.reset();
+});
+
+// 設定が変わった（カットの確認が古い・計算中）: 古い設定の音を流し続けない（Python 版 _on_preview_state）
+previewStore.subscribe(() => {
+  const p = previewStore.get();
+  if (!(p.stale || p.busy) || !playbackStore.get().playing) return;
+  pc.act({ action: "pause" }).then(adopt, fail);
 });
 
 /** テスト用: 状態を最初に戻す。 */

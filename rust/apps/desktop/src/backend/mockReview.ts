@@ -41,6 +41,8 @@ interface Doc extends Snapshot {
   pending: boolean;
   dest: string[];
   stem: string;
+  /** 保存のあとに、タイムラインの書き直しを頼まれているか（Rust の ReviewDoc.rewrite）。 */
+  rewrite?: boolean;
 }
 
 const docs = new Map<string, Doc>();
@@ -357,11 +359,12 @@ function save(d: Doc, req: SaveRequest): SaveOutcome {
   d.dirty = false;
   d.pending = false;
   const first = d.items[0]?.start ?? 0;
+  d.rewrite = cutsApplied || d.manual.length > 0;
   return {
     kind: "saved",
     written: d.dest,
     placement: [`00:00:${String(Math.floor(first)).padStart(2, "0")}:00`, first],
-    needsRewrite: cutsApplied || d.manual.length > 0,
+    needsRewrite: d.rewrite,
     sessionError: null,
     cutsApplied,
   };
@@ -475,6 +478,13 @@ export function handleReview(cmd: string, args: Record<string, unknown>): unknow
     case "review_save":
       if (!d) throw new Error(`no subtitles for ${id}`);
       return save(d, args.req as SaveRequest);
+    case "review_rewrite": {
+      // 保存のあとのタイムラインの書き直し。頼まれていなければ null（Rust の take_rewrite と同じ）
+      if (!d?.rewrite) return null;
+      d.rewrite = false;
+      const detail = `${d.stem}_snipsynced.fcpxml`;
+      return new Promise((done) => setTimeout(() => done({ ok: true, detail, sessionError: null }), 600));
+    }
     case "review_pick_save":
       return `C:\\Users\\demo\\Videos\\${String(args.suggested)}`;
     case "review_pick_open":

@@ -17,6 +17,7 @@ import { t, type TextKey } from "../i18n";
 import { fmtTime } from "../waveform/fmt";
 import { log, logLine, setDetail } from "./actions";
 import { appStore, type Cue, type FileDoc, type FileStatus, type Settings } from "./app";
+import { jobsStore } from "./jobs";
 import type { LogTag } from "./log";
 import { adoptResult } from "./review";
 import { createStore, useStore } from "./store";
@@ -38,10 +39,7 @@ export function useRun<S>(selector: (s: RunState) => S): S {
   return useStore(runStore, selector);
 }
 
-/**
- * 処理を始める前の確認（Python 版 _on_start の confirm_unsaved）。どれかが false を返したら始めない。
- * 字幕の保存をつなぐ担当が、未保存の字幕の確認を足す。
- */
+/** 処理を始める前の確認（Python 版 _on_start の confirm_unsaved。state/guards.ts が足す）。どれかが false を返したら始めない。 */
 export const runGuards: ((docs: readonly FileDoc[]) => Promise<boolean>)[] = [];
 
 const LOG_TAGS: readonly LogTag[] = ["info", "success", "error", "warn", "muted", ""];
@@ -82,11 +80,14 @@ function now() {
 
 /** 「処理を開始」（Python 版 _on_start と RunController.start）。 */
 export async function startRun(): Promise<void> {
-  const docs = targetDocs();
-  let why: string | null = runStore.get().running ? "busy_running" : docs.length ? null : "warn_no_file";
-  if (!why) {
-    for (const guard of runGuards) if (!(await guard(docs))) return; // 処理を始めると、そのファイルの字幕は、作り直される
+  if (!runStore.get().running) {
+    const asked = targetDocs();
+    for (const guard of runGuards) if (!(await guard(asked))) return; // 処理を始めると、そのファイルの字幕は、作り直される
   }
+  const docs = targetDocs(); // 確認の窓で保存したなら、その後の状態
+  // 処理中・タイムラインの書き直し中は始めない（Python 版 RunController.start の running・jobs.busy）
+  const busy = runStore.get().running || jobsStore.get().rewriting > 0;
+  let why: string | null = busy ? "busy_running" : docs.length ? null : "warn_no_file";
   if (!why) {
     const ids = new Set(docs.map((d) => d.id));
     // 先に「待機中」にする（Rust の「処理中」の知らせが、あとから上書きされないように）。始められなければ戻す

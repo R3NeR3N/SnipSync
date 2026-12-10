@@ -8,6 +8,7 @@ pub mod prefs;
 pub mod preview;
 pub mod review;
 pub mod review_cmd;
+pub mod rewrite;
 pub mod run;
 pub mod system;
 
@@ -45,6 +46,7 @@ pub fn run() {
             review_cmd::review_render,
             review_cmd::review_speaker_plan,
             review_cmd::review_save,
+            review_cmd::review_rewrite,
             review_cmd::review_pick_save,
             review_cmd::review_pick_open,
             review_cmd::review_open,

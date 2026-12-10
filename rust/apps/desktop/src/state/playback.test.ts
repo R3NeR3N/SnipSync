@@ -35,6 +35,7 @@ vi.mock("@tauri-apps/api/core", () => ({
         const a = args.action as { action: string };
         if (a.action === "toggle") player.playing = !player.playing;
         if (a.action === "play_source") player.playing = true;
+        if (a.action === "pause") player.playing = false;
         return status();
       }
       case "player_set_rate":
@@ -51,6 +52,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 const { appStore, initialState } = await import("./app");
 const { playback, playbackStore, resetPlaybackForTest } = await import("./playback");
+const { previewStore } = await import("./preview");
 const review = await import("./review");
 const { sampleReviewInput } = await import("../backend/sampleReview");
 
@@ -91,6 +93,7 @@ beforeEach(async () => {
   Object.assign(player, { playing: false, rate: 1, position: 0, loaded: false, rateDelay: 0 });
   resetPlaybackForTest();
   review.resetReviewForTest();
+  previewStore.update(() => ({ busy: false, stale: false }));
   await setup();
 });
 
@@ -151,6 +154,31 @@ describe("再生のキー", () => {
     await playback.nextCut();
     await playback.prevCut();
     expect(sent()).toEqual(["player_load", "act:next_cut", "act:prev_cut"]);
+  });
+
+  it("カットの確認が古い（設定を変えた直後）・計算中のときは、再生を始めない（Python 版 ready）", async () => {
+    previewStore.update((p) => ({ ...p, stale: true }));
+    expect(playback.ready).toBe(false);
+    await playback.toggle();
+    await playback.nextCut();
+    expect(sent()).toEqual([]);
+    previewStore.update((p) => ({ ...p, stale: false, busy: true }));
+    expect(playback.ready).toBe(false);
+    await playback.toggle();
+    expect(sent()).toEqual([]);
+    previewStore.update((p) => ({ ...p, busy: false }));
+    expect(playback.ready).toBe(true);
+    await playback.toggle();
+    expect(sent()).toEqual(["player_load", "act:toggle"]);
+  });
+
+  it("再生中に設定が変わったら、古い設定の音を流し続けない（Python 版 _on_preview_state）", async () => {
+    await playback.toggle();
+    calls.length = 0;
+    previewStore.update((p) => ({ ...p, stale: true }));
+    await vi.waitFor(() => expect(sent()).toEqual(["act:pause"]));
+    expect(playbackStore.get().playing).toBe(false);
+    previewStore.update((p) => ({ ...p, stale: false }));
   });
 
   it("字幕の時刻を押すと、元の動画の時刻から再生する", async () => {

@@ -4,13 +4,17 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use serde::Serialize;
 use snipsync_core::session::SUFFIX as SESSION_SUFFIX;
 use snipsync_core::session::pyjson;
-use tauri::State;
+use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
+
+use crate::rewrite::RewriteDone;
+use crate::run::{RunState, rewrite_job};
 
 use crate::review::{
     EditOp, OpOutcome, ReviewDoc, ReviewInput, ReviewView, SaveOutcome, SaveRequest, SpeakerPlan,
@@ -24,6 +28,14 @@ pub struct Reviews(Mutex<HashMap<String, ReviewDoc>>);
 impl Reviews {
     fn lock(&self) -> MutexGuard<'_, HashMap<String, ReviewDoc>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// 書き直しが終わった。頼んだ字幕（serial が同じもの）が、まだ開いていれば、成否をセッションに残す。
+    /// 返すのは、セッションを書けなかった理由。
+    fn finish_rewrite(&self, serial: u64, ok: bool) -> Option<String> {
+        let mut docs = self.lock();
+        let doc = docs.values_mut().find(|d| d.serial() == serial)?;
+        doc.finish_rewrite(ok, &now()).err()
     }
 
     fn with<T>(
@@ -122,6 +134,28 @@ pub fn review_save(
     reviews: State<'_, Reviews>,
 ) -> Result<SaveOutcome, String> {
     reviews.with(&id, |doc| doc.save(&req, &now()))
+}
+
+/// 保存が頼んだ、タイムラインの書き直し（Python 版 `SaveService._rewrite`）。頼まれていなければ None。
+/// 処理の途中なら、終わってから始める。書き直しの間は、処理を始めない（`start_run` が busy_running を返す）。
+#[tauri::command]
+pub async fn review_rewrite(
+    app: tauri::AppHandle,
+    id: String,
+    lang: String,
+) -> Result<Option<RewriteDone>, String> {
+    let Some(job) = app.state::<Reviews>().with(&id, |doc| Ok(doc.take_rewrite()))? else {
+        return Ok(None);
+    };
+    let serial = job.serial;
+    app.state::<RunState>().rewriting.fetch_add(1, Ordering::SeqCst);
+    let thread_app = app.clone();
+    let done =
+        tauri::async_runtime::spawn_blocking(move || rewrite_job(&thread_app, &job, &lang)).await;
+    app.state::<RunState>().rewriting.fetch_sub(1, Ordering::SeqCst);
+    let done = done.map_err(|e| e.to_string())?;
+    let session_error = app.state::<Reviews>().finish_rewrite(serial, done.ok);
+    Ok(Some(RewriteDone { ok: done.ok, detail: done.detail, session_error }))
 }
 
 /// 名前を付けて保存の宛先を選ぶ窓。取り消したら None。

@@ -5,10 +5,12 @@
 //! `rust/golden/editor.json` の操作と、同じ名前・同じ引数の形）。手動のカット・倍速は、このファイルの [`ReviewDoc`] が
 //! 持ち、字幕の編集と 1 本の流れで元に戻す（どちらにも [`next_tick`] の番号が付く）。
 //!
-//! まだ無いもの: 保存のあとのタイムラインの書き直し（auto-editor でもう一度書き出す。Python 版 `SaveService._rewrite`）と、
-//! 初めての保存で入れる話者交代のマーカー。書き直しが要ることは、セッションの `export_pending` に残す。
+//! 保存のあとのタイムラインの書き直し（Python 版 `SaveService._rewrite`）は、保存が仕事（[`RewriteJob`]）を作り、
+//! [`crate::review_cmd::review_rewrite`] が背景で [`crate::rewrite::rewrite_timeline`] に通す。
+//! まだ無いもの: 初めての保存で入れる話者交代のマーカー。
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
 use snipsync_core::editor::{CueEditor, RenderOptions, format_for_path, next_tick, render};
@@ -20,6 +22,8 @@ use snipsync_core::timemap::{TimeMap, timecode};
 use snipsync_core::transcript::parse_srt;
 use snipsync_core::{Chunk, Cue};
 use snipsync_media::waveform::chunk_regions;
+
+use crate::rewrite::RewriteJob;
 
 /// 手動の区間の、元に戻すの記録をいくつまで取っておくか（Python 版 `project.MAX_MANUAL_HISTORY`）。
 pub const MAX_MANUAL_HISTORY: usize = 200;
@@ -289,7 +293,7 @@ pub enum SaveOutcome {
         written: Vec<String>,
         /// .srt を書いたとき: 編集ソフトのタイムラインに置く位置（タイムコード, 秒）。前回と同じなら None。
         placement: Option<(String, f64)>,
-        /// タイムラインの書き直しが要る（手動の区間の変更・カットの印）。書き直しは、まだつないでいない。
+        /// タイムラインの書き直しが要る（手動の区間の変更・カットの印）。画面は `review_rewrite` で書き直させる。
         needs_rewrite: bool,
         /// 編集の続き（.snipsync.json）を書けなかった理由。
         session_error: Option<String>,
@@ -396,7 +400,7 @@ fn chunk_list(chunks: &[Chunk]) -> Value {
     )
 }
 
-fn number(v: &Value) -> Option<f64> {
+pub(crate) fn number(v: &Value) -> Option<f64> {
     match v {
         Value::Float(f) => Some(*f),
         Value::Int(i) => i.to_f64(),
@@ -456,7 +460,7 @@ fn manual_value(edits: &[ManualEdit]) -> Value {
 }
 
 /// セッションの settings["manual"] から（Python 版 `manualcuts.from_json`）。
-fn manual_from_value(v: Option<&Value>) -> Vec<ManualEdit> {
+pub(crate) fn manual_from_value(v: Option<&Value>) -> Vec<ManualEdit> {
     let Some(Value::List(rows)) = v else { return Vec::new() };
     let edits: Vec<ManualEdit> = rows
         .iter()
@@ -490,7 +494,14 @@ pub struct ReviewDoc {
     manual_undo: Vec<(u64, Vec<ManualEdit>)>,
     manual_redo: Vec<(u64, Vec<ManualEdit>)>,
     placement_logged: Option<(f64, f64)>,
+    /// この字幕の番号（作るたびに振る。書き直しの結果を、頼んだ字幕にだけ書くため）。
+    serial: u64,
+    /// 保存が頼んだ、タイムラインの書き直し（画面が `review_rewrite` で取り出す）。
+    rewrite: Option<RewriteJob>,
 }
+
+/// [`ReviewDoc`] の番号の元。
+static SERIAL: AtomicU64 = AtomicU64::new(1);
 
 /// 手動の区間を字幕に反映した結果（Python 版 `ManualOutcome`）。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -526,7 +537,62 @@ impl ReviewDoc {
             manual_undo: Vec::new(),
             manual_redo: Vec::new(),
             placement_logged: None,
+            serial: SERIAL.fetch_add(1, Ordering::Relaxed),
+            rewrite: None,
         }
+    }
+
+    pub fn serial(&self) -> u64 {
+        self.serial
+    }
+
+    /// 保存が頼んだ書き直しを取り出す（1 回だけ渡す）。
+    pub fn take_rewrite(&mut self) -> Option<RewriteJob> {
+        self.rewrite.take()
+    }
+
+    /// 書き直しが終わった（Python 版 `_rewrite` の done: `export_pending = not ok` でセッションを書き直す）。
+    pub fn finish_rewrite(&mut self, ok: bool, now: &str) -> Result<PathBuf, String> {
+        self.timeline.export_pending = Some(!ok);
+        self.write_session(now)
+    }
+
+    /// 書き直しの仕事を作る（Python 版 `_rewrite`）。new_path は、名前を付けて保存の宛先。
+    fn plan_rewrite(&mut self, new_path: Option<&Path>) {
+        let stem_of = |p: &Path| p.file_stem().map(|s| s.to_string_lossy().into_owned());
+        let tl_path = PathBuf::from(&self.timeline.path);
+        let (out_dir, stem) = match new_path {
+            // 別名: 保存先のフォルダーと名前の幹。新しいタイムラインの名前を、先に決めておく
+            Some(p) => {
+                let dir = p.parent().unwrap_or(Path::new("")).to_path_buf();
+                let stem = stem_of(p).unwrap_or_default();
+                let ext = tl_path.extension().map(|e| format!(".{}", e.to_string_lossy()));
+                let new_tl = dir.join(format!("{stem}_snipsynced{}", ext.unwrap_or_default()));
+                self.timeline.path = new_tl.to_string_lossy().into_owned();
+                (dir, stem)
+            }
+            // 上書き: いまのタイムラインのフォルダーと、`_snipsynced` を除いた名前の幹
+            None => {
+                let dir = tl_path.parent().unwrap_or(Path::new("")).to_path_buf();
+                let stem = stem_of(&tl_path).unwrap_or_default();
+                let stem = stem.strip_suffix("_snipsynced").map_or(stem.clone(), str::to_string);
+                (dir, stem)
+            }
+        };
+        // 書き直しが終わる前に閉じられても、やり直しが要ると分かるように、印を残す
+        self.timeline.export_pending = Some(true);
+        self.rewrite = Some(RewriteJob {
+            serial: self.serial,
+            source: self.timeline.source.clone(),
+            export: self.timeline.export.clone(),
+            markers: self.timeline.markers,
+            chunks: self.timeline.chunks.clone(),
+            settings: self.settings.clone(),
+            out_dir,
+            stem,
+            cues: self.editor.cues(),
+            names: self.editor.names().to_map(),
+        });
     }
 
     /// 字幕だけから作る（区間・保存先なし。正解データのテスト用）。
@@ -1154,9 +1220,9 @@ impl ReviewDoc {
         self.pending = false;
         self.retimed = false;
         let placement = self.placement(&written);
+        self.rewrite = None;
         if need_rewrite && self.can_cut() {
-            // 書き直しは、まだつないでいない。終わる前に閉じられても、やり直しが要ると分かるように、印を残す
-            self.timeline.export_pending = Some(true);
+            self.plan_rewrite(as_new.then(|| targets[0].as_path()));
         }
         let session_error = self.write_session(now).err();
         Ok(SaveOutcome::Saved {
@@ -1269,7 +1335,7 @@ fn set_path(paths: &mut Vec<(String, PathBuf)>, fmt: &str, p: PathBuf) {
 }
 
 /// serde の JSON（画面から来た設定）を、セッションに書く形へ。オブジェクトでなければ空。
-fn json_to_dict(v: &serde_json::Value) -> Dict {
+pub fn json_to_dict(v: &serde_json::Value) -> Dict {
     if !v.is_object() {
         return Dict::new();
     }
@@ -1558,6 +1624,81 @@ mod tests {
         // 字幕は、カットのあとの時刻へ（c は 6 秒 → 約 4.8 秒）
         let c = doc.editor.cue(1);
         assert!((c.start - 4.8).abs() < 0.11, "{}", c.start);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn save_req(path: Option<&Path>) -> SaveRequest {
+        SaveRequest {
+            path: path.map(|p| p.to_string_lossy().into_owned()),
+            confirm_cuts: true,
+            view: ViewOpts { timestamps: false, reading: false, speaker_names: false },
+            line_chars: 0,
+            lang: "ja".into(),
+        }
+    }
+
+    fn session_pending(path: &Path) -> Option<bool> {
+        let back = ReviewDoc::from_session(path, &std::fs::read(path).unwrap()).unwrap();
+        back.timeline.export_pending
+    }
+
+    #[test]
+    fn saving_after_a_manual_cut_hands_over_a_rewrite_like_python() {
+        // Python 版 SaveService._rewrite: 上書きは、いまのタイムラインのフォルダーと、`_snipsynced` を除いた名前の幹
+        let dir = temp_dir("rewrite");
+        let mut inp = timeline_input(&dir);
+        inp.timeline_path = Some(dir.join("a_snipsynced.fcpxml").to_string_lossy().into_owned());
+        inp.markers = true;
+        let mut doc = ReviewDoc::from_input(&inp).unwrap();
+        doc.save(&save_req(None), "t").unwrap();
+        assert!(doc.take_rewrite().is_none(), "区間が変わっていなければ、書き直さない");
+        doc.apply(EditOp::SetManual { edits: vec![cut(2.5, 5.0)] }).unwrap();
+        doc.apply(EditOp::RenameSpeaker { speaker: 0, name: "Ren".into() }).unwrap();
+        let SaveOutcome::Saved { needs_rewrite, .. } = doc.save(&save_req(None), "t").unwrap()
+        else {
+            panic!()
+        };
+        assert!(needs_rewrite);
+        let job = doc.take_rewrite().expect("書き直しの仕事");
+        assert!(doc.take_rewrite().is_none(), "仕事は 1 回だけ渡す");
+        assert_eq!(job.serial, doc.serial());
+        assert_eq!(job.out_dir, dir);
+        assert_eq!(job.stem, "a");
+        assert_eq!(job.source, "C:/v/a.mp4");
+        assert_eq!((job.export.as_str(), job.markers), ("resolve", true));
+        assert_eq!(job.chunks, doc.timeline.chunks, "手動のカットを重ねた区間");
+        assert_eq!(job.cues.iter().map(|c| c.text.as_str()).collect::<Vec<_>>(), ["a", "c"]);
+        assert_eq!(job.names.get(&0).map(String::as_str), Some("Ren"));
+        assert!(job.settings.get("manual").is_some_and(Value::truthy));
+        // 書き直しが終わる前に閉じられても、やり直しが要ると分かる
+        let session = dir.join("a.snipsync.json");
+        assert_eq!(session_pending(&session), Some(true));
+        // 終わったら、成否を印に残す（Python 版 done: export_pending = not ok）
+        doc.finish_rewrite(false, "t").unwrap();
+        assert_eq!(session_pending(&session), Some(true));
+        doc.finish_rewrite(true, "t").unwrap();
+        // 済んだら false を書く。読むときは True だけを残す（Python 版 session.py の _timeline と同じ）
+        assert_eq!(session_pending(&session), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn save_as_rewrites_a_new_timeline_next_to_the_new_subtitles() {
+        // Python 版: 別名は、保存先のフォルダーと名前の幹で、`<幹>_snipsynced.<タイムラインの拡張子>` を新しく書く
+        let dir = temp_dir("rewrite-as");
+        let other = dir.join("other");
+        std::fs::create_dir_all(&other).unwrap();
+        let mut doc = ReviewDoc::from_input(&timeline_input(&dir)).unwrap();
+        doc.apply(EditOp::SetManual { edits: vec![cut(2.5, 5.0)] }).unwrap();
+        doc.save(&save_req(Some(&other.join("b.srt"))), "t").unwrap();
+        let job = doc.take_rewrite().expect("書き直しの仕事");
+        assert_eq!((job.out_dir.as_path(), job.stem.as_str()), (other.as_path(), "b"));
+        let new_tl = other.join("b_snipsynced.fcpxml").to_string_lossy().into_owned();
+        assert_eq!(doc.timeline.path, new_tl);
+        let session = other.join("b.snipsync.json");
+        let back = ReviewDoc::from_session(&session, &std::fs::read(&session).unwrap()).unwrap();
+        assert_eq!(back.timeline.path, new_tl);
+        assert_eq!(back.timeline.export_pending, Some(true));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -13,6 +13,7 @@ import { installShortcuts } from "./shortcuts/dispatch";
 import { addPaths, log } from "./state/actions";
 import { appStore } from "./state/app";
 import { installClose } from "./state/close";
+import { installGuards } from "./state/guards";
 import { initPrefs, logStartup } from "./state/prefs";
 import { installPreview } from "./state/preview";
 import { installRunEvents } from "./state/run";
@@ -24,6 +25,7 @@ async function start(): Promise<void> {
   await initPrefs(); // 前回の設定・プリセット・言語・仕切り（窓を出す前に）
   await installRunEvents();
   installPreview();
+  installGuards();
   if (!mock) await installClose();
 
   // 窓の題（言語を切り替えたら、題も替える）

@@ -121,7 +121,8 @@ for (const lang of ["ja", "en"]) {
   await shot(page, lang, "05e-confirm-cut");
   await page.getByRole("button", { name: lang === "ja" ? "はい" : "Yes", exact: true }).click();
   await page.waitForTimeout(200);
-  await shot(page, lang, "05f-saved");
+  await shot(page, lang, "05f-saved"); // 保存のあとのタイムラインの書き直し（下の帯に「書き直しています」）
+  summary[`${lang}-rewritingAfterSave`] = await page.evaluate(() => window.__snipsyncDebug.jobs.get().rewriting);
 
   // 設定の欄のタブ
   const stabs = page.locator(".settings-panel > .seg").getByRole("radio");
@@ -186,7 +187,33 @@ for (const lang of ["ja", "en"]) {
   // （処理を始めると、そのファイルの字幕は作り直すので消える。Python 版と同じ。ショートカットの確認より後ろに置く）
   const s = "window.__snipsyncDebug.store.get()";
   const r = "window.__snipsyncDebug.run.get()";
+  await dbg(() => window.__snipsyncDebug.jobs.get().rewriting === 0); // 書き直しの間は、処理を始めない
+  // 未保存の字幕を残したまま始める → 保存する・保存しない・キャンセルを聞く窓 → キャンセルで止まる
+  await page.locator(".file-row").first().click();
+  await page.locator(".cue-row").first().click();
+  await page.locator(".cue-editor").fill(lang === "ja" ? "未保存の直し" : "Unsaved edit");
+  await page.locator(".toolbar .btn-primary").click();
+  await page.locator(".modal").waitFor();
+  await shot(page, lang, "13b-unsaved-confirm");
+  await page.locator(".modal").getByRole("button", { name: lang === "ja" ? "キャンセル" : "Cancel", exact: true }).click();
+  await page.waitForTimeout(200);
+  summary[`${lang}-unsavedCancel`] = await page.evaluate(() => ({
+    running: window.__snipsyncDebug.run.get().running,
+    unsaved: window.__snipsyncDebug.store.get().files[0].review?.unsaved,
+  }));
   await page.locator(".file-row").nth(1).click({ modifiers: ["Control"] });
+  await page.locator(".toolbar .btn-primary").click();
+  // 2 回目は「保存する」: 保存してから始める
+  await page.locator(".modal").waitFor();
+  await page.locator(".modal").getByRole("button", { name: lang === "ja" ? "保存する" : "Save", exact: true }).click();
+  // 手動のカットがあるので、保存のあとに書き直しが始まり、その間は始めない（Python 版も busy_running で断る）
+  await dbg(() => window.__snipsyncDebug.store.get().files[0].review?.unsaved === false);
+  await shot(page, lang, "13c-unsaved-saved");
+  summary[`${lang}-unsavedSave`] = await page.evaluate(() => ({
+    running: window.__snipsyncDebug.run.get().running,
+    rewriting: window.__snipsyncDebug.jobs.get().rewriting,
+  }));
+  await dbg(() => window.__snipsyncDebug.jobs.get().rewriting === 0);
   await page.locator(".toolbar .btn-primary").click();
   await dbg(`${s}.detail.text.includes("MB") && ${s}.detail.frac > 0.4`);
   await shot(page, lang, "14-run-model");
@@ -195,6 +222,9 @@ for (const lang of ["ja", "en"]) {
   await dbg(`!${r}.running`);
   await shot(page, lang, "16-run-done");
   await page.locator(".toolbar .btn-primary").click();
+  // 処理の結果の字幕は、まだ保存していない → 確認の窓 →「保存しない」で、そのまま始める
+  await page.locator(".modal").waitFor();
+  await page.locator(".modal").getByRole("button", { name: lang === "ja" ? "保存しない" : "Don't save", exact: true }).click();
   await dbg(`${r}.running && ${s}.detail.frac > 0.2`);
   await page.locator(".toolbar .btn-danger").click();
   await shot(page, lang, "17-run-stopping");

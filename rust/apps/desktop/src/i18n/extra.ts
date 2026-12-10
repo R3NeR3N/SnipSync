@@ -19,9 +19,6 @@ export const EXTRA = {
     x_replace_all: "すべて置換",
     x_replaced: "{} 件の字幕を置き換えました（「元に戻す」1 回で、まとめて戻せます）。",
     x_find_close: "閉じる",
-    // 保存のあとのタイムラインの書き直しは、まだつないでいない
-    x_rewrite_pending:
-      "タイムラインの書き直しは、この版ではまだ行いません。書き直しが要ることは、編集の続き（.snipsync.json）に残しました。",
     // 再生
     x_play_failed: "再生できませんでした: {}",
   },
@@ -39,8 +36,6 @@ export const EXTRA = {
     x_replace_all: "Replace all",
     x_replaced: "Replaced in {} subtitles (one Undo reverts them all).",
     x_find_close: "Close",
-    x_rewrite_pending:
-      "This version does not rewrite the timeline yet. The edit session (.snipsync.json) records that a rewrite is needed.",
     x_play_failed: "Could not play: {}",
   },
 } as const satisfies Record<Lang, Record<string, string>>;

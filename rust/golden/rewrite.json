@@ -1,0 +1,548 @@
+{
+ "cases": [
+  {
+   "input": {
+    "name": "resolve_edl",
+    "lang": "ja",
+    "sample": "2026-06-20 11-04-28_resolve.fcpxml",
+    "timeline": {
+     "export": "resolve",
+     "markers": true,
+     "tb": 30.0,
+     "chunks": [
+      [
+       0,
+       30,
+       1.0
+      ],
+      [
+       30,
+       60,
+       99999.0
+      ],
+      [
+       60,
+       180,
+       1.0
+      ]
+     ]
+    },
+    "settings": {
+     "margin": 0.3,
+     "threshold": 5.0,
+     "cut_mode": "vad",
+     "silence": "speed",
+     "speed": 4.0,
+     "manual": [
+      [
+       2.5,
+       5.0,
+       "cut",
+       8.0
+      ]
+     ]
+    },
+    "names": {
+     "0": "Ren"
+    },
+    "stem": "talk",
+    "run_ok": true,
+    "result_chunks": [
+     [
+      0,
+      30,
+      1.0
+     ],
+     [
+      30,
+      60,
+      99999.0
+     ],
+     [
+      60,
+      180,
+      1.0
+     ]
+    ],
+    "cut_marks": [
+     1.0,
+     2.0
+    ],
+    "cues": [
+     {
+      "start": 0.5,
+      "end": 1.4,
+      "text": "はじめ",
+      "speaker": 0
+     },
+     {
+      "start": 2.0,
+      "end": 2.8,
+      "text": "つぎ",
+      "speaker": 1
+     },
+     {
+      "start": 3.5,
+      "end": 4.2,
+      "text": "おわり",
+      "speaker": 0
+     }
+    ]
+   },
+   "output": {
+    "ok": true,
+    "detail": "talk_snipsynced.fcpxml",
+    "logs": [
+     [
+      "話者交代のマーカーを 3 件、編集後の字幕から追加しました",
+      "success"
+     ]
+    ],
+    "calls": [
+     {
+      "ae": "C:\\ae\\auto-editor.exe",
+      "inp_name": "talk.mp4",
+      "out_is_out_dir": true,
+      "params": {
+       "margin": 0.3,
+       "threshold": 5.0,
+       "export_key": "resolve",
+       "do_srt": false,
+       "model_size": "small",
+       "use_gpu": false,
+       "snap_srt": true,
+       "cut_mode": "vad",
+       "silent_speed": 4.0,
+       "hotwords": "",
+       "diarize": false,
+       "num_speakers": -1,
+       "speaker_labels": true,
+       "markers": true,
+       "line_chars": 0,
+       "txt": false,
+       "md": false,
+       "refine_timing": true,
+       "tidy_speakers": true,
+       "keep_chunks": true,
+       "reading": true,
+       "language": "auto",
+       "multilingual": false,
+       "punctuate": false,
+       "hold_subtitles": false,
+       "out_stem": "talk",
+       "ui_lang": "ja",
+       "manual_edits": [
+        [
+         2.5,
+         5.0,
+         "cut",
+         8.0
+        ]
+       ]
+      }
+     }
+    ],
+    "files": {
+     "talk_markers.edl": "TITLE: talk_markers\nFCM: NON-DROP FRAME\n\n001  001      V     C        00:00:00:15 00:00:00:16 00:00:00:15 00:00:00:16 \n |C:ResolveColorGreen |M:字幕の先頭 / Ren |D:1\n\n002  001      V     C        00:00:01:00 00:00:01:01 00:00:01:00 00:00:01:01 \n |C:ResolveColorBlue |M:カット 1 |D:1\n\n003  001      V     C        00:00:02:00 00:00:02:01 00:00:02:00 00:00:02:01 \n |C:ResolveColorBlue |M:カット 2 |D:1\n\n004  001      V     C        00:00:02:00 00:00:02:01 00:00:02:00 00:00:02:01 \n |C:ResolveColorYellow |M:話者2 |D:1\n\n005  001      V     C        00:00:03:15 00:00:03:16 00:00:03:15 00:00:03:16 \n |C:ResolveColorYellow |M:Ren |D:1\n",
+     "talk_snipsynced.fcpxml": "<?xml version='1.0' encoding='utf-8'?>\n<fcpxml version=\"1.11\">\n  <resources>\n    <format height=\"120\" id=\"r1\" colorSpace=\"1-1-1 (Rec. 709)\" name=\"FFVideoFormatRateUndefined\" width=\"160\" frameDuration=\"1/30s\" />\n    <asset audioSources=\"1\" format=\"r1\" duration=\"180/30s\" id=\"r2\" audioChannels=\"1\" hasAudio=\"1\" start=\"0s\" name=\"2026-06-20 11-04-28\" hasVideo=\"1\">\n      <media-rep src=\"file:///C:/Users/user/Videos/%E9%8C%B2%E7%94%BB%20%E3%83%86%E3%82%B9%E3%83%88/2026-06-20%2011-04-28.mp4\" kind=\"original-media\" />\n    </asset>\n    <format height=\"120\" id=\"r3\" colorSpace=\"1-1-1 (Rec. 709)\" name=\"FFVideoFormatRateUndefined\" width=\"160\" frameDuration=\"1/30s\" />\n    <asset audioSources=\"1\" format=\"r3\" duration=\"180/30s\" id=\"r4\" audioChannels=\"1\" hasAudio=\"1\" start=\"0s\" name=\"2026-06-20 11-04-28_1\" hasVideo=\"0\">\n      <media-rep src=\"file:///C:/Users/user/Videos/%E9%8C%B2%E7%94%BB%20%E3%83%86%E3%82%B9%E3%83%88/2026-06-20%2011-04-28_tracks/2026-06-20%2011-04-28_1.wav\" kind=\"original-media\" />\n    </asset>\n    <format height=\"120\" id=\"r5\" colorSpace=\"1-1-1 (Rec. 709)\" name=\"FFVideoFormatRateUndefined\" width=\"160\" frameDuration=\"1/30s\" />\n    <asset audioSources=\"1\" format=\"r5\" duration=\"180/30s\" id=\"r6\" audioChannels=\"1\" hasAudio=\"1\" start=\"0s\" name=\"2026-06-20 11-04-28_2\" hasVideo=\"0\">\n      <media-rep src=\"file:///C:/Users/user/Videos/%E9%8C%B2%E7%94%BB%20%E3%83%86%E3%82%B9%E3%83%88/2026-06-20%2011-04-28_tracks/2026-06-20%2011-04-28_2.wav\" kind=\"original-media\" />\n    </asset>\n  </resources>\n  <library>\n    <event name=\"Auto-Editor Media Group\">\n      <project name=\"2026-06-20 11-04-28\">\n        <sequence tcStart=\"0s\" format=\"r1\" tcFormat=\"NDF\" audioLayout=\"stereo\" audioRate=\"48k\">\n          <spine>\n            <asset-clip offset=\"0s\" duration=\"36/30s\" tcFormat=\"NDF\" start=\"0s\" name=\"2026-06-20 11-04-28\" ref=\"r6\" />\n            <asset-clip offset=\"36/30s\" duration=\"58/30s\" tcFormat=\"NDF\" start=\"68/30s\" name=\"2026-06-20 11-04-28\" ref=\"r6\" />\n            <asset-clip offset=\"94/30s\" duration=\"37/30s\" tcFormat=\"NDF\" start=\"143/30s\" name=\"2026-06-20 11-04-28\" ref=\"r6\" />\n            <asset-clip offset=\"0s\" duration=\"36/30s\" tcFormat=\"NDF\" start=\"0s\" name=\"2026-06-20 11-04-28\" ref=\"r4\" />\n            <asset-clip offset=\"36/30s\" duration=\"58/30s\" tcFormat=\"NDF\" start=\"68/30s\" name=\"2026-06-20 11-04-28\" ref=\"r4\" />\n            <asset-clip offset=\"94/30s\" duration=\"37/30s\" tcFormat=\"NDF\" start=\"143/30s\" name=\"2026-06-20 11-04-28\" ref=\"r4\" />\n            <asset-clip offset=\"0s\" duration=\"36/30s\" tcFormat=\"NDF\" start=\"0s\" name=\"2026-06-20 11-04-28\" ref=\"r2\" />\n            <asset-clip offset=\"36/30s\" duration=\"58/30s\" tcFormat=\"NDF\" start=\"68/30s\" name=\"2026-06-20 11-04-28\" ref=\"r2\" />\n            <asset-clip offset=\"94/30s\" duration=\"37/30s\" tcFormat=\"NDF\" start=\"143/30s\" name=\"2026-06-20 11-04-28\" ref=\"r2\" />\n          </spine>\n        </sequence>\n      </project>\n    </event>\n  </library>\n</fcpxml>"
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "premiere_xml",
+    "lang": "en",
+    "sample": "2026-06-20 11-04-28_premiere.xml",
+    "timeline": {
+     "export": "premiere",
+     "markers": true,
+     "tb": 30.0,
+     "chunks": [
+      [
+       0,
+       30,
+       1.0
+      ],
+      [
+       30,
+       60,
+       99999.0
+      ],
+      [
+       60,
+       180,
+       1.0
+      ]
+     ]
+    },
+    "settings": {},
+    "names": {},
+    "stem": "talk",
+    "run_ok": true,
+    "result_chunks": [
+     [
+      0,
+      180,
+      1.0
+     ]
+    ],
+    "cut_marks": [],
+    "cues": [
+     {
+      "start": 0.5,
+      "end": 1.4,
+      "text": "はじめ",
+      "speaker": 0
+     },
+     {
+      "start": 2.0,
+      "end": 2.8,
+      "text": "つぎ",
+      "speaker": 1
+     },
+     {
+      "start": 3.5,
+      "end": 4.2,
+      "text": "おわり",
+      "speaker": 0
+     }
+    ]
+   },
+   "output": {
+    "ok": true,
+    "detail": "talk_snipsynced.xml",
+    "logs": [
+     [
+      "Added 3 speaker-change marker(s) from the edited subtitles",
+      "success"
+     ],
+     [
+      "The rewritten timeline differs from what was planned. Subtitle times may be off.",
+      "warn"
+     ]
+    ],
+    "calls": [
+     {
+      "ae": "C:\\ae\\auto-editor.exe",
+      "inp_name": "talk.mp4",
+      "out_is_out_dir": true,
+      "params": {
+       "margin": 0.2,
+       "threshold": 4.0,
+       "export_key": "premiere",
+       "do_srt": false,
+       "model_size": "small",
+       "use_gpu": false,
+       "snap_srt": true,
+       "cut_mode": "threshold",
+       "silent_speed": null,
+       "hotwords": "",
+       "diarize": false,
+       "num_speakers": -1,
+       "speaker_labels": true,
+       "markers": true,
+       "line_chars": 0,
+       "txt": false,
+       "md": false,
+       "refine_timing": true,
+       "tidy_speakers": true,
+       "keep_chunks": true,
+       "reading": true,
+       "language": "auto",
+       "multilingual": false,
+       "punctuate": false,
+       "hold_subtitles": false,
+       "out_stem": "talk",
+       "ui_lang": "en",
+       "manual_edits": []
+      }
+     }
+    ],
+    "files": {
+     "talk_snipsynced.xml": "<?xml version='1.0' encoding='utf-8'?>\n<xmeml version=\"5\">\n  <sequence explodedTracks=\"true\">\n    <name>Auto-Editor Media Group</name>\n    <duration>131</duration>\n    <rate>\n      <timebase>30</timebase>\n      <ntsc>FALSE</ntsc>\n    </rate>\n    <media>\n      <video>\n        <format>\n          <samplecharacteristics>\n            <width>160</width>\n            <height>120</height>\n            <pixelaspectratio>square</pixelaspectratio>\n            <rate>\n              <timebase>30</timebase>\n              <ntsc>FALSE</ntsc>\n            </rate>\n          </samplecharacteristics>\n        </format>\n        <track>\n          <clipitem id=\"clipitem-1\">\n            <name>2026-06-20 11-04-28</name>\n            <enabled>TRUE</enabled>\n            <start>0</start>\n            <end>36</end>\n            <in>0</in>\n            <out>36</out>\n            <file id=\"file-1\">\n              <name>2026-06-20 11-04-28</name>\n              <pathurl>C:/Users/user/Videos/録画 テスト/2026-06-20 11-04-28.mp4</pathurl>\n              <timecode>\n                <string>00:00:00:00</string>\n                <displayformat>NDF</displayformat>\n                <rate>\n                  <timebase>30</timebase>\n                  <ntsc>FALSE</ntsc>\n                </rate>\n              </timecode>\n              <rate>\n                <timebase>30</timebase>\n                <ntsc>FALSE</ntsc>\n              </rate>\n              <duration />\n              <media>\n                <video>\n                  <samplecharacteristics>\n                    <rate>\n                      <timebase>30</timebase>\n                      <ntsc>FALSE</ntsc>\n                    </rate>\n                    <width>160</width>\n                    <height>120</height>\n                    <pixelaspectratio>square</pixelaspectratio>\n                  </samplecharacteristics>\n                </video>\n                <audio>\n                  <samplecharacteristics>\n                    <depth>16</depth>\n                    <samplerate>48000</samplerate>\n                  </samplecharacteristics>\n                  <channelcount>1</channelcount>\n                </audio>\n                <audio>\n                  <samplecharacteristics>\n                    <depth>16</depth>\n                    <samplerate>48000</samplerate>\n                  </samplecharacteristics>\n                  <channelcount>1</channelcount>\n                </audio>\n                <audio>\n                  <samplecharacteristics>\n                    <depth>16</depth>\n                    <samplerate>48000</samplerate>\n                  </samplecharacteristics>\n                  <channelcount>1</channelcount>\n                </audio>\n              </media>\n            </file>\n            <compositemode>normal</compositemode>\n            <link>\n              <linkclipref>clipitem-1</linkclipref>\n              <mediatype>video</mediatype>\n              <trackindex>1</trackindex>\n              <clipindex>1</clipindex>\n            </link>\n            <link>\n              <linkclipref>clipitem-4</linkclipref>\n              <mediatype>audio</mediatype>\n              <trackindex>1</trackindex>\n              <clipindex>1</clipindex>\n            </link>\n            <link>\n              <linkclipref>clipitem-7</linkclipref>\n              <mediatype>audio</mediatype>\n              <trackindex>2</trackindex>\n              <clipindex>1</clipindex>\n            </link>\n            <link>\n              <linkclipref>clipitem-10</linkclipref>\n              <mediatype>audio</mediatype>\n              <trackindex>3</trackindex>\n              <clipindex>1</clipindex>\n            </link>\n          </clipitem>\n          <clipitem id=\"clipitem-2\">\n            <name>2026-06-20 11-04-28</name>\n            <enabled>TRUE</enabled>\n            <start>36</start>\n            <end>94</end>\n            <in>68</in>\n            <out>126</out>\n            <file id=\"file-1\" />\n            <compositemode>normal</compositemode>\n            <link>\n              <linkclipref>clipitem-2</linkclipref>\n              <mediatype>video</mediatype>\n              <trackindex>1</trackindex>\n              <clipindex>2</clipindex>\n            </link>\n            <link>\n              <linkclipref>clipitem-5</linkclipref>\n              <mediatype>audio</mediatype>\n              <trackindex>1</trackindex>\n              <clipindex>2</clipindex>\n            </link>\n            <link>\n              <linkclipref>clipitem-8</linkclipref>\n              <mediatype>audio</mediatype>\n              <trackindex>2</trackindex>\n              <clipindex>2</clipindex>\n            </link>\n            <link>\n              <linkclipref>clipitem-11</linkclipref>\n              <mediatype>audio</mediatype>\n              <trackindex>3</trackindex>\n              <clipindex>2</clipindex>\n            </link>\n          </clipitem>\n          <clipitem id=\"clipitem-3\">\n            <name>2026-06-20 11-04-28</name>\n            <enabled>TRUE</enabled>\n            <start>94</start>\n            <end>131</end>\n            <in>143</in>\n            <out>180</out>\n            <file id=\"file-1\" />\n            <compositemode>normal</compositemode>\n            <link>\n              <linkclipref>clipitem-3</linkclipref>\n              <mediatype>video</mediatype>\n              <trackindex>1</trackindex>\n              <clipindex>3</clipindex>\n            </link>\n            <link>\n              <linkclipref>clipitem-6</linkclipref>\n              <mediatype>audio</mediatype>\n              <trackindex>1</trackindex>\n              <clipindex>3</clipindex>\n            </link>\n            <link>\n              <linkclipref>clipitem-9</linkclipref>\n              <mediatype>audio</mediatype>\n              <trackindex>2</trackindex>\n              <clipindex>3</clipindex>\n            </link>\n            <link>\n              <linkclipref>clipitem-12</linkclipref>\n              <mediatype>audio</mediatype>\n              <trackindex>3</trackindex>\n              <clipindex>3</clipindex>\n            </link>\n          </clipitem>\n        </track>\n      </video>\n      <audio>\n        <numOutputChannels>2</numOutputChannels>\n        <format>\n          <samplecharacteristics>\n            <depth>16</depth>\n            <samplerate>48000</samplerate>\n          </samplecharacteristics>\n        </format>\n        <track totalExplodedTrackCount=\"1\" premiereTrackType=\"Mono\" currentExplodedTrackIndex=\"0\">\n          <clipitem id=\"clipitem-4\" premiereChannelType=\"mono\">\n            <name>2026-06-20 11-04-28</name>\n            <enabled>TRUE</enabled>\n            <start>0</start>\n            <end>36</end>\n            <in>0</in>\n            <out>36</out>\n            <file id=\"file-1\" />\n            <sourcetrack>\n              <mediatype>audio</mediatype>\n              <trackindex>1</trackindex>\n            </sourcetrack>\n            <labels>\n              <label2>Iris</label2>\n            </labels>\n          </clipitem>\n          <clipitem id=\"clipitem-5\" premiereChannelType=\"mono\">\n            <name>2026-06-20 11-04-28</name>\n            <enabled>TRUE</enabled>\n            <start>36</start>\n            <end>94</end>\n            <in>68</in>\n            <out>126</out>\n            <file id=\"file-1\" />\n            <sourcetrack>\n              <mediatype>audio</mediatype>\n              <trackindex>1</trackindex>\n            </sourcetrack>\n            <labels>\n              <label2>Iris</label2>\n            </labels>\n          </clipitem>\n          <clipitem id=\"clipitem-6\" premiereChannelType=\"mono\">\n            <name>2026-06-20 11-04-28</name>\n            <enabled>TRUE</enabled>\n            <start>94</start>\n            <end>131</end>\n            <in>143</in>\n            <out>180</out>\n            <file id=\"file-1\" />\n            <sourcetrack>\n              <mediatype>audio</mediatype>\n              <trackindex>1</trackindex>\n            </sourcetrack>\n            <labels>\n              <label2>Iris</label2>\n            </labels>\n          </clipitem>\n        </track>\n        <track totalExplodedTrackCount=\"1\" premiereTrackType=\"Mono\" currentExplodedTrackIndex=\"0\">\n          <clipitem id=\"clipitem-7\" premiereChannelType=\"mono\">\n            <name>2026-06-20 11-04-28</name>\n            <enabled>TRUE</enabled>\n            <start>0</start>\n            <end>36</end>\n            <in>0</in>\n            <out>36</out>\n            <file id=\"file-1\" />\n            <sourcetrack>\n              <mediatype>audio</mediatype>\n              <trackindex>2</trackindex>\n            </sourcetrack>\n            <labels>\n              <label2>Iris</label2>\n            </labels>\n          </clipitem>\n          <clipitem id=\"clipitem-8\" premiereChannelType=\"mono\">\n            <name>2026-06-20 11-04-28</name>\n            <enabled>TRUE</enabled>\n            <start>36</start>\n            <end>94</end>\n            <in>68</in>\n            <out>126</out>\n            <file id=\"file-1\" />\n            <sourcetrack>\n              <mediatype>audio</mediatype>\n              <trackindex>2</trackindex>\n            </sourcetrack>\n            <labels>\n              <label2>Iris</label2>\n            </labels>\n          </clipitem>\n          <clipitem id=\"clipitem-9\" premiereChannelType=\"mono\">\n            <name>2026-06-20 11-04-28</name>\n            <enabled>TRUE</enabled>\n            <start>94</start>\n            <end>131</end>\n            <in>143</in>\n            <out>180</out>\n            <file id=\"file-1\" />\n            <sourcetrack>\n              <mediatype>audio</mediatype>\n              <trackindex>2</trackindex>\n            </sourcetrack>\n            <labels>\n              <label2>Iris</label2>\n            </labels>\n          </clipitem>\n        </track>\n        <track totalExplodedTrackCount=\"1\" premiereTrackType=\"Mono\" currentExplodedTrackIndex=\"0\">\n          <clipitem id=\"clipitem-10\" premiereChannelType=\"mono\">\n            <name>2026-06-20 11-04-28</name>\n            <enabled>TRUE</enabled>\n            <start>0</start>\n            <end>36</end>\n            <in>0</in>\n            <out>36</out>\n            <file id=\"file-1\" />\n            <sourcetrack>\n              <mediatype>audio</mediatype>\n              <trackindex>3</trackindex>\n            </sourcetrack>\n            <labels>\n              <label2>Iris</label2>\n            </labels>\n          </clipitem>\n          <clipitem id=\"clipitem-11\" premiereChannelType=\"mono\">\n            <name>2026-06-20 11-04-28</name>\n            <enabled>TRUE</enabled>\n            <start>36</start>\n            <end>94</end>\n            <in>68</in>\n            <out>126</out>\n            <file id=\"file-1\" />\n            <sourcetrack>\n              <mediatype>audio</mediatype>\n              <trackindex>3</trackindex>\n            </sourcetrack>\n            <labels>\n              <label2>Iris</label2>\n            </labels>\n          </clipitem>\n          <clipitem id=\"clipitem-12\" premiereChannelType=\"mono\">\n            <name>2026-06-20 11-04-28</name>\n            <enabled>TRUE</enabled>\n            <start>94</start>\n            <end>131</end>\n            <in>143</in>\n            <out>180</out>\n            <file id=\"file-1\" />\n            <sourcetrack>\n              <mediatype>audio</mediatype>\n              <trackindex>3</trackindex>\n            </sourcetrack>\n            <labels>\n              <label2>Iris</label2>\n            </labels>\n          </clipitem>\n        </track>\n      </audio>\n    </media>\n  <marker><name>Subtitles start / Speaker 1</name><in>15</in><out>16</out></marker><marker><name>Speaker 2</name><in>60</in><out>61</out></marker><marker><name>Speaker 1</name><in>105</in><out>106</out></marker></sequence>\n</xmeml>"
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "fcp_no_markers",
+    "lang": "ja",
+    "sample": "2026-06-20 11-04-28_final-cut-pro.fcpxml",
+    "timeline": {
+     "export": "final-cut-pro",
+     "markers": false,
+     "tb": 30.0,
+     "chunks": [
+      [
+       0,
+       30,
+       1.0
+      ],
+      [
+       30,
+       60,
+       99999.0
+      ],
+      [
+       60,
+       180,
+       1.0
+      ]
+     ]
+    },
+    "settings": {
+     "margin": 0.1,
+     "silence": "cut",
+     "speed": 3.0,
+     "manual": []
+    },
+    "names": {},
+    "stem": "clip",
+    "run_ok": true,
+    "result_chunks": [
+     [
+      0,
+      30,
+      1.0
+     ],
+     [
+      30,
+      60,
+      99999.0
+     ],
+     [
+      60,
+      180,
+      1.0
+     ]
+    ],
+    "cut_marks": [],
+    "cues": [
+     {
+      "start": 0.5,
+      "end": 1.4,
+      "text": "はじめ",
+      "speaker": 0
+     },
+     {
+      "start": 2.0,
+      "end": 2.8,
+      "text": "つぎ",
+      "speaker": 1
+     },
+     {
+      "start": 3.5,
+      "end": 4.2,
+      "text": "おわり",
+      "speaker": 0
+     }
+    ]
+   },
+   "output": {
+    "ok": true,
+    "detail": "clip_snipsynced.fcpxml",
+    "logs": [],
+    "calls": [
+     {
+      "ae": "C:\\ae\\auto-editor.exe",
+      "inp_name": "talk.mp4",
+      "out_is_out_dir": true,
+      "params": {
+       "margin": 0.1,
+       "threshold": 4.0,
+       "export_key": "final-cut-pro",
+       "do_srt": false,
+       "model_size": "small",
+       "use_gpu": false,
+       "snap_srt": true,
+       "cut_mode": "threshold",
+       "silent_speed": null,
+       "hotwords": "",
+       "diarize": false,
+       "num_speakers": -1,
+       "speaker_labels": true,
+       "markers": false,
+       "line_chars": 0,
+       "txt": false,
+       "md": false,
+       "refine_timing": true,
+       "tidy_speakers": true,
+       "keep_chunks": true,
+       "reading": true,
+       "language": "auto",
+       "multilingual": false,
+       "punctuate": false,
+       "hold_subtitles": false,
+       "out_stem": "clip",
+       "ui_lang": "ja",
+       "manual_edits": []
+      }
+     }
+    ],
+    "files": {
+     "clip_snipsynced.fcpxml": "<?xml version='1.0' encoding='utf-8'?>\n<fcpxml version=\"1.11\">\n  <resources>\n    <format height=\"120\" id=\"r1\" colorSpace=\"1-1-1 (Rec. 709)\" name=\"FFVideoFormatRateUndefined\" width=\"160\" frameDuration=\"1/30s\" />\n    <asset audioSources=\"1\" format=\"r1\" duration=\"180/30s\" id=\"r2\" audioChannels=\"1\" hasAudio=\"1\" start=\"0s\" name=\"2026-06-20 11-04-28\" hasVideo=\"1\">\n      <media-rep src=\"file:///C:/Users/user/Videos/%E9%8C%B2%E7%94%BB%20%E3%83%86%E3%82%B9%E3%83%88/2026-06-20%2011-04-28.mp4\" kind=\"original-media\" />\n    </asset>\n  </resources>\n  <library>\n    <event name=\"Auto-Editor Media Group\">\n      <project name=\"2026-06-20 11-04-28\">\n        <sequence tcStart=\"0s\" format=\"r1\" tcFormat=\"NDF\" audioLayout=\"stereo\" audioRate=\"48k\">\n          <spine>\n            <asset-clip offset=\"0s\" duration=\"36/30s\" tcFormat=\"NDF\" start=\"0s\" name=\"2026-06-20 11-04-28\" ref=\"r2\" />\n            <asset-clip offset=\"36/30s\" duration=\"58/30s\" tcFormat=\"NDF\" start=\"68/30s\" name=\"2026-06-20 11-04-28\" ref=\"r2\" />\n            <asset-clip offset=\"94/30s\" duration=\"37/30s\" tcFormat=\"NDF\" start=\"143/30s\" name=\"2026-06-20 11-04-28\" ref=\"r2\" />\n          </spine>\n        </sequence>\n      </project>\n    </event>\n  </library>\n</fcpxml>"
+    }
+   }
+  },
+  {
+   "input": {
+    "name": "failed_run",
+    "lang": "ja",
+    "sample": "2026-06-20 11-04-28_resolve.fcpxml",
+    "timeline": {
+     "export": "resolve",
+     "markers": true,
+     "tb": 30.0,
+     "chunks": [
+      [
+       0,
+       30,
+       1.0
+      ],
+      [
+       30,
+       60,
+       99999.0
+      ],
+      [
+       60,
+       180,
+       1.0
+      ]
+     ]
+    },
+    "settings": {},
+    "names": {},
+    "stem": "talk",
+    "run_ok": false,
+    "result_chunks": [],
+    "cut_marks": [],
+    "cues": [
+     {
+      "start": 0.5,
+      "end": 1.4,
+      "text": "はじめ",
+      "speaker": 0
+     },
+     {
+      "start": 2.0,
+      "end": 2.8,
+      "text": "つぎ",
+      "speaker": 1
+     },
+     {
+      "start": 3.5,
+      "end": 4.2,
+      "text": "おわり",
+      "speaker": 0
+     }
+    ]
+   },
+   "output": {
+    "ok": false,
+    "detail": "処理が失敗しました（ログを見てください）。",
+    "logs": [],
+    "calls": [
+     {
+      "ae": "C:\\ae\\auto-editor.exe",
+      "inp_name": "talk.mp4",
+      "out_is_out_dir": true,
+      "params": {
+       "margin": 0.2,
+       "threshold": 4.0,
+       "export_key": "resolve",
+       "do_srt": false,
+       "model_size": "small",
+       "use_gpu": false,
+       "snap_srt": true,
+       "cut_mode": "threshold",
+       "silent_speed": null,
+       "hotwords": "",
+       "diarize": false,
+       "num_speakers": -1,
+       "speaker_labels": true,
+       "markers": true,
+       "line_chars": 0,
+       "txt": false,
+       "md": false,
+       "refine_timing": true,
+       "tidy_speakers": true,
+       "keep_chunks": true,
+       "reading": true,
+       "language": "auto",
+       "multilingual": false,
+       "punctuate": false,
+       "hold_subtitles": false,
+       "out_stem": "talk",
+       "ui_lang": "ja",
+       "manual_edits": []
+      }
+     }
+    ],
+    "files": {}
+   }
+  },
+  {
+   "input": {
+    "name": "no_source",
+    "lang": "en",
+    "sample": null,
+    "timeline": {
+     "export": "resolve",
+     "markers": true,
+     "tb": 30.0,
+     "chunks": [
+      [
+       0,
+       30,
+       1.0
+      ],
+      [
+       30,
+       60,
+       99999.0
+      ],
+      [
+       60,
+       180,
+       1.0
+      ]
+     ]
+    },
+    "settings": {},
+    "names": {},
+    "stem": "talk",
+    "run_ok": true,
+    "result_chunks": [],
+    "cut_marks": [],
+    "cues": [
+     {
+      "start": 0.5,
+      "end": 1.4,
+      "text": "はじめ",
+      "speaker": 0
+     },
+     {
+      "start": 2.0,
+      "end": 2.8,
+      "text": "つぎ",
+      "speaker": 1
+     },
+     {
+      "start": 3.5,
+      "end": 4.2,
+      "text": "おわり",
+      "speaker": 0
+     }
+    ]
+   },
+   "output": {
+    "ok": false,
+    "detail": "The source video was not found.",
+    "logs": [],
+    "calls": [],
+    "files": {}
+   }
+  }
+ ]
+}

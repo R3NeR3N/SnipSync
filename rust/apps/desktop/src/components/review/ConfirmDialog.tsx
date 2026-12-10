@@ -1,17 +1,22 @@
-// 確かめる窓（Python 版の QMessageBox.question。「はい」「いいえ」）。state/review.ts の ask() が開く。
+// 確かめる窓（Python 版の QMessageBox）。state/review.ts の ask()（「いいえ」「はい」）と choose()（ボタンを並べる。
+// 未保存の字幕の「保存する」「保存しない」「キャンセル」）が開く。Escape は、閉じたのと同じ答え。
 import { useEffect, useRef } from "react";
-import { answerConfirm, useReviewUi } from "../../state/review";
+import { answerChoice, answerConfirm, useReviewUi, type Choice } from "../../state/review";
 import { Button } from "../controls";
 import { useTx } from "./useTx";
 
 export function ConfirmDialog() {
   const tx = useTx();
   const c = useReviewUi((s) => s.confirm);
-  const yes = useRef<HTMLButtonElement>(null);
+  const primary = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (c) yes.current?.querySelector("button")?.focus();
+    if (c) primary.current?.querySelector("button")?.focus();
   }, [c]);
   if (!c) return null;
+  const buttons: Choice[] = c.choices ?? [
+    { value: "no", label: tx("x_no") },
+    { value: "yes", label: tx("x_yes"), kind: "primary" },
+  ];
   return (
     <div
       className="modal-backdrop"
@@ -30,12 +35,13 @@ export function ConfirmDialog() {
         <div className="modal-text">{c.text}</div>
         <div className="row gap6">
           <span className="stretch" />
-          <Button onClick={() => answerConfirm(false)}>{tx("x_no")}</Button>
-          <span ref={yes}>
-            <Button kind="primary" onClick={() => answerConfirm(true)}>
-              {tx("x_yes")}
-            </Button>
-          </span>
+          {buttons.map((b) => (
+            <span key={b.value} ref={b.kind === "primary" ? primary : undefined}>
+              <Button kind={b.kind ?? ""} onClick={() => answerChoice(b.value)}>
+                {b.label}
+              </Button>
+            </span>
+          ))}
         </div>
       </div>
     </div>

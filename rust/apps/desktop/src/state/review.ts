@@ -17,6 +17,7 @@ import { tx, type ExtraKey } from "../i18n/extra";
 import { wave } from "../waveform/shared";
 import { addPaths, setSetting } from "./actions";
 import { appStore, baseName, currentDoc, fileId, type AppState, type Cue, type FileDoc, type Settings } from "./app";
+import { jobsStore } from "./jobs";
 import { appendLog, type LogTag } from "./log";
 import { playback } from "./playback";
 import { createStore, useStore } from "./store";
@@ -26,10 +27,21 @@ const set = appStore.update;
 
 // ── 字幕の欄の、画面の中だけの状態 ─────────────────────────────────────────────────────
 
+/** 確かめる窓のボタン 1 つ。 */
+export interface Choice {
+  value: string;
+  label: string;
+  kind?: "primary";
+}
+
 export interface ConfirmRequest {
   title: string;
   text: string;
-  resolve: (yes: boolean) => void;
+  /** ボタン（左から順）。無ければ「いいえ」「はい」（value は "no"・"yes"）。 */
+  choices?: Choice[];
+  /** 窓を閉じた（Escape）・ほかの窓に替わったときの答え。 */
+  cancel: string;
+  resolve: (value: string) => void;
 }
 
 export interface FindState {
@@ -110,19 +122,33 @@ export function setFind(patch: Partial<FindState>): void {
   ui((s) => ({ find: { ...s.find, ...patch } }));
 }
 
-/** 確かめる窓を出し、答え（はい = true）を待つ。 */
-export function ask(title: string, body: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    reviewUi.get().confirm?.resolve(false); // 前の窓が残っていれば「いいえ」
-    ui({ confirm: { title, text: body, resolve } });
-  });
+function openConfirm(req: ConfirmRequest): void {
+  const prev = reviewUi.get().confirm;
+  prev?.resolve(prev.cancel); // 前の窓が残っていれば、閉じたのと同じ
+  ui({ confirm: req });
 }
 
-/** 確かめる窓の答え（窓の部品が呼ぶ）。 */
-export function answerConfirm(yes: boolean): void {
+/** 確かめる窓を出し、答え（はい = true）を待つ。 */
+export function ask(title: string, body: string): Promise<boolean> {
+  return new Promise((resolve) => openConfirm({ title, text: body, cancel: "no", resolve: (v) => resolve(v === "yes") }));
+}
+
+/** ボタンを並べた窓（Python 版 QMessageBox.addButton）を出し、押したボタンの value を待つ。閉じたら cancel。 */
+export function choose(title: string, body: string, choices: Choice[], cancel: string): Promise<string> {
+  return new Promise((resolve) => openConfirm({ title, text: body, choices, cancel, resolve }));
+}
+
+/** 確かめる窓のボタンを押した（窓の部品が呼ぶ）。 */
+export function answerChoice(value: string): void {
   const c = reviewUi.get().confirm;
   ui({ confirm: null });
-  c?.resolve(yes);
+  c?.resolve(value);
+}
+
+/** 「はい」「いいえ」。いいえ・Escape は、閉じたのと同じ答え。 */
+export function answerConfirm(yes: boolean): void {
+  const c = reviewUi.get().confirm;
+  if (c) answerChoice(yes ? "yes" : c.cancel);
 }
 
 function requestFocus(at: "start" | "end" | number): void {
@@ -647,13 +673,47 @@ export async function save(id?: string, path: string | null = null): Promise<boo
     const names = out.written.join(", ");
     flash(text("ed_saved", names));
     logText(text("log_review_saved", names), "success");
-    if (out.needsRewrite) logText(text("x_rewrite_pending"), "warn");
+    if (out.needsRewrite) startRewrite(target);
     return true;
   } catch (e) {
     flash(String(e));
     logText(String(e), "error");
     return false;
   }
+}
+
+let rewrites: Promise<void> = Promise.resolve();
+
+/**
+ * 保存のあと、タイムラインを書き直す（背景の仕事。Python 版 SaveService._rewrite）。頼んだ順に 1 つずつ。
+ * 書き直しの中身（どの字幕・区間で、どこへ）は、保存したときに Rust の側が決めてある。
+ */
+function startRewrite(id: string): void {
+  const lang = appStore.get().lang;
+  flash(text("ed_reexport_running"));
+  logText(text("log_retimed_rewrite"), "info");
+  jobsStore.update((j) => ({ ...j, rewriting: j.rewriting + 1 }));
+  rewrites = rewrites.then(async () => {
+    try {
+      const done = await rc.rewrite(id, lang);
+      if (!done) return;
+      if (done.sessionError) logText(text("ed_session_failed", done.sessionError), "warn");
+      const message = text(done.ok ? "ed_reexport_done" : "ed_reexport_failed", done.detail);
+      flash(message);
+      logText(message, done.ok ? "success" : "error");
+    } catch (e) {
+      const message = text("ed_reexport_failed", String(e));
+      flash(message);
+      logText(message, "error");
+    } finally {
+      jobsStore.update((j) => ({ ...j, rewriting: j.rewriting - 1 }));
+    }
+  });
+}
+
+/** 頼んだ書き直しが全部終わるまで待つ（テスト・確認用）。 */
+export function rewritesSettled(): Promise<void> {
+  return rewrites;
 }
 
 /** 名前を付けて保存。 */
@@ -710,6 +770,8 @@ export async function copy(): Promise<void> {
 /** テスト用: 画面の状態を最初に戻す。 */
 export function resetReviewForTest(): void {
   chain = Promise.resolve();
+  rewrites = Promise.resolve();
+  jobsStore.update(() => ({ rewriting: 0 }));
   anchor = null;
   warned = new Map();
   reviewUi.update(() => ({ ...initialUi }));
