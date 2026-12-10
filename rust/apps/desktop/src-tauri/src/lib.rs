@@ -11,6 +11,7 @@ pub mod review_cmd;
 pub mod rewrite;
 pub mod run;
 pub mod system;
+pub mod updater_cmd;
 
 use tauri::Manager;
 
@@ -23,7 +24,9 @@ pub fn run() {
         .manage(player::Playback::default())
         .manage(preview::PreviewState::default())
         .manage(run::RunState::default())
+        .manage(updater_cmd::Updates::default())
         .setup(|app| {
+            updater_cmd::cleanup_on_start(); // 前回の更新で残った古い exe（Python 版 app.py の cleanup_old）
             if let Some(window) = app.get_webview_window("main") {
                 prefs::restore_window(&window);
             }
@@ -73,6 +76,17 @@ pub fn run() {
             system::pick_folder,
             system::message_box,
             system::ask,
+            updater_cmd::update_auto_enabled,
+            updater_cmd::update_set_auto,
+            updater_cmd::update_check,
+            updater_cmd::update_skip_version,
+            updater_cmd::update_skip_model,
+            updater_cmd::update_download,
+            updater_cmd::update_discard,
+            updater_cmd::update_install,
+            updater_cmd::update_stop,
+            updater_cmd::update_model,
+            updater_cmd::update_open_page,
         ])
         .run(tauri::generate_context!())
         .expect("Tauri の窓を開けなかった");

@@ -3532,6 +3532,7 @@ dependencies = [
  "snipsync-core",
  "snipsync-media",
  "snipsync-pipeline",
+ "snipsync-updater",
  "snipsync-whisper",
  "tauri",
  "tauri-build",
@@ -3573,6 +3574,18 @@ dependencies = [
  "snipsync-diarize",
  "snipsync-media",
  "snipsync-whisper",
+]
+
+[[package]]
+name = "snipsync-updater"
+version = "0.0.0"
+dependencies = [
+ "rustls",
+ "serde_json",
+ "sha2",
+ "snipsync-core",
+ "unicode-normalization",
+ "ureq 3.6.0",
 ]
 
 [[package]]

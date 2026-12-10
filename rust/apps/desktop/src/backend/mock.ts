@@ -6,6 +6,7 @@ import type { Cue } from "../state/app";
 import type { Region } from "../waveform/model";
 import { PEAK_BINS, type MediaInfo, type Peaks } from "./commands";
 import { mockRun, NOT_MOCKED } from "./mock-run";
+import { mockUpdate } from "./mock-update";
 import { handleReview } from "./mockReview";
 
 /** 「開く…」で選んだことにするファイル。 */
@@ -178,6 +179,8 @@ export function installMock(): void {
         if (out !== undefined) return out;
         const value = mockRun(cmd, args); // 設定の保存・一括処理・カットの確認（mock-run.ts）
         if (value !== NOT_MOCKED) return value;
+        const update = mockUpdate(cmd, args); // 更新の確認・取得（mock-update.ts）
+        if (update !== NOT_MOCKED) return update;
         console.warn("[SnipSync] 偽物のバックエンドに無いコマンド:", cmd, args);
         return null;
       }
