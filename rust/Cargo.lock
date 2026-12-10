@@ -1511,6 +1511,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "snipsync-pipeline"
+version = "0.0.0"
+dependencies = [
+ "serde_json",
+ "snipsync-autoeditor",
+ "snipsync-core",
+ "snipsync-diarize",
+ "snipsync-media",
+ "snipsync-whisper",
+]
+
+[[package]]
 name = "snipsync-whisper"
 version = "0.0.0"
 dependencies = [
