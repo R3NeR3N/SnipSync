@@ -7,6 +7,7 @@ members = [
     "crates/snipsync-core",
     "crates/snipsync-media",
     "crates/snipsync-autoeditor",
+    "crates/snipsync-whisper",
 ]
 
 [workspace.package]

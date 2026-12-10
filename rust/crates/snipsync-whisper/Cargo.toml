@@ -1,0 +1,28 @@
+[package]
+name = "snipsync-whisper"
+version = "0.0.0"
+description = "SnipSync の文字起こし（whisper.cpp を whisper-rs で使う）と、GGML のモデルの管理"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# GPU（Vulkan）。ビルドに Vulkan SDK が要るので、既定では入れない（CPU のみ）。
+vulkan = ["whisper-rs/vulkan"]
+
+[dependencies]
+snipsync-core = { path = "../snipsync-core" }  # 行・語の型、見本文、Python の strip、抜けの埋め直し・混在言語
+# whisper.cpp 1.8.3 を同梱して、ビルド時に cmake で作る（cmake は rust/.cargo/config.toml の CMAKE）。
+whisper-rs = "=0.16.0"
+sha2 = "=0.11.3"
+# HTTPS は snipsync-autoeditor と同じ（rustls＋ring。外部の DLL・cmake・NASM が要らない）。
+ureq = { version = "=3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "=0.23.48", default-features = false, features = ["ring", "std"] }
+serde_json = "1.0.157"  # Hugging Face の API の返事（モデルの更新の確認）
+
+[dev-dependencies]
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
+unicode-normalization = "0.1.26"  # 文字の誤り率を測るときの正規化（全角・半角をそろえる）
+
+[lints]
+workspace = true
