@@ -96,4 +96,9 @@ pub trait Transcriber {
 
     /// 冒頭 30 秒から言語を判定する。(言語, 確からしさ)。
     fn detect_language(&mut self, samples: &[f32]) -> Result<(String, f64), TranscribeError>;
+
+    /// 直前の文字起こしを、GPU で計算したか（エンジンが実際に選んだ装置。頼んだ装置ではない）。
+    fn ran_on_gpu(&self) -> bool {
+        false
+    }
 }

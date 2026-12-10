@@ -12,6 +12,9 @@
 //! `SNIPSYNC_MODELS_DIR=<置き場> cargo test -p snipsync-whisper --test compare_faster_whisper -- --ignored --nocapture`
 //! （置き場の ggml/ に ggml-base.bin。無ければ `models::tests::real_download` で取れる）。
 //! SNIPSYNC_ASR_OUT を渡すと、Rust 版の結果をそのフォルダーに JSON で書く（調べる用）。
+//! Vulkan 版（`rust/tools/cargo-vulkan.ps1 test … --features vulkan`）は `--test-threads=1` を付ける。2 つのエンジンが
+//! 同時に GPU で計算すると、ggml の Vulkan が不正なメモリアクセス（0xC0000005）で落ちる（2026-12-11 に、直す前のコードでも
+//! 再現。アプリは文字起こしを 1 本ずつ順に行うので起きない）。
 
 use std::path::{Path, PathBuf};
 
@@ -356,4 +359,40 @@ fn whisper_cpp_agrees_with_faster_whisper_within_tolerance() {
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// 同じエンジン（読み込んだモデル）で続けて文字にしても、前の文字起こしの文を持ち越さない。
+/// faster-whisper は呼ぶたびに空から始める（Python 版はファイルごとに独立）。whisper.cpp は state の中に、前の窓の文
+/// （見本にする文脈）を残すので、state を使い回すと、2 本目の頭に 1 本目の文が見本として付く（5B で、2 本目以降が
+/// 「今日は今日は」で始まった）。2 本目が、読み込んだばかりのエンジンで 1 本だけ文字にした結果と同じかを見る。
+#[test]
+#[ignore = "ggml-base.bin（約 148MB）が要る"]
+fn a_second_transcription_does_not_carry_over_the_first() {
+    let dir = std::env::var_os("SNIPSYNC_MODELS_DIR").map_or_else(models_dir, PathBuf::from);
+    let spec = get_spec("base");
+    let model = model_path_in(&dir, spec);
+    assert!(model.exists(), "{} が無い", model.display());
+    let threads = host_cpu_threads();
+    let settings =
+        LanguageSettings { language: "auto".into(), multilingual: false, punctuate: true };
+    let run = |engine: &mut WhisperCpp, name: &str| {
+        let audio = read_wav16(&asr_dir().join(format!("{name}.wav")));
+        let kwargs = transcribe_kwargs(&settings, spec, true, || {
+            engine.detect_language(&audio).ok().map(|(l, _)| l)
+        });
+        let got = engine.transcribe(&audio, &kwargs, &Stop::never()).unwrap();
+        got.segments
+    };
+    for (first, second) in [("ja", "ja"), ("ja", "en")] {
+        let mut fresh = WhisperCpp::load(&model, spec, threads, WordTiming::Dtw).unwrap();
+        let alone = run(&mut fresh, second);
+        let mut engine = WhisperCpp::load(&model, spec, threads, WordTiming::Dtw).unwrap();
+        run(&mut engine, first);
+        let after = run(&mut engine, second);
+        let text = |segs: &[Seg]| segs.iter().map(|s| s.text.clone()).collect::<Vec<_>>();
+        assert_eq!(text(&after), text(&alone), "{first} のあとの {second}: 文が違う");
+        assert_eq!(after, alone, "{first} のあとの {second}: 時刻・語が違う");
+        // 実際に使った装置の読み取り（Vulkan 版は、Vulkan で使える GPU がある PC で走らせる前提）
+        assert_eq!(engine.ran_on_gpu(), cfg!(feature = "vulkan"), "{:?}", engine.gpu_device());
+    }
 }

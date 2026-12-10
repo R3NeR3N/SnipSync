@@ -832,14 +832,15 @@ impl Run<'_> {
         };
 
         let total = samples.len() as f64 / f64::from(SAMPLE_RATE);
-        let attempt = |engines: &mut dyn Engines, dev: Device| -> Result<Decoded, TxError> {
-            let res = decode_on(engines, dev, cb, &p.model_size, total, |engine| {
-                decode(engine, samples, &speech, spec, &settings, &cb.stop)
-            });
-            cb.progress(Progress::TranscribeDone);
-            res
-        };
-        let decoded = match attempt(engines, *device) {
+        let attempt =
+            |engines: &mut dyn Engines, dev: Device| -> Result<(Decoded, bool), TxError> {
+                let res = decode_on(engines, dev, cb, &p.model_size, total, |engine| {
+                    decode(engine, samples, &speech, spec, &settings, &cb.stop)
+                });
+                cb.progress(Progress::TranscribeDone);
+                res
+            };
+        let (decoded, ran_on_gpu) = match attempt(engines, *device) {
             Ok(d) => d,
             Err(TxError::Stopped) => return Err(TxError::Stopped),
             Err(e) if *device == Device::Gpu => {
@@ -851,6 +852,9 @@ impl Run<'_> {
             }
             Err(e) => return Err(e),
         };
+        // ログと「適用した設定」には、頼んだ装置ではなく、実際に計算した装置を出す（Vulkan 版の whisper.cpp は、
+        // GPU があれば、CPU を頼んでも GPU で計算する）
+        *device = if ran_on_gpu { Device::Gpu } else { Device::Cpu };
         self.log_key("log_device", &[device.as_str().into()], Level::Muted);
         self.log_key(
             "log_lang_detected",
@@ -1131,6 +1135,7 @@ struct CueContext<'a> {
 }
 
 /// その装置のエンジンを用意して（初めてなら読み込みの進み具合を出し、読み込み中の停止を確かめて）、f で文字にする。
+/// 戻り値の bool は、エンジンが実際に GPU で計算したか（頼んだ装置と違うことがある）。
 fn decode_on(
     engines: &mut dyn Engines,
     dev: Device,
@@ -1138,7 +1143,7 @@ fn decode_on(
     model: &str,
     total: f64,
     f: impl FnOnce(&mut dyn snipsync_whisper::Transcriber) -> Result<Decoded, TranscribeError>,
-) -> Result<Decoded, TxError> {
+) -> Result<(Decoded, bool), TxError> {
     let load_err = |e: EngineError| TxError::Unexpected(e.to_string());
     if !engines.is_loaded(model, dev) {
         // 大きなモデルの読み込みは数十秒かかる。止まって見えないように知らせる
@@ -1156,7 +1161,8 @@ fn decode_on(
             as EngineProgress
     });
     let engine = engines.load(model, dev, sink).map_err(load_err)?;
-    Ok(f(engine)?)
+    let decoded = f(&mut *engine)?;
+    Ok((decoded, engine.ran_on_gpu()))
 }
 
 /// 話者分離（別のスレッド）。止めたら None。

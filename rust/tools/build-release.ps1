@@ -78,7 +78,8 @@ if (-not $SkipBuild) {
     $env:CARGO_BUILD_BUILD_DIR = '{cargo-cache-home}/b'
     Push-Location $desktop
     try {
-        cargo tauri build --config src-tauri/tauri.release.conf.json --features snipsync-whisper/vulkan
+        # feature vulkan: Vulkan 版の文字起こし。src-tauri/build.rs が vulkan-1.dll を遅延読み込みにする（下の 3 で確かめる）
+        cargo tauri build --config src-tauri/tauri.release.conf.json --features vulkan
         Assert-Exit 'cargo tauri build'
     } finally {
         Pop-Location
@@ -91,6 +92,19 @@ $exe = Join-Path $release 'SnipSync.exe'
 $setupName = "SnipSync_${version}_x64-setup.exe"
 $setup = Join-Path $release "bundle\nsis\$setupName"
 foreach ($p in $exe, $setup) { if (-not (Test-Path $p)) { throw "見つからない: $p" } }
+
+# vulkan-1.dll が遅延読み込みになっているか（ふつうの読み込みに入っていると、Vulkan のドライバーが無い PC で起動しない）
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+$dumpbin = & $vswhere -latest -products * -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+if (-not $dumpbin) { throw 'dumpbin.exe が見つからない（Visual Studio の C++ ビルドツール）' }
+$imports = & $dumpbin -nologo -imports $exe
+Assert-Exit 'dumpbin'
+$delayAt = ($imports | Select-String -SimpleMatch 'following delay load imports' | Select-Object -First 1).LineNumber
+$vulkanAt = @($imports | Select-String -SimpleMatch 'vulkan-1.dll' | ForEach-Object LineNumber)
+if (-not $delayAt -or $vulkanAt.Count -eq 0 -or ($vulkanAt | Where-Object { $_ -lt $delayAt })) {
+    throw 'vulkan-1.dll が遅延読み込みになっていない（src-tauri/build.rs と --features vulkan を確かめる）'
+}
+
 Copy-Item $setup (Join-Path $out $setupName) -Force
 
 $portable = Join-Path $out 'portable\SnipSync'
