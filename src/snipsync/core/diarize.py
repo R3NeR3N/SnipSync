@@ -26,9 +26,11 @@ SEG_SHA256 = "220ad67ca923bef2fa91f2390c786097bf305bceb5e261d4af67b38e938e1079"
 MAX_SEG_BYTES = 64 * 1024 * 1024      # 取り出すモデルは約 7MB。改ざんされた巨大な部品を、ハッシュを見る前にメモリへ読まない
 SEG_FILE = "pyannote-segmentation-3-0.onnx"
 
-# embedding: 3D-Speaker CAM++ 中英対応版（Apache-2.0, 28MB）。SHA は公式 checksum.txt と一致。
-EMB_URL = (f"{_BASE}/speaker-recongition-models/"
-           "3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx")
+# embedding: 3D-Speaker CAM++ 中英対応版（Apache-2.0, 28MB）。
+# GitHub のリリースの同名ファイルは 2026-11-19 に別の書き出しへ差し替わり、ハッシュが合わなくなった（PITFALLS 2026-12-11）。
+# 同じ作者が置く Hugging Face の、版（commit）を固定した URL から、元のハッシュのものを取る。
+EMB_URL = ("https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/"
+           "0743f301363dec56491a490f6d6cbc9d67f9a3bf/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx")
 EMB_SHA256 = "aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2"
 EMB_FILE = "3dspeaker_campplus_zh_en.onnx"
 

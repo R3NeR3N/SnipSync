@@ -77,8 +77,8 @@ def test_all_pinned_urls_are_https_and_hashes_are_sha256():
     for _arch, (name, sha) in aebin._ASSETS.items():
         assert name.endswith(".exe") and re.fullmatch(r"[0-9a-f]{64}", sha)
     assert aebin._RELEASE.startswith("https://github.com/WyattBlue/auto-editor/releases/download/")
-    for url in (diarize.SEG_URL, diarize.EMB_URL):
-        assert url.startswith("https://github.com/k2-fsa/sherpa-onnx/releases/download/")
+    assert diarize.SEG_URL.startswith("https://github.com/k2-fsa/sherpa-onnx/releases/download/")
+    assert diarize.EMB_URL.startswith("https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/")
     for h in (diarize.SEG_SHA256, diarize.EMB_SHA256):
         assert re.fullmatch(r"[0-9a-f]{64}", h)
 

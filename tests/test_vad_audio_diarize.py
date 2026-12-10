@@ -1,6 +1,7 @@
 """VAD のカット区間生成・カット後音声の組み立て・波形統計・話者分離の周辺処理。"""
 import hashlib
 import json
+import re
 import sys
 import wave
 from pathlib import Path
@@ -117,7 +118,9 @@ def test_chunk_regions_and_stats():
 def test_diarize_pinned_hashes_are_sha256_hex():
     for h in (diarize.EMB_SHA256, diarize.SEG_SHA256):
         assert len(h) == 64 and int(h, 16) >= 0
-    assert diarize.EMB_URL.startswith("https://github.com/k2-fsa/sherpa-onnx/releases/")
+    # GitHub のリリースの同名ファイルは 2026-11-19 に差し替わり、ハッシュが合わなくなった。版を固定できる所から取る
+    assert re.fullmatch(r"https://huggingface\.co/csukuangfj/speaker-embedding-models/resolve/[0-9a-f]{40}/"
+                        r"3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced\.onnx", diarize.EMB_URL)
     assert diarize.SEG_MEMBER.endswith("model.onnx")
 
 
