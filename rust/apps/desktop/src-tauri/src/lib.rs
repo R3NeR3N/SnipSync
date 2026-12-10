@@ -28,6 +28,8 @@ pub fn run() {
             review_cmd::review_pick_open,
             review_cmd::review_open,
             review_cmd::review_close,
+            review_cmd::review_sibling,
+            review_cmd::review_rekey,
             player::player_status,
             player::player_load,
             player::player_unload,

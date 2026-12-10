@@ -14,7 +14,7 @@ use tauri_plugin_dialog::DialogExt;
 
 use crate::review::{
     EditOp, OpOutcome, ReviewDoc, ReviewInput, ReviewView, SaveOutcome, SaveRequest, SpeakerPlan,
-    ViewOpts,
+    ViewOpts, session_path,
 };
 
 /// 開いている字幕（FileDoc の id → 字幕）。
@@ -50,6 +50,10 @@ pub struct OpResult {
 pub struct Opened {
     /// 元の動画（セッションに書いてあれば）。
     pub source: String,
+    /// 元の動画が、いまもある。
+    pub source_exists: bool,
+    /// セッションから開いた（.srt なら false）。
+    pub session: bool,
     /// そのときの設定（セッションの settings。.srt なら空）。
     pub settings: serde_json::Value,
     pub view: ReviewView,
@@ -163,14 +167,44 @@ pub fn review_open(
     let doc = open_file(&p)?;
     let settings = serde_json::from_str(&pyjson::dumps(&pyjson::Value::Dict(doc.settings.clone())))
         .map_err(|e| e.to_string())?;
-    let opened = Opened { source: doc.source.clone(), settings, view: doc.view() };
+    let opened = Opened {
+        source: doc.source.clone(),
+        source_exists: !doc.source.is_empty() && Path::new(&doc.source).is_file(),
+        session: is_session(&p),
+        settings,
+        view: doc.view(),
+    };
     reviews.lock().insert(id, doc);
     Ok(opened)
 }
 
+fn is_session(p: &Path) -> bool {
+    p.to_string_lossy().to_lowercase().ends_with(SESSION_SUFFIX)
+}
+
+/// .srt の隣に、同じ名前の編集の続き（.snipsync.json）があれば、そのパス（Python 版 `SubtitleDoc.sibling_session`）。
+#[tauri::command]
+pub fn review_sibling(path: String) -> Option<String> {
+    let p = Path::new(&path);
+    if is_session(p) {
+        return None;
+    }
+    let s = session_path(p);
+    s.is_file().then(|| s.to_string_lossy().into_owned())
+}
+
+/// 字幕の持ち主（画面の FileDoc の id）を付け替える（開いた字幕を、元の動画の欄へ移すとき）。
+#[tauri::command]
+pub fn review_rekey(from: String, to: String, reviews: State<'_, Reviews>) {
+    let mut docs = reviews.lock();
+    if let Some(doc) = docs.remove(&from) {
+        docs.insert(to, doc);
+    }
+}
+
 pub fn open_file(p: &Path) -> Result<ReviewDoc, String> {
     let bytes = std::fs::read(p).map_err(|e| e.to_string())?;
-    if p.to_string_lossy().to_lowercase().ends_with(SESSION_SUFFIX) {
+    if is_session(p) {
         return ReviewDoc::from_session(p, &bytes);
     }
     let text = String::from_utf8(bytes).map_err(|e| e.to_string())?;
