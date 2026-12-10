@@ -164,13 +164,27 @@ enum TxError {
     Stopped,
     DownloadFailed(String),
     Unexpected(String),
+    /// エンジンの失敗（GPU からやり直すときは、中の文言をそのまま出す。Python 版の `str(exc)`）。
+    Engine(TranscribeError),
+}
+
+impl TxError {
+    /// 失敗の文言（エンジンの失敗は、前置きを付けない）。
+    fn raw(&self) -> String {
+        match self {
+            Self::Engine(TranscribeError::Engine(m) | TranscribeError::Model(m)) => m.clone(),
+            Self::Engine(e) => e.to_string(),
+            Self::DownloadFailed(m) | Self::Unexpected(m) => m.clone(),
+            Self::Stopped => String::new(),
+        }
+    }
 }
 
 impl From<TranscribeError> for TxError {
     fn from(e: TranscribeError) -> Self {
         match e {
             TranscribeError::Stopped => Self::Stopped,
-            other => Self::Unexpected(other.to_string()),
+            other => Self::Engine(other),
         }
     }
 }
@@ -645,6 +659,7 @@ impl Run<'_> {
                         self.log_key("log_model_failed", &[m.into()], Level::Error);
                     }
                     Err(TxError::Unexpected(m)) => self.unexpected(m, Level::Error),
+                    Err(TxError::Engine(e)) => self.unexpected(e, Level::Error),
                 }
             }
 
@@ -820,11 +835,8 @@ impl Run<'_> {
             Ok(d) => d,
             Err(TxError::Stopped) => return Err(TxError::Stopped),
             Err(e) if *device == Device::Gpu => {
-                let msg = match &e {
-                    TxError::Unexpected(m) | TxError::DownloadFailed(m) => m.clone(),
-                    TxError::Stopped => unreachable!(),
-                };
-                let first: String = msg.lines().next().unwrap_or("").chars().take(160).collect();
+                let first: String =
+                    e.raw().lines().next().unwrap_or("").chars().take(160).collect();
                 self.log_key("log_gpu_fallback", &[first.into()], Level::Warn);
                 *device = Device::Cpu;
                 attempt(engines, Device::Cpu)?
