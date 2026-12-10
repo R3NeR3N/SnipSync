@@ -5,6 +5,7 @@
 
 pub mod boundaries;
 pub mod budoux;
+pub mod editor;
 pub mod gapfill;
 pub mod manualcuts;
 pub mod mixedlang;
@@ -13,6 +14,7 @@ pub mod punctuation;
 pub mod pyround;
 pub mod pystr;
 pub mod session;
+pub mod speaker_cleanup;
 pub mod subtitles;
 pub mod timemap;
 pub mod transcript;
