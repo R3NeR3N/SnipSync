@@ -1,5 +1,7 @@
 // 設定の値の決まり（Python 版 gui/settings.py の SettingsModel._normalize・apply_dict と、settings_panel.py の sync の無効化）。
 // 画面に依存しない。プリセット・前回の設定・画面の操作から入る値は、すべて normalize を通す（使えない値は、いまの値のまま）。
+import { t, type Lang } from "../i18n";
+import { tx } from "../i18n/extra";
 import ja from "../i18n/ja.json";
 import { toFixedHalfEven } from "../util/py";
 import type { Settings } from "./app";
@@ -24,6 +26,18 @@ export interface Caps {
 }
 
 export const DEFAULT_CAPS: Caps = { whisper: true, cuda: false, sherpa: true, languageFixedModels: [] };
+
+/**
+ * 「GPU を使う」の欄の補足と説明（Python 版 settings_panel.py の gpu_cap_<状態>・tip_gpu）。
+ * Rust 版の GPU は whisper.cpp の Vulkan で、Python 版の文言（CUDA・NVIDIA の部品）は合わないので、Rust 版の文言を出す。
+ * CPU 版（caps.cuda が false）の補足は、Python 版の「GPU が見つかりません」のまま。
+ */
+export function gpuTexts(lang: Lang, caps: Caps): { caption: string; tip: string } {
+  return {
+    caption: caps.cuda ? tx(lang, "x_gpu_cap_vulkan") : t(lang, "gpu_cap_none"),
+    tip: tx(lang, "x_tip_gpu"),
+  };
+}
 
 /** Python の float(value)。数にできなければ null。 */
 function pyFloat(value: unknown): number | null {

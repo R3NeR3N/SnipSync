@@ -61,8 +61,11 @@ pub struct WhisperCpp {
     threads: usize,
     timing: WordTiming,
     progress: Option<Arc<dyn Fn(i32) + Send + Sync>>,
-    /// 直前に作った作業場で、whisper.cpp が選んだ GPU の名前（例 Vulkan0）。CPU で計算するなら None。
-    gpu: Option<String>,
+    /// GPU で計算するよう頼んだか（設定の「GPU を使う」。CPU 版のビルドでは効かない）。
+    use_gpu: bool,
+    /// 直前に作った作業場で、whisper.cpp が装置を選んだときの記録（`whisper_backend_init_gpu: ` の後ろ。
+    /// 例 `using Vulkan0 backend`・`no GPU found`・`failed to initialize Vulkan0 backend`）。
+    backend: Option<String>,
 }
 
 fn engine(e: impl std::fmt::Display) -> TranscribeError {
@@ -119,16 +122,17 @@ mod backend_log {
     }
 
     /// 記録の 1 行（`whisper_backend_init_gpu: ` の後ろ）から、選んだ GPU の名前。CPU なら None。
-    pub fn gpu_name(rest: &str) -> Option<String> {
-        rest.strip_prefix("using ")?.strip_suffix(" backend").map(str::to_string)
+    /// GPU を選んだあとに初期化に失敗したら、最後の行が「failed to initialize …」になり、None（CPU）になる。
+    pub fn gpu_name(rest: &str) -> Option<&str> {
+        rest.strip_prefix("using ")?.strip_suffix(" backend")
     }
 
-    /// f の間に whisper.cpp が選んだ GPU の名前（GPU を選ばなかった・記録が無ければ None）。
-    pub fn gpu_during<T>(f: impl FnOnce() -> T) -> (T, Option<String>) {
+    /// f の間に whisper.cpp が書いた、装置を選んだ記録の最後の行（記録が無ければ None）。
+    pub fn during<T>(f: impl FnOnce() -> T) -> (T, Option<String>) {
         SEEN.with(|s| s.borrow_mut().take());
         let out = f();
         let seen = SEEN.with(|s| s.borrow_mut().take());
-        (out, seen.as_deref().and_then(gpu_name))
+        (out, seen)
     }
 }
 
@@ -159,16 +163,20 @@ static DISTIL_AHEADS: [DtwAhead; 20] = {
 
 impl WhisperCpp {
     /// モデルを読み込む。threads は計算のスレッド数（[`crate::options::host_cpu_threads`]）。
+    /// use_gpu は設定の「GPU を使う」（Python 版の device="cuda"）。Vulkan 版のビルドで true なら、whisper.cpp が
+    /// Vulkan で使える GPU を探して使い、無ければ自分で CPU に落ちる（[`Transcriber::gpu_unavailable_reason`]）。
+    /// false なら、GPU があっても CPU だけで計算する。
     pub fn load(
         model_path: &std::path::Path,
         spec: &ModelSpec,
         threads: usize,
         timing: WordTiming,
+        use_gpu: bool,
     ) -> Result<Self, TranscribeError> {
         whisper_rs::install_logging_hooks(); // whisper.cpp の記録を標準エラーへ流さず、log クレートへ
         backend_log::install();
         let mut params = WhisperContextParameters::default();
-        params.use_gpu(cfg!(feature = "vulkan"));
+        params.use_gpu(crate::GPU_BUILD && use_gpu);
         if timing == WordTiming::Dtw {
             let mode = match preset(spec.alignment) {
                 Some(model_preset) => DtwMode::ModelPreset { model_preset },
@@ -178,19 +186,19 @@ impl WhisperCpp {
         }
         let ctx = WhisperContext::new_with_params(model_path, params)
             .map_err(|e| TranscribeError::Model(format!("{}: {e}", model_path.display())))?;
-        Ok(Self { ctx, threads: threads.max(1), timing, progress: None, gpu: None })
+        Ok(Self { ctx, threads: threads.max(1), timing, progress: None, use_gpu, backend: None })
     }
 
     /// 空の作業場（前の文字起こしの文脈を持たない）。whisper.cpp が、ここで計算する装置を選ぶ。
     fn new_state(&mut self) -> Result<WhisperState, TranscribeError> {
-        let (state, gpu) = backend_log::gpu_during(|| self.ctx.create_state());
-        self.gpu = gpu;
+        let (state, backend) = backend_log::during(|| self.ctx.create_state());
+        self.backend = backend;
         state.map_err(engine)
     }
 
     /// 直前の文字起こし・言語の判定で、whisper.cpp が選んだ GPU の名前（例 Vulkan0）。CPU なら None。
     pub fn gpu_device(&self) -> Option<&str> {
-        self.gpu.as_deref()
+        self.backend.as_deref().and_then(backend_log::gpu_name)
     }
 
     /// 進み具合（0〜100）を知らせる関数。
@@ -470,7 +478,14 @@ impl Transcriber for WhisperCpp {
     }
 
     fn ran_on_gpu(&self) -> bool {
-        self.gpu.is_some()
+        self.gpu_device().is_some()
+    }
+
+    fn gpu_unavailable_reason(&self) -> Option<String> {
+        if !self.use_gpu || self.ran_on_gpu() {
+            return None;
+        }
+        Some(self.backend.clone().unwrap_or_else(|| "whisper.cpp did not report a device".into()))
     }
 }
 
@@ -561,9 +576,10 @@ mod tests {
     #[test]
     fn the_chosen_gpu_is_read_from_the_whisper_cpp_log() {
         // whisper.cpp 1.8.3 の whisper_backend_init_gpu の記録（`whisper_backend_init_gpu: ` の後ろ）
-        assert_eq!(backend_log::gpu_name("using Vulkan0 backend").as_deref(), Some("Vulkan0"));
+        assert_eq!(backend_log::gpu_name("using Vulkan0 backend"), Some("Vulkan0"));
         assert_eq!(backend_log::gpu_name("no GPU found"), None);
         assert_eq!(backend_log::gpu_name("device 0: CPU (type: 0)"), None);
+        assert_eq!(backend_log::gpu_name("failed to initialize Vulkan0 backend"), None);
     }
 
     #[test]

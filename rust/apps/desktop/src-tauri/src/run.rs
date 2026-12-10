@@ -122,7 +122,7 @@ pub struct RunRequest {
 pub struct Caps {
     /// 字幕を作れる（whisper.cpp を組み込んである）。
     pub whisper: bool,
-    /// GPU で文字起こしできる（いまの版は CPU だけ）。
+    /// GPU（Vulkan）で文字起こしできるビルド（名前は Python 版のまま。PC に使える GPU が無ければ、処理のときに CPU に落ちる）。
     pub cuda: bool,
     /// 話者分離（sherpa-onnx を組み込んである）。
     pub sherpa: bool,
@@ -675,6 +675,17 @@ mod tests {
 
     fn caps_with(cuda: bool, sherpa: bool) -> Caps {
         Caps { whisper: true, cuda, sherpa, language_fixed_models: vec![] }
+    }
+
+    /// 「GPU を使う」の欄は、GPU（Vulkan）で文字起こしできるビルドで押せる（Python 版 caps["cuda"]）。
+    /// 設定を on にしたら、処理の設定でも GPU を頼む。
+    #[test]
+    fn the_gpu_switch_is_offered_by_the_vulkan_build() {
+        let c = caps();
+        assert_eq!(c.cuda, snipsync_whisper::GPU_BUILD);
+        let p = build_params(&RunSettings { gpu: true, ..settings() }, "ja", &c);
+        assert_eq!(p.use_gpu, snipsync_whisper::GPU_BUILD);
+        assert!(!build_params(&settings(), "ja", &c).use_gpu, "既定（off）は CPU");
     }
 
     #[test]

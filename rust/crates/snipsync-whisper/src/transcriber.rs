@@ -101,4 +101,10 @@ pub trait Transcriber {
     fn ran_on_gpu(&self) -> bool {
         false
     }
+
+    /// GPU を頼んだのに、直前の文字起こしを CPU で計算したときの理由（エンジンの言葉のまま。Python 版の
+    /// `log_gpu_fallback` に、例外の文をそのまま出すのと同じ）。GPU で計算した・GPU を頼んでいなければ None。
+    fn gpu_unavailable_reason(&self) -> Option<String> {
+        None
+    }
 }

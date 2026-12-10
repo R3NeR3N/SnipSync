@@ -287,78 +287,128 @@ fn whisper_cpp_agrees_with_faster_whisper_within_tolerance() {
     let out_dir = std::env::var_os("SNIPSYNC_ASR_OUT").map(PathBuf::from);
     let threads = host_cpu_threads();
     let mut failures = Vec::new();
-    // トークンの時刻は表示するだけ（実測で語の始まりの中央値が 日本語 0.65・英語 0.28 秒ずれる。許容はかけない）
-    for timing in [WordTiming::Dtw, WordTiming::TokenTimes] {
-        let mut engine = WhisperCpp::load(&model, spec, threads, timing).unwrap();
-        for name in ["ja", "en"] {
-            let audio = read_wav16(&asr_dir().join(format!("{name}.wav")));
-            let (reference, ref_segs) = faster(name);
-            // Python 版の最初の文字起こしと同じ引数（言語は自動・句読点を補う・語の時刻あり）
-            let settings =
-                LanguageSettings { language: "auto".into(), multilingual: false, punctuate: true };
-            let kwargs = transcribe_kwargs(&settings, spec, true, || {
-                engine.detect_language(&audio).ok().map(|(l, _)| l)
-            });
-            assert_eq!(
-                serde_json::to_value(kwargs.language.as_deref()).unwrap(),
-                reference["kwargs"]["language"],
-                "{name}: 判定した言語が Python 版と違う"
-            );
-            let started = std::time::Instant::now();
-            let got = engine.transcribe(&audio, &kwargs, &Stop::never()).unwrap();
-            let secs = started.elapsed().as_secs_f64();
-            let text: String = got.segments.iter().map(|s| s.text.as_str()).collect();
-            let d = compare(&chars_of(&ref_segs), &chars_of(&ours(&got.segments)));
-            let t_ours = compare(&tts(name), &chars_of(&ours(&got.segments)));
-            let t_ref = compare(&tts(name), &chars_of(&ref_segs));
-            println!("[{name} {timing:?}] {secs:.1} 秒 / 文: {text}");
-            println!("  {}", summary("faster-whisper と比べて", &d));
-            println!(
-                "  音声合成の語の始まりと比べて: Rust 中央 {:.3} p90 {:.3} / Python 中央 {:.3} p90 {:.3}",
-                pct(&t_ours.starts, 0.5),
-                pct(&t_ours.starts, 0.9),
-                pct(&t_ref.starts, 0.5),
-                pct(&t_ref.starts, 0.9)
-            );
-            if let Some(out) = &out_dir {
-                std::fs::create_dir_all(out).unwrap();
-                let segs: Vec<Value> = got
+    // 設定の「GPU を使う」の off（CPU）と on（Vulkan 版なら GPU）。どちらも、頼んだ装置で計算し、同じ許容に入る。
+    let mut dtw_results: Vec<(bool, &str, Vec<Seg>)> = Vec::new();
+    for use_gpu in gpu_settings() {
+        // トークンの時刻は表示するだけ（実測で語の始まりの中央値が 日本語 0.65・英語 0.28 秒ずれる。許容はかけない）
+        for timing in [WordTiming::Dtw, WordTiming::TokenTimes] {
+            let mut engine = WhisperCpp::load(&model, spec, threads, timing, use_gpu).unwrap();
+            for name in ["ja", "en"] {
+                let audio = read_wav16(&asr_dir().join(format!("{name}.wav")));
+                let (reference, ref_segs) = faster(name);
+                // Python 版の最初の文字起こしと同じ引数（言語は自動・句読点を補う・語の時刻あり）
+                let settings = LanguageSettings {
+                    language: "auto".into(),
+                    multilingual: false,
+                    punctuate: true,
+                };
+                let kwargs = transcribe_kwargs(&settings, spec, true, || {
+                    engine.detect_language(&audio).ok().map(|(l, _)| l)
+                });
+                assert_eq!(
+                    serde_json::to_value(kwargs.language.as_deref()).unwrap(),
+                    reference["kwargs"]["language"],
+                    "{name}: 判定した言語が Python 版と違う"
+                );
+                let started = std::time::Instant::now();
+                let got = engine.transcribe(&audio, &kwargs, &Stop::never()).unwrap();
+                let secs = started.elapsed().as_secs_f64();
+                let dev = device_name(use_gpu);
+                assert_eq!(
+                    engine.ran_on_gpu(),
+                    use_gpu,
+                    "{name} {dev}: 頼んだ装置で計算していない（{:?}）",
+                    engine.gpu_device()
+                );
+                let text: String = got.segments.iter().map(|s| s.text.as_str()).collect();
+                let d = compare(&chars_of(&ref_segs), &chars_of(&ours(&got.segments)));
+                let t_ours = compare(&tts(name), &chars_of(&ours(&got.segments)));
+                let t_ref = compare(&tts(name), &chars_of(&ref_segs));
+                println!("[{name} {timing:?} {dev}] {secs:.1} 秒 / 文: {text}");
+                println!("  {}", summary("faster-whisper と比べて", &d));
+                println!(
+                    "  音声合成の語の始まりと比べて: Rust 中央 {:.3} p90 {:.3} / Python 中央 {:.3} p90 {:.3}",
+                    pct(&t_ours.starts, 0.5),
+                    pct(&t_ours.starts, 0.9),
+                    pct(&t_ref.starts, 0.5),
+                    pct(&t_ref.starts, 0.9)
+                );
+                if let Some(out) = &out_dir {
+                    std::fs::create_dir_all(out).unwrap();
+                    let segs: Vec<Value> = got
                     .segments
                     .iter()
                     .map(|s| json!({"start": s.start, "end": s.end, "text": s.text,
                         "words": s.words.iter().map(|w| json!({"start": w.start, "end": w.end, "word": w.word})).collect::<Vec<_>>()}))
                     .collect();
-                let path = out.join(format!("{name}_whispercpp_base_{timing:?}.json"));
-                std::fs::write(
-                    path,
-                    serde_json::to_string_pretty(&json!({"segments": segs})).unwrap(),
-                )
-                .unwrap();
-            }
-            if timing == WordTiming::Dtw {
-                let max_cer = if name == "ja" { MAX_CER_JA } else { MAX_CER_EN };
-                let checks = [
-                    ("CER", d.cer, max_cer),
-                    ("語の始まりの中央値", pct(&d.starts, 0.5), MAX_MEDIAN_WORD_DIFF),
-                    ("語の終わりの中央値", pct(&d.ends, 0.5), MAX_MEDIAN_WORD_DIFF),
-                    ("語の始まりの p90", pct(&d.starts, 0.9), MAX_P90_WORD_DIFF),
-                    ("語の終わりの p90", pct(&d.ends, 0.9), MAX_P90_WORD_DIFF),
-                    ("行の始まりの最大", pct(&d.seg_starts, 1.0), MAX_SEGMENT_DIFF),
-                    ("行の終わりの最大", pct(&d.seg_ends, 1.0), MAX_SEGMENT_DIFF),
-                    ("音声合成との差の中央値", pct(&t_ours.starts, 0.5), MAX_TTS_MEDIAN),
-                ];
-                for (what, got, max) in checks {
-                    if got > max {
-                        failures.push(format!("{name}: {what} {got:.3} > {max}"));
-                    }
+                    let path = out.join(format!("{name}_whispercpp_base_{timing:?}_{dev}.json"));
+                    std::fs::write(
+                        path,
+                        serde_json::to_string_pretty(&json!({"segments": segs})).unwrap(),
+                    )
+                    .unwrap();
                 }
-                if d.starts.len() < 8 {
-                    failures.push(format!("{name}: 比べられた語が少ない（{}）", d.starts.len()));
+                if timing == WordTiming::Dtw {
+                    let max_cer = if name == "ja" { MAX_CER_JA } else { MAX_CER_EN };
+                    let checks = [
+                        ("CER", d.cer, max_cer),
+                        ("語の始まりの中央値", pct(&d.starts, 0.5), MAX_MEDIAN_WORD_DIFF),
+                        ("語の終わりの中央値", pct(&d.ends, 0.5), MAX_MEDIAN_WORD_DIFF),
+                        ("語の始まりの p90", pct(&d.starts, 0.9), MAX_P90_WORD_DIFF),
+                        ("語の終わりの p90", pct(&d.ends, 0.9), MAX_P90_WORD_DIFF),
+                        ("行の始まりの最大", pct(&d.seg_starts, 1.0), MAX_SEGMENT_DIFF),
+                        ("行の終わりの最大", pct(&d.seg_ends, 1.0), MAX_SEGMENT_DIFF),
+                        ("音声合成との差の中央値", pct(&t_ours.starts, 0.5), MAX_TTS_MEDIAN),
+                    ];
+                    for (what, got, max) in checks {
+                        if got > max {
+                            failures.push(format!("{name} {dev}: {what} {got:.3} > {max}"));
+                        }
+                    }
+                    if d.starts.len() < 8 {
+                        failures.push(format!(
+                            "{name} {dev}: 比べられた語が少ない（{}）",
+                            d.starts.len()
+                        ));
+                    }
+                    dtw_results.push((use_gpu, name, got.segments.clone()));
                 }
             }
         }
     }
+    // GPU と CPU の結果どうしも、faster-whisper と比べるときと同じ許容に入る（Vulkan 版だけ）
+    for (gpu_name, gpu_segs) in dtw_results.iter().filter(|r| r.0).map(|r| (r.1, &r.2)) {
+        let (_, _, cpu_segs) =
+            dtw_results.iter().find(|r| !r.0 && r.1 == gpu_name).expect("CPU の結果");
+        let d = compare(&chars_of(&ours(cpu_segs)), &chars_of(&ours(gpu_segs)));
+        println!("[{gpu_name} GPU と CPU] {}", summary("CPU と比べて", &d));
+        let max_cer = if gpu_name == "ja" { MAX_CER_JA } else { MAX_CER_EN };
+        let checks = [
+            ("CER", d.cer, max_cer),
+            ("語の始まりの中央値", pct(&d.starts, 0.5), MAX_MEDIAN_WORD_DIFF),
+            ("語の終わりの中央値", pct(&d.ends, 0.5), MAX_MEDIAN_WORD_DIFF),
+            ("語の始まりの p90", pct(&d.starts, 0.9), MAX_P90_WORD_DIFF),
+            ("語の終わりの p90", pct(&d.ends, 0.9), MAX_P90_WORD_DIFF),
+            ("行の始まりの最大", pct(&d.seg_starts, 1.0), MAX_SEGMENT_DIFF),
+            ("行の終わりの最大", pct(&d.seg_ends, 1.0), MAX_SEGMENT_DIFF),
+        ];
+        for (what, got, max) in checks {
+            if got > max {
+                failures.push(format!("{gpu_name} GPU と CPU: {what} {got:.3} > {max}"));
+            }
+        }
+    }
     assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// 設定の「GPU を使う」の値のうち、このビルドで試すもの。CPU 版は off だけ（on でも欄が押せない）。
+/// Vulkan 版は、Vulkan で使える GPU がある PC で走らせる前提。
+fn gpu_settings() -> Vec<bool> {
+    if snipsync_whisper::GPU_BUILD { vec![false, true] } else { vec![false] }
+}
+
+fn device_name(use_gpu: bool) -> &'static str {
+    if use_gpu { "GPU" } else { "CPU" }
 }
 
 /// 同じエンジン（読み込んだモデル）で続けて文字にしても、前の文字起こしの文を持ち越さない。
@@ -384,9 +434,10 @@ fn a_second_transcription_does_not_carry_over_the_first() {
         got.segments
     };
     for (first, second) in [("ja", "ja"), ("ja", "en")] {
-        let mut fresh = WhisperCpp::load(&model, spec, threads, WordTiming::Dtw).unwrap();
+        let gpu = snipsync_whisper::GPU_BUILD;
+        let mut fresh = WhisperCpp::load(&model, spec, threads, WordTiming::Dtw, gpu).unwrap();
         let alone = run(&mut fresh, second);
-        let mut engine = WhisperCpp::load(&model, spec, threads, WordTiming::Dtw).unwrap();
+        let mut engine = WhisperCpp::load(&model, spec, threads, WordTiming::Dtw, gpu).unwrap();
         run(&mut engine, first);
         let after = run(&mut engine, second);
         let text = |segs: &[Seg]| segs.iter().map(|s| s.text.clone()).collect::<Vec<_>>();

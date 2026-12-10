@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex};
 use common::*;
 use snipsync_core::manualcuts::{Action, ManualEdit};
 use snipsync_pipeline::params::{CutMode, Export, PendingPaths};
+use snipsync_pipeline::text::Device;
 use snipsync_pipeline::{Level, Progress};
 
 fn ja_two_speakers() -> Script {
@@ -1140,8 +1141,7 @@ fn the_applied_settings_are_logged_for_each_finished_file() {
     assert_eq!(block[5], "set_extra:set_hot_n:2,set_off");
 }
 
-/// ログの装置は、頼んだ装置ではなく、エンジンが実際に使った装置（Vulkan 版の whisper.cpp は、GPU があれば、
-/// 設定で GPU を選んでいなくても GPU で計算する）。Python 版の言い方（実行デバイス: cuda、モデル: …（GPU で実行））に
+/// ログの装置は、エンジンが実際に使った装置。Python 版の言い方（実行デバイス: cuda、モデル: …（GPU で実行））に
 /// 合わせ、Rust 版の GPU の名前は vulkan。
 #[test]
 fn the_log_names_the_device_the_engine_actually_used() {
@@ -1151,18 +1151,87 @@ fn the_log_names_the_device_the_engine_actually_used() {
     let mut p = base_params();
     p.do_srt = true;
     p.snap_srt = false;
-    p.use_gpu = false;
+    p.use_gpu = true;
     let script = Script {
         segments: vec![seg(0.0, 1.0, "ok")],
         language: Some("ja".into()),
         ran_on_gpu: true,
         ..Script::default()
     };
-    let o = run(&inp, &out, &p, &tools, &mut FakeEngines::new(script));
+    let mut engines = FakeEngines::new(script);
+    engines.gpu = true;
+    let o = run(&inp, &out, &p, &tools, &mut engines);
     assert!(o.res.ok, "{:?}", o.logs);
     assert!(o.has_log("log_device:vulkan"), "{:?}", o.texts());
     assert!(!o.has_log("log_device:cpu"));
+    assert!(!o.logs.iter().any(|(m, _)| m.starts_with("log_gpu_fallback")));
     assert!(o.texts().iter().any(|t| t.trim() == format!("set_model:{},GPU", p.model_size)));
+}
+
+/// 設定の「GPU を使う」で、エンジンを読み込む装置が決まる（off なら CPU、on で GPU が使えるビルドなら GPU）。
+/// Python 版 `resolve_device`。
+#[test]
+fn the_gpu_setting_picks_the_device_the_engine_is_loaded_on() {
+    for (use_gpu, gpu_build, want) in [
+        (false, true, Device::Cpu),
+        (true, true, Device::Gpu),
+        (true, false, Device::Cpu),
+        (false, false, Device::Cpu),
+    ] {
+        let tmp = TempDir::new();
+        let (inp, out) = dirs(&tmp);
+        let tools = FakeTools { fps: Some(10.0), v1: v1(&[(0, 60, 1.0)]), ..FakeTools::default() };
+        let mut p = base_params();
+        p.do_srt = true;
+        p.snap_srt = false;
+        p.use_gpu = use_gpu;
+        let script = Script {
+            segments: vec![seg(0.0, 1.0, "ok")],
+            language: Some("ja".into()),
+            ran_on_gpu: want == Device::Gpu,
+            ..Script::default()
+        };
+        let mut engines = FakeEngines::new(script);
+        engines.gpu = gpu_build;
+        let o = run(&inp, &out, &p, &tools, &mut engines);
+        assert!(o.res.ok, "{:?}", o.logs);
+        assert_eq!(engines.loaded, [want], "use_gpu={use_gpu} gpu_build={gpu_build}");
+        assert!(o.has_log(&format!("log_device:{}", want.as_str())));
+    }
+}
+
+/// GPU を頼んだのに、Vulkan で使える GPU が無く、エンジンが CPU で計算した（whisper.cpp は GPU が見つからなければ、
+/// 自分で CPU に落ちて文字にする）。結果はそのまま使い（やり直さない）、GPU を使えなかったことと理由を、
+/// Python 版の GPU の失敗と同じ文言（log_gpu_fallback）で出してから、実行デバイス: cpu。
+#[test]
+fn a_gpu_that_cannot_be_used_falls_back_to_cpu_and_says_why() {
+    let tmp = TempDir::new();
+    let (inp, out) = dirs(&tmp);
+    let tools = FakeTools { fps: Some(10.0), v1: v1(&[(0, 60, 1.0)]), ..FakeTools::default() };
+    let mut p = base_params();
+    p.do_srt = true;
+    p.snap_srt = false;
+    p.use_gpu = true;
+    let script = Script {
+        segments: vec![seg(0.0, 1.0, "ok")],
+        language: Some("ja".into()),
+        ran_on_gpu: false,
+        gpu_unavailable_reason: Some("no GPU found".into()),
+        ..Script::default()
+    };
+    let mut engines = FakeEngines::new(script);
+    engines.gpu = true;
+    let o = run(&inp, &out, &p, &tools, &mut engines);
+    assert!(o.res.ok && o.res.srt_path.is_some(), "{:?}", o.logs);
+    assert_eq!(engines.script.calls.load(Ordering::SeqCst), 1, "CPU でやり直さない");
+    let fallback = o
+        .logs
+        .iter()
+        .position(|(m, l)| m == "log_gpu_fallback:no GPU found" && *l == Level::Warn)
+        .unwrap_or_else(|| panic!("{:?}", o.logs));
+    let device = o.logs.iter().position(|(m, _)| m == "log_device:cpu").expect("実行デバイス: cpu");
+    assert!(fallback < device, "Python 版と同じく、切り替えの理由が先");
+    assert!(o.texts().iter().any(|t| t.trim() == format!("set_model:{},CPU", p.model_size)));
 }
 
 /// test_no_settings_are_logged_when_no_subtitles_are_made
