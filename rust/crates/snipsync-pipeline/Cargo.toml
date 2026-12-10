@@ -1,0 +1,20 @@
+[package]
+name = "snipsync-pipeline"
+version = "0.0.0"
+description = "SnipSync の処理の流れ（カット → タイムライン → 字幕 → 文字起こし → マーカー）と、カットの確認（プレビュー）。画面を知らない"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+snipsync-core = { path = "../snipsync-core" }
+snipsync-media = { path = "../snipsync-media" }
+snipsync-autoeditor = { path = "../snipsync-autoeditor" }
+snipsync-diarize = { path = "../snipsync-diarize" }
+snipsync-whisper = { path = "../snipsync-whisper" }
+
+[dev-dependencies]
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }  # 既定の読み取りは、最後の 1 桁がずれることがある
+
+[lints]
+workspace = true
