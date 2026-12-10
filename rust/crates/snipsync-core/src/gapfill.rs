@@ -58,7 +58,7 @@ pub(crate) fn py_min(a: f64, b: f64) -> f64 {
 }
 
 /// Python 3.12 以降の `sum()`（float の並び）。誤差を補う足し方（Neumaier 法）で、単純に足した値と最後の桁が違うことがある。
-pub(crate) fn py_sum(values: impl IntoIterator<Item = f64>) -> f64 {
+pub fn py_sum(values: impl IntoIterator<Item = f64>) -> f64 {
     let mut it = values.into_iter();
     let Some(first) = it.next() else { return 0.0 };
     let (mut total, mut c) = (0.0 + first, 0.0);

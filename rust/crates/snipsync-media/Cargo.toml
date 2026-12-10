@@ -8,6 +8,10 @@ publish.workspace = true
 
 [dependencies]
 ffmpeg-next = "9.1.0"
+snipsync-core = { path = "../snipsync-core" }
+
+[dev-dependencies]
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }  # 既定の読み取りは、最後の 1 桁がずれることがある
 
 [lints]
 workspace = true

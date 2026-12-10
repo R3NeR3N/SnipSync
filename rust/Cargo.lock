@@ -297,6 +297,8 @@ name = "snipsync-media"
 version = "0.0.0"
 dependencies = [
  "ffmpeg-next",
+ "serde_json",
+ "snipsync-core",
 ]
 
 [[package]]

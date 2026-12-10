@@ -2,6 +2,11 @@
 
 pub use ffmpeg_next as ffmpeg;
 
+pub mod audiocut;
+pub mod decode;
+pub mod probe;
+pub mod waveform;
+
 use std::path::Path;
 
 /// メディアファイルを開く。FFmpeg の読み込みは、ローカルのファイルだけに制限する。
