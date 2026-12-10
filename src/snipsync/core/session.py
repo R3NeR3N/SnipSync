@@ -67,13 +67,20 @@ def write_session(path, session: Session) -> Path:
     return path
 
 
+def _finite(x) -> bool:
+    """有限の数か。float にあふれる大きな整数（10**400 など）は、OverflowError で落とさず False。"""
+    try:
+        return isinstance(x, (int, float)) and math.isfinite(x)
+    except OverflowError:
+        return False
+
+
 def _check_cue_row(row, *, with_ids: bool) -> None:
     need = 5 if with_ids else 4
     if not isinstance(row, list) or len(row) != need:
         raise SessionError("a subtitle row has an unexpected shape")
     start, end, text, speaker = row[:4]
-    ok = (isinstance(start, (int, float)) and isinstance(end, (int, float)) and math.isfinite(start)
-          and math.isfinite(end) and isinstance(text, str)
+    ok = (_finite(start) and _finite(end) and isinstance(text, str)
           and (speaker is None or (isinstance(speaker, int) and not isinstance(speaker, bool) and speaker >= 0)))
     if not ok:
         raise SessionError("a subtitle row has an unexpected value")
@@ -89,12 +96,12 @@ def _clean_timeline(tl) -> dict:
     if not isinstance(tl, dict):
         return {}
     chunks, tb = tl.get("chunks"), tl.get("tb")
-    if not isinstance(tb, (int, float)) or isinstance(tb, bool) or not math.isfinite(tb) or tb <= 0:
+    if isinstance(tb, bool) or not _finite(tb) or tb <= 0:
         return {}
     if not isinstance(chunks, list) or not chunks or len(chunks) > MAX_CHUNKS:
         return {}
     def valid(rows) -> bool:
-        return all(isinstance(c, list) and len(c) == 3 and all(isinstance(x, (int, float)) and math.isfinite(x) for x in c)
+        return all(isinstance(c, list) and len(c) == 3 and all(_finite(x) for x in c)
                    and c[1] > c[0] >= 0 for c in rows)
 
     if not valid(chunks):
@@ -133,7 +140,7 @@ def read_session(path) -> Session:
         data = json.loads(path.read_text(encoding="utf-8-sig"))
     except SessionError:
         raise
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:     # RecursionError: 深すぎる入れ子
         raise SessionError(str(exc) or type(exc).__name__) from exc
     if not isinstance(data, dict) or data.get("format") != FORMAT:
         raise SessionError("this is not a SnipSync session of a supported version")
@@ -146,26 +153,30 @@ def read_session(path) -> Session:
         _check_cue_row(row, with_ids=True)
         if any(i >= len(ed["original"]) for i in row[4]):
             raise SessionError("a subtitle points to a missing original")
-    for row in ed.get("dropped", []):
+    dropped = ed.get("dropped", [])
+    if not isinstance(dropped, list):
+        raise SessionError("the dropped subtitles are malformed")
+    for row in dropped:
         _check_cue_row(row, with_ids=True)
         if any(i >= len(ed["original"]) for i in row[4]):
             raise SessionError("a subtitle points to a missing original")
-    for key, count in (("item_src", len(ed["items"])), ("dropped_src", len(ed.get("dropped", [])))):
+    for key, count in (("item_src", len(ed["items"])), ("dropped_src", len(dropped))):
         rows = ed.get(key)
         if rows is not None and not (isinstance(rows, list) and len(rows) == count and all(
-                r is None or (isinstance(r, list) and len(r) == 3 and all(isinstance(x, (int, float)) and math.isfinite(x) for x in r))
+                r is None or (isinstance(r, list) and len(r) == 3 and all(_finite(x) for x in r))
                 for r in rows)):
             raise SessionError("the retiming data is malformed")
     osrc = ed.get("original_src", [])
     if not (isinstance(osrc, list) and len(osrc) in (0, len(ed["original"])) and all(
-            isinstance(r, list) and len(r) == 2 and all(isinstance(x, (int, float)) and math.isfinite(x) for x in r) for r in osrc)):
+            isinstance(r, list) and len(r) == 2 and all(_finite(x) for x in r) for r in osrc)):
         raise SessionError("the retiming data is malformed")
     names = ed.get("names", {})
-    if not isinstance(names, dict) or not all(isinstance(v, str) and str(k).isdigit() for k, v in names.items()):
+    # isdigit は「²」も数字とみなすが、int() で読めない（開いたあとの CueEditor.from_state で落ちる）。isdecimal なら読める
+    if not isinstance(names, dict) or not all(isinstance(v, str) and str(k).isdecimal() for k, v in names.items()):
         raise SessionError("the speaker names are malformed")
     cuts = ed.get("cuts", [])
     if not isinstance(cuts, list) or not all(
-            isinstance(c, list) and len(c) == 2 and all(isinstance(x, (int, float)) and math.isfinite(x) for x in c) for c in cuts):
+            isinstance(c, list) and len(c) == 2 and all(_finite(x) for x in c) for c in cuts):
         raise SessionError("the pending cuts are malformed")
     settings = data.get("settings")
     return Session(timeline=_clean_timeline(data.get("timeline")),
