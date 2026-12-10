@@ -9,9 +9,10 @@
 //   └ 状態の帯（StatusBar） ─────────────────────────────────┘
 //
 // 境目（8px）はドラッグで動かせる。作業と字幕の高さの比は 340:430 から始める。
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { setLogHeight } from "../state/actions";
 import { useApp } from "../state/app";
+import { setSplits, usePrefs } from "../state/prefs";
 import { FilesPanel } from "./FilesPanel";
 import { LogPanel } from "./LogPanel";
 import { ReviewPanel } from "./ReviewPanel";
@@ -58,9 +59,11 @@ function Handle(props: { dir: "col" | "row"; begin: () => (delta: number) => voi
 
 export function App() {
   const logHeight = useApp((s) => s.logHeight);
-  const [filesW, setFilesW] = useState(240);
-  const [settingsW, setSettingsW] = useState(400);
-  const [workFr, setWorkFr] = useState<[number, number]>([340, 430]);
+  // 仕切りの位置は、閉じても残す（src/state/prefs.ts が window.json へ保存する）
+  const { filesW, settingsW, workFr } = usePrefs((p) => p.splits);
+  const setFilesW = (w: number) => setSplits({ filesW: w });
+  const setSettingsW = (w: number) => setSplits({ settingsW: w });
+  const setWorkFr = (fr: [number, number]) => setSplits({ workFr: fr });
   const outerRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
   const workRef = useRef<HTMLDivElement>(null);

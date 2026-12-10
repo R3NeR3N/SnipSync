@@ -5,6 +5,7 @@ import { useT } from "../i18n/useT";
 import { HANDLERS } from "../shortcuts/dispatch";
 import { openMedia, setLang } from "../state/actions";
 import { useApp } from "../state/app";
+import { startRun, stopRun, useRun } from "../state/run";
 import { Button, MenuButton, Segmented } from "./controls";
 
 export function Toolbar() {
@@ -12,6 +13,8 @@ export function Toolbar() {
   const lang = useApp((s) => s.lang);
   const chosen = useApp((s) => s.chosen.length);
   const hasFiles = useApp((s) => s.files.length > 0);
+  const running = useRun((r) => r.running);
+  const stopping = useRun((r) => r.stopping);
   return (
     <header className="toolbar">
       <img className="logo" src={logoUrl} width={28} height={28} alt="" />
@@ -21,15 +24,16 @@ export function Toolbar() {
       <MenuButton
         label={tr("btn_open")}
         title={tr("tip_pick")}
+        disabled={running}
         items={[
           { label: tr("menu_open_media"), title: tr("tip_open_media"), onSelect: () => void openMedia() },
           { label: tr("menu_open_folder"), title: tr("tip_open_folder"), onSelect: HANDLERS.openFolder },
         ]}
       />
-      <Button kind="primary" title={tr("tip_start")} disabled={!hasFiles} onClick={HANDLERS.ctrlEnter}>
+      <Button kind="primary" title={tr("tip_start")} disabled={!hasFiles || running} onClick={() => void startRun()}>
         {chosen > 1 ? tr("btn_start_n", chosen) : tr("btn_start")}
       </Button>
-      <Button kind="danger" title={tr("tip_stop")} disabled>
+      <Button kind="danger" title={tr("tip_stop")} disabled={!running || stopping} onClick={() => void stopRun()}>
         {tr("btn_stop")}
       </Button>
       <span className="stretch" />

@@ -5,6 +5,7 @@ import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import type { Cue } from "../state/app";
 import type { Region } from "../waveform/model";
 import { PEAK_BINS, type MediaInfo, type Peaks } from "./commands";
+import { mockRun, NOT_MOCKED } from "./mock-run";
 
 /** 「開く…」で選んだことにするファイル。 */
 export const SAMPLE_PATHS = [
@@ -40,7 +41,7 @@ function rng(seed: number): () => number {
 const cache = new Map<string, Synth>();
 
 /** 合成した録音: 話している区間（2〜9 秒）と、間（0.3〜2.5 秒）が交互に続く。 */
-function synth(path: string): Synth {
+export function synth(path: string): Synth {
   const hit = cache.get(path);
   if (hit) return hit;
   const r = rng(hash(path));
@@ -77,7 +78,7 @@ function amp(sy: Synth, t: number): number {
 }
 
 /** [a, b) を bins 本に分け、それぞれの中の最大（Rust の compute_peaks・detail_peaks と同じ意味）。 */
-function peaksOf(sy: Synth, a: number, b: number, bins: number): number[] {
+export function peaksOf(sy: Synth, a: number, b: number, bins: number): number[] {
   const out: number[] = [];
   const span = (b - a) / bins;
   for (let i = 0; i < bins; i++) {
@@ -171,10 +172,13 @@ export function installMock(): void {
       case "plugin:window|set_title":
         document.title = String(args.value ?? "");
         return null;
-      default:
+      default: {
+        const value = mockRun(cmd, args); // 設定の保存・一括処理・カットの確認（mock-run.ts）
+        if (value !== NOT_MOCKED) return value;
         console.warn("[SnipSync] 偽物のバックエンドに無いコマンド:", cmd, args);
         return null;
+      }
     }
-  });
+  }, { shouldMockEvents: true });
   console.info("[SnipSync] 偽物のバックエンドで動いています（Tauri の外）");
 }

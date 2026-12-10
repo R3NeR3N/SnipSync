@@ -3527,7 +3527,11 @@ version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
+ "snipsync-autoeditor",
+ "snipsync-core",
  "snipsync-media",
+ "snipsync-pipeline",
+ "snipsync-whisper",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

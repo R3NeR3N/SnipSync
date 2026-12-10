@@ -3,6 +3,7 @@
 //
 // 処理の流れ（auto-editor・文字起こし）の状態は、snipsync-pipeline をつなぐときに、ここへ足す。
 import type { MediaInfo } from "../backend/commands";
+import type { CutPreview, RunResult } from "../backend/run-commands";
 import type { Lang } from "../i18n";
 import type { Region } from "../waveform/model";
 import { emptyLog, type LogState } from "./log";
@@ -43,6 +44,11 @@ export interface FileDoc {
   info: MediaInfo | null;
   wave: WaveState;
   cues: readonly Cue[];
+  /** カットの確認の結果（src/state/preview.ts）と、そのときの設定（同じ設定なら計算し直さない）。 */
+  preview?: CutPreview | null;
+  previewKey?: string;
+  /** 最後の処理の結果（src/state/run.ts。タイムライン・字幕ファイルの置き場、区間、字幕）。 */
+  run?: RunResult | null;
 }
 
 export type SettingsTab = "cut" | "subs" | "export";

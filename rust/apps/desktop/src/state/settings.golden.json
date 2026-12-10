@@ -1,0 +1,866 @@
+{
+ "normalize": [
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "margin",
+   "value": 0.5,
+   "result": 0.5
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "margin",
+   "value": 3,
+   "result": 2.0
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "margin",
+   "value": -1,
+   "result": 0.0
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "margin",
+   "value": "abc",
+   "result": 0.2
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "margin",
+   "value": null,
+   "result": 0.2
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "margin",
+   "value": "1.25",
+   "result": 1.25
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "margin",
+   "value": true,
+   "result": 1.0
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "threshold",
+   "value": 60,
+   "result": 50.0
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "threshold",
+   "value": 12.5,
+   "result": 12.5
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "speed",
+   "value": 1.0,
+   "result": 1.1
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "speed",
+   "value": 500,
+   "result": 100.0
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "speed",
+   "value": "3",
+   "result": 3.0
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "line_chars",
+   "value": 20.7,
+   "result": 20
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "line_chars",
+   "value": 99,
+   "result": 60
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "line_chars",
+   "value": -3,
+   "result": 0
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "line_chars",
+   "value": "15",
+   "result": 15
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "line_chars",
+   "value": "15.5",
+   "result": 20
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "line_chars",
+   "value": null,
+   "result": 20
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "export",
+   "value": "premiere",
+   "result": "premiere"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "export",
+   "value": "davinci",
+   "result": "resolve"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "cut_mode",
+   "value": "vad",
+   "result": "vad"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "cut_mode",
+   "value": "x",
+   "result": "threshold"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "silence",
+   "value": "speed",
+   "result": "speed"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "silence",
+   "value": 1,
+   "result": "cut"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "model",
+   "value": "medium",
+   "result": "medium"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "model",
+   "value": "large-v1",
+   "result": "small"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "speakers",
+   "value": "5",
+   "result": "5"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "speakers",
+   "value": "21",
+   "result": "auto"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "speakers",
+   "value": 3,
+   "result": "auto"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "language",
+   "value": "en",
+   "result": "en"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "language",
+   "value": "fr",
+   "result": "auto"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "srt",
+   "value": false,
+   "result": false
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "srt",
+   "value": 1,
+   "result": true
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "gpu",
+   "value": true,
+   "result": false
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "diarize",
+   "value": true,
+   "result": true
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "hotwords",
+   "value": "SnipSync",
+   "result": "SnipSync"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "hotwords",
+   "value": 12,
+   "result": "12"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "output_dir",
+   "value": "D:/out",
+   "result": "D:/out"
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "txt",
+   "value": 1,
+   "result": true
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "txt",
+   "value": 0,
+   "result": false
+  },
+  {
+   "caps": {
+    "whisper": true,
+    "cuda": false,
+    "sherpa": true
+   },
+   "name": "review",
+   "value": "",
+   "result": false
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "margin",
+   "value": 0.5,
+   "result": 0.5
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "margin",
+   "value": 3,
+   "result": 2.0
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "margin",
+   "value": -1,
+   "result": 0.0
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "margin",
+   "value": "abc",
+   "result": 0.2
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "margin",
+   "value": null,
+   "result": 0.2
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "margin",
+   "value": "1.25",
+   "result": 1.25
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "margin",
+   "value": true,
+   "result": 1.0
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "threshold",
+   "value": 60,
+   "result": 50.0
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "threshold",
+   "value": 12.5,
+   "result": 12.5
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "speed",
+   "value": 1.0,
+   "result": 1.1
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "speed",
+   "value": 500,
+   "result": 100.0
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "speed",
+   "value": "3",
+   "result": 3.0
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "line_chars",
+   "value": 20.7,
+   "result": 20
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "line_chars",
+   "value": 99,
+   "result": 60
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "line_chars",
+   "value": -3,
+   "result": 0
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "line_chars",
+   "value": "15",
+   "result": 15
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "line_chars",
+   "value": "15.5",
+   "result": 20
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "line_chars",
+   "value": null,
+   "result": 20
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "export",
+   "value": "premiere",
+   "result": "premiere"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "export",
+   "value": "davinci",
+   "result": "resolve"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "cut_mode",
+   "value": "vad",
+   "result": "vad"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "cut_mode",
+   "value": "x",
+   "result": "threshold"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "silence",
+   "value": "speed",
+   "result": "speed"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "silence",
+   "value": 1,
+   "result": "cut"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "model",
+   "value": "medium",
+   "result": "medium"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "model",
+   "value": "large-v1",
+   "result": "small"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "speakers",
+   "value": "5",
+   "result": "5"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "speakers",
+   "value": "21",
+   "result": "auto"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "speakers",
+   "value": 3,
+   "result": "auto"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "language",
+   "value": "en",
+   "result": "en"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "language",
+   "value": "fr",
+   "result": "auto"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "srt",
+   "value": false,
+   "result": false
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "srt",
+   "value": 1,
+   "result": false
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "gpu",
+   "value": true,
+   "result": true
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "diarize",
+   "value": true,
+   "result": false
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "hotwords",
+   "value": "SnipSync",
+   "result": "SnipSync"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "hotwords",
+   "value": 12,
+   "result": "12"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "output_dir",
+   "value": "D:/out",
+   "result": "D:/out"
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "txt",
+   "value": 1,
+   "result": true
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "txt",
+   "value": 0,
+   "result": false
+  },
+  {
+   "caps": {
+    "whisper": false,
+    "cuda": true,
+    "sherpa": false
+   },
+   "name": "review",
+   "value": "",
+   "result": false
+  }
+ ],
+ "formatG": [
+  [
+   8.0,
+   "8"
+  ],
+  [
+   1.1,
+   "1.1"
+  ],
+  [
+   2.5,
+   "2.5"
+  ],
+  [
+   100.0,
+   "100"
+  ],
+  [
+   3.14159265,
+   "3.14159"
+  ],
+  [
+   12.0,
+   "12"
+  ],
+  [
+   1.5e-05,
+   "1.5e-05"
+  ],
+  [
+   1234567.0,
+   "1.23457e+06"
+  ],
+  [
+   999999.5,
+   "1e+06"
+  ],
+  [
+   0.0001,
+   "0.0001"
+  ]
+ ]
+}

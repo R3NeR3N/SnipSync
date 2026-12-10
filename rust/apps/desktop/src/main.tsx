@@ -12,11 +12,19 @@ import { t } from "./i18n";
 import { installShortcuts } from "./shortcuts/dispatch";
 import { addPaths, log } from "./state/actions";
 import { appStore } from "./state/app";
+import { installClose } from "./state/close";
+import { initPrefs, logStartup } from "./state/prefs";
+import { installPreview } from "./state/preview";
+import { installRunEvents } from "./state/run";
 
 async function start(): Promise<void> {
   const mock = !inTauri();
   if (mock) (await import("./backend/mock")).installMock();
   if (mock || import.meta.env.DEV) (await import("./debug")).installDebug();
+  await initPrefs(); // 前回の設定・プリセット・言語・仕切り（窓を出す前に）
+  await installRunEvents();
+  installPreview();
+  if (!mock) await installClose();
 
   // 窓の題（言語を切り替えたら、題も替える）
   let title = "";
@@ -46,6 +54,7 @@ async function start(): Promise<void> {
     </StrictMode>,
   );
   log("log_welcome", "muted");
+  logStartup();
 }
 
 void start();

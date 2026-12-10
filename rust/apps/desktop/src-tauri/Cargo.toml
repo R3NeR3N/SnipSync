@@ -18,10 +18,13 @@ tauri = { version = "=2.13.0", features = [] }
 # 「開く…」の窓（Rust の側から開く。画面の側には、窓を開く権限を渡さない）
 tauri-plugin-dialog = "=2.9.0"
 serde = { version = "1.0.230", features = ["derive"] }
-snipsync-media = { path = "../../../crates/snipsync-media" }
-
-[dev-dependencies]
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }  # 既定の読み取りは、最後の 1 桁がずれることがある
+snipsync-media = { path = "../../../crates/snipsync-media" }
+# 処理の流れ（一括処理・カットの確認）と、その部品
+snipsync-pipeline = { path = "../../../crates/snipsync-pipeline" }
+snipsync-autoeditor = { path = "../../../crates/snipsync-autoeditor" }
+snipsync-core = { path = "../../../crates/snipsync-core" }
+snipsync-whisper = { path = "../../../crates/snipsync-whisper" }
 
 [lints]
 workspace = true

@@ -2,6 +2,7 @@
 // 動作の中身は actions の表（HANDLERS）。いまは「開く」と字幕の行の移動だけが本物で、ほかはスタブ（console に出すだけ）。
 import { openMedia, selectCue } from "../state/actions";
 import { appStore, currentDoc } from "../state/app";
+import { startRun } from "../state/run";
 import { findBinding, isBrowserKey, type ActionId, type FocusInfo, type KeyInput } from "./registry";
 
 /** 最後に動かしたショートカット（偽物のモードの確認用。window.__snipsyncDebug から読む）。 */
@@ -25,7 +26,8 @@ export const HANDLERS: Record<ActionId, () => void> = {
   openFolder: stub("openFolder"),
   save: stub("save"),
   saveAs: stub("saveAs"),
-  ctrlEnter: stub("ctrlEnter"), // 字幕の欄なら「分ける」、それ以外は「処理を開始」
+  // 字幕の欄なら「分ける」、それ以外は「処理を開始」
+  ctrlEnter: () => (focusInfo(document.activeElement).inReview ? HANDLERS.split() : void startRun()),
   playToggle: stub("playToggle"),
   faster: stub("faster"),
   slower: stub("slower"),

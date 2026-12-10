@@ -54,6 +54,7 @@ for (const lang of ["ja", "en"]) {
 
   // ファイルを開く（偽物の「開く…」は見本 2 件を返す）→ 区間と字幕を入れる
   await page.evaluate(() => window.__snipsyncDebug.loadSample());
+  await page.locator(".work-panel .legend").waitFor(); // カットの確認（偽物は約 0.5 秒）の結果: 凡例と短縮の結果
   await page.locator(".cue-row").nth(2).click();
   await shot(page, lang, "02-loaded");
 
@@ -87,6 +88,27 @@ for (const lang of ["ja", "en"]) {
   await shot(page, lang, "07-settings-export");
   await stabs.nth(0).click();
 
+  // 字幕をオフにすると、字幕の項目が押せなくなる（Python 版 settings_panel.py の sync）
+  await stabs.nth(1).click();
+  await page.locator(".settings-page .switch").first().click();
+  await shot(page, lang, "09-settings-srt-off");
+  await page.locator(".settings-page .switch").first().click();
+  await stabs.nth(0).click();
+
+  // プリセットを保存する（名前を聞く窓 → 一覧とログ）
+  await page.locator(".settings-panel > .row .btn").first().click();
+  await page.locator(".dialog input").fill(lang === "ja" ? "会議用" : "Meeting");
+  await shot(page, lang, "10-preset-dialog");
+  await page.locator(".dialog input").press("Enter");
+  await shot(page, lang, "11-preset-saved");
+
+  // 波形に効く設定を変える → 「設定が変わりました」の札 → 700ms 後に計算し直す
+  const dbg = (fn) => page.waitForFunction(fn, null, { timeout: 20000 });
+  await page.locator(".settings-page .seg").nth(1).getByRole("radio").nth(1).click(); // 無音を倍速に
+  await shot(page, lang, "12-preview-stale");
+  await dbg(() => !window.__snipsyncDebug.preview.get().busy && !window.__snipsyncDebug.preview.get().stale);
+  await shot(page, lang, "13-preview-updated");
+
   // ログを隠す（ボタンの文言が「ログ」に替わる）
   await page.locator(".statusbar .btn").last().click();
   await shot(page, lang, "08-log-hidden");
@@ -116,10 +138,36 @@ for (const lang of ["ja", "en"]) {
     summary.fps.zoomed20s = await page.evaluate(() => window.__snipsyncDebug.measure(3000, 20));
     summary.fps.zoomed5s_rate4 = await page.evaluate(() => window.__snipsyncDebug.measure(3000, 5, 4));
   }
+
+  // 一括処理: 2 件を選んで開始 → モデルの取得 → 文字起こし → 完了 → もう一度始めて停止
+  // （処理を始めると、そのファイルの字幕は作り直すので消える。Python 版と同じ。ショートカットの確認より後ろに置く）
+  const s = "window.__snipsyncDebug.store.get()";
+  const r = "window.__snipsyncDebug.run.get()";
+  await page.locator(".file-row").nth(1).click({ modifiers: ["Control"] });
+  await page.locator(".toolbar .btn-primary").click();
+  await dbg(`${s}.detail.text.includes("MB") && ${s}.detail.frac > 0.4`);
+  await shot(page, lang, "14-run-model");
+  await dbg(`${r}.index === 2 && ${s}.detail.frac > 0.3`);
+  await shot(page, lang, "15-run-transcribe");
+  await dbg(`!${r}.running`);
+  await shot(page, lang, "16-run-done");
+  await page.locator(".toolbar .btn-primary").click();
+  await dbg(`${r}.running && ${s}.detail.frac > 0.2`);
+  await page.locator(".toolbar .btn-danger").click();
+  await shot(page, lang, "17-run-stopping");
+  await dbg(`!${r}.running`);
+  await shot(page, lang, "18-run-stopped");
+  summary.run = summary.run ?? {};
+  summary.run[lang] = await page.evaluate(() => ({
+    statuses: window.__snipsyncDebug.store.get().files.map((f) => f.status),
+    cues: window.__snipsyncDebug.store.get().files.map((f) => f.cues.length),
+    lastOutDir: window.__snipsyncDebug.run.get().lastOutDir,
+    log: window.__snipsyncDebug.store.get().log.lines.slice(-6).map((l) => `${l.tag}: ${l.text}`),
+  }));
   await page.close();
 }
 
 await browser.close();
 await server.close();
 writeFileSync(join(out, "summary.json"), JSON.stringify(summary, null, 2));
-console.log(JSON.stringify({ out, shots: summary.shots.length, consoleErrors: summary.consoleErrors, shortcuts: summary.shortcuts, fps: summary.fps }, null, 2));
+console.log(JSON.stringify({ out, shots: summary.shots.length, consoleErrors: summary.consoleErrors, shortcuts: summary.shortcuts, fps: summary.fps, run: summary.run }, null, 2));

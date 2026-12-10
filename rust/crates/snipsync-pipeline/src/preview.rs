@@ -106,6 +106,11 @@ impl PreviewCache {
         Self::default()
     }
 
+    /// ほかで読み込み済みの path の音声（16kHz mono）で始める（画面が波形のために読んだものを使い回す）。
+    pub fn with_samples(path: &Path, samples: Arc<Vec<f32>>) -> Self {
+        Self { path: Some(path.to_path_buf()), samples: Some(samples) }
+    }
+
     /// 残っている音声（16kHz mono）。処理（[`crate::run::run_pipeline`]）にそのまま渡せる。
     pub fn samples_for(&self, path: &Path) -> Option<Arc<Vec<f32>>> {
         (self.path.as_deref() == Some(path)).then(|| self.samples.clone()).flatten()

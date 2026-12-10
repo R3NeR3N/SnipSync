@@ -6,7 +6,8 @@ import { HANDLERS } from "../shortcuts/dispatch";
 import { currentDoc, useApp } from "../state/app";
 import { playback, RATES } from "../state/playback";
 import { toFixedHalfEven } from "../util/py";
-import { fmtTimeStep, formatPrecise } from "../waveform/fmt";
+import { usePreview, runPreview } from "../state/preview";
+import { fmtTime, fmtTimeStep, formatPrecise } from "../waveform/fmt";
 import { GAINS, MIN_VIEW } from "../waveform/model";
 import { useWaveView, wave } from "../waveform/shared";
 import { Button } from "./controls";
@@ -116,7 +117,11 @@ export function WorkPanel() {
   const doc = useApp(currentDoc);
   useWaveView();
   const hasData = doc?.wave.kind === "ready";
-  const busy = doc?.wave.kind === "busy";
+  const previewBusy = usePreview((p) => p.busy);
+  const busy = doc?.wave.kind === "busy" || previewBusy;
+  // Python 版は、確認が終わるまで波形を出さない。こちらは波形を先に出すので、凡例・数字・ボタンの文言は「確認の結果があるか」で決める
+  const hasPreview = hasData && !!doc.preview;
+  const stats = hasPreview ? doc.preview?.stats : undefined;
   const [first, last] = wave.viewFraction();
   const [a, b] = wave.view();
   const zoomInfo = [
@@ -128,15 +133,20 @@ export function WorkPanel() {
   return (
     <section className="well work-panel">
       <div className="row gap12">
-        <span className="title" style={doc ? undefined : { color: "var(--dust)" }}>
+        <span className="title doc-name" title={doc?.name} style={doc ? undefined : { color: "var(--dust)" }}>
           {doc ? doc.name : tr("file_none")}
         </span>
-        {/* 短縮の結果（stats_line）は、処理の流れ（プレビュー）をつないだら出す */}
+        {stats ? (
+          <>
+            <span className="title mono">{`${fmtTime(stats.original)} → ${fmtTime(stats.result)}`}</span>
+            <span className="caption stats-text">{tr("stats_line", stats.savedPct, stats.cuts)}</span>
+          </>
+        ) : null}
         <span className="stretch" />
         <span className="warn">{busy ? tr("busy_preview") : ""}</span>
-        {hasData ? <Legend /> : null}
-        <Button title={tr("tip_preview")} disabled={!doc || busy} onClick={stub("preview")}>
-          {tr(hasData && doc.wave.kind === "ready" && doc.wave.data.regions.length ? "btn_preview_again" : "btn_preview")}
+        {hasPreview ? <Legend /> : null}
+        <Button title={tr("tip_preview")} disabled={!doc || previewBusy} onClick={runPreview}>
+          {tr(hasPreview ? "btn_preview_again" : "btn_preview")}
         </Button>
       </div>
       <Waveform />
