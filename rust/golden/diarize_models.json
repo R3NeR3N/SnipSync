@@ -1,0 +1,1875 @@
+{
+ "python": {
+  "faster_whisper": "1.2.1",
+  "sherpa_onnx": "1.13.8"
+ },
+ "scenarios": [
+  {
+   "name": "ja_two",
+   "speakers": 2,
+   "tail": 1.0,
+   "tracks": [
+    [
+     {
+      "voice": "Microsoft Haruka",
+      "rate": 0,
+      "text": "こんにちは。今日は、動画の無音を自動で切る方法について話します。",
+      "gap": 0.8
+     },
+     {
+      "voice": "Microsoft Ichiro",
+      "rate": 0,
+      "text": "よろしくお願いします。まず、どんな動画で使うことが多いですか。",
+      "gap": 0.9
+     },
+     {
+      "voice": "Microsoft Haruka",
+      "rate": 0,
+      "text": "講義の録画や、打ち合わせの記録が多いですね。話していない時間が、意外と長いんです。",
+      "gap": 0.6
+     },
+     {
+      "voice": "Microsoft Ichiro",
+      "rate": 0,
+      "text": "なるほど。切りすぎて、言葉の頭が欠けることはありませんか。",
+      "gap": 1.2
+     },
+     {
+      "voice": "Microsoft Haruka",
+      "rate": 0,
+      "text": "前後に少し余白を残すので、たいていは大丈夫です。",
+      "gap": 0.5
+     },
+     {
+      "voice": "Microsoft Ichiro",
+      "rate": 0,
+      "text": "字幕も、切ったあとの音声に合わせて作るんですよね。",
+      "gap": 1.5
+     },
+     {
+      "voice": "Microsoft Haruka",
+      "rate": 0,
+      "text": "はい。だから、字幕の時刻がずれません。",
+      "gap": 0.4
+     },
+     {
+      "voice": "Microsoft Ichiro",
+      "rate": 0,
+      "text": "それは便利ですね。ありがとうございました。",
+      "gap": 0.7
+     }
+    ]
+   ],
+   "kind": "wav",
+   "samples_len": 872448,
+   "samples_fnv": "04aee01d1ca95a27",
+   "python": {
+    "speech": [
+     [
+      0.892,
+      1.732
+     ],
+     [
+      2.428,
+      3.076
+     ],
+     [
+      3.26,
+      6.852
+     ],
+     [
+      8.412,
+      10.308
+     ],
+     [
+      11.036,
+      11.652
+     ],
+     [
+      11.9,
+      14.532
+     ],
+     [
+      15.932,
+      17.092
+     ],
+     [
+      17.276,
+      19.364
+     ],
+     [
+      20.06,
+      21.572
+     ],
+     [
+      21.756,
+      23.172
+     ],
+     [
+      25.148,
+      25.988
+     ],
+     [
+      26.716,
+      27.684
+     ],
+     [
+      27.932,
+      30.788
+     ],
+     [
+      31.996,
+      34.244
+     ],
+     [
+      34.492,
+      36.132
+     ],
+     [
+      38.364,
+      39.172
+     ],
+     [
+      39.42,
+      42.564
+     ],
+     [
+      43.74,
+      44.164
+     ],
+     [
+      44.828,
+      45.476
+     ],
+     [
+      45.692,
+      47.524
+     ],
+     [
+      48.924,
+      50.34
+     ],
+     [
+      51.132,
+      52.804
+     ]
+    ],
+    "chunks": [
+     [
+      0,
+      21,
+      99999.0
+     ],
+     [
+      21,
+      58,
+      1.0
+     ],
+     [
+      58,
+      67,
+      99999.0
+     ],
+     [
+      67,
+      212,
+      1.0
+     ],
+     [
+      212,
+      246,
+      99999.0
+     ],
+     [
+      246,
+      315,
+      1.0
+     ],
+     [
+      315,
+      325,
+      99999.0
+     ],
+     [
+      325,
+      442,
+      1.0
+     ],
+     [
+      442,
+      472,
+      99999.0
+     ],
+     [
+      472,
+      587,
+      1.0
+     ],
+     [
+      587,
+      596,
+      99999.0
+     ],
+     [
+      596,
+      701,
+      1.0
+     ],
+     [
+      701,
+      748,
+      99999.0
+     ],
+     [
+      748,
+      786,
+      1.0
+     ],
+     [
+      786,
+      795,
+      99999.0
+     ],
+     [
+      795,
+      930,
+      1.0
+     ],
+     [
+      930,
+      954,
+      99999.0
+     ],
+     [
+      954,
+      1090,
+      1.0
+     ],
+     [
+      1090,
+      1145,
+      99999.0
+     ],
+     [
+      1145,
+      1283,
+      1.0
+     ],
+     [
+      1283,
+      1306,
+      99999.0
+     ],
+     [
+      1306,
+      1331,
+      1.0
+     ],
+     [
+      1331,
+      1339,
+      99999.0
+     ],
+     [
+      1339,
+      1432,
+      1.0
+     ],
+     [
+      1432,
+      1462,
+      99999.0
+     ],
+     [
+      1462,
+      1516,
+      1.0
+     ],
+     [
+      1516,
+      1528,
+      99999.0
+     ],
+     [
+      1528,
+      1590,
+      1.0
+     ],
+     [
+      1590,
+      1635,
+      99999.0
+     ]
+    ],
+    "turns_auto": [
+     [
+      0.9422187805175781,
+      1.6847188472747803,
+      1
+     ],
+     [
+      2.477843761444092,
+      6.7134690284729,
+      1
+     ],
+     [
+      8.46846866607666,
+      10.240344047546387,
+      0
+     ],
+     [
+      11.100969314575195,
+      14.459094047546387,
+      0
+     ],
+     [
+      15.960968971252441,
+      19.28534507751465,
+      1
+     ],
+     [
+      20.09534454345703,
+      23.08222007751465,
+      1
+     ],
+     [
+      25.225345611572266,
+      25.93409538269043,
+      0
+     ],
+     [
+      26.72722053527832,
+      30.692846298217773,
+      0
+     ],
+     [
+      32.05971908569336,
+      35.99159240722656,
+      1
+     ],
+     [
+      38.421592712402344,
+      42.471595764160156,
+      0
+     ],
+     [
+      43.754093170166016,
+      44.05784606933594,
+      1
+     ],
+     [
+      44.88471984863281,
+      47.39909362792969,
+      1
+     ],
+     [
+      48.917842864990234,
+      50.23409652709961,
+      0
+     ],
+     [
+      51.14534378051758,
+      52.73159408569336,
+      0
+     ]
+    ],
+    "turns_n": [
+     [
+      0.9422187805175781,
+      1.6847188472747803,
+      1
+     ],
+     [
+      2.477843761444092,
+      6.7134690284729,
+      1
+     ],
+     [
+      8.46846866607666,
+      10.240344047546387,
+      0
+     ],
+     [
+      11.100969314575195,
+      14.459094047546387,
+      0
+     ],
+     [
+      15.960968971252441,
+      19.28534507751465,
+      1
+     ],
+     [
+      20.09534454345703,
+      23.08222007751465,
+      1
+     ],
+     [
+      25.225345611572266,
+      25.93409538269043,
+      0
+     ],
+     [
+      26.72722053527832,
+      30.692846298217773,
+      0
+     ],
+     [
+      32.05971908569336,
+      35.99159240722656,
+      1
+     ],
+     [
+      38.421592712402344,
+      42.471595764160156,
+      0
+     ],
+     [
+      43.754093170166016,
+      44.05784606933594,
+      1
+     ],
+     [
+      44.88471984863281,
+      47.39909362792969,
+      1
+     ],
+     [
+      48.917842864990234,
+      50.23409652709961,
+      0
+     ],
+     [
+      51.14534378051758,
+      52.73159408569336,
+      0
+     ]
+    ],
+    "embeddings": [
+     [
+      1,
+      "0eaa753b0dae93bc5c0444bcdc779bbdd5f263bd7c6770bd71b0743db7a78e3d34ddc13c049bc8bb4b18d4bdc706373d75bae2bc232682bc1693f1bd27769fbd3e78f43d7eb3dc3daaa510bd9c706b3dedd6183c48291ebdff81e63ddef97c3c805bb5bdd1a3ffbc86bae0bdfbba50bcb036203bb780133c36315abdb945503da60252bd21fe05be827b87bca519113c6a774cbdfb0a01be5cabde3d9b3b0cbdf79ea73bc8da6a3c2e7b79bca264313da0b3993c7f313f3b11cf673ca28e8ebd4536593da7aa86bd964eba3c6ab1f53b0177cc3c333a333d9b5e8b3dc0a6a73dddfa3dbb51a0aabde01c17bd02254f3d78560abd149715bed3a023bc1751c53da1166b3cb8d9723c2f7cd33d660f443c491f8abd7670b0bc9c00733dc0eb483ed5219b3d801c0b3e83a487bdde7590bd856afabc4039113e1fb691bdf7a22fbd23ad5a3d22f7cd3c9402143ea2a2fc3db17b563dac1b58bdb033a7bccc34f23d865063bdd362a3bc6dd3833dec84ec3df38c9a3d95bc82bd7a54a9bdd586823d462de03bf3fb40bc05e0043e53f6e2bb0486333e61c8013e24e08f3d676527bc6a67a63de4d0c03d17d6883d06830dbe7839b83d0fc1cabbb97f0dbddaf405beb4255cbd7579103ddd0a903de9c1cd3d9fbdd73d8202893dfd6a803ce80ebe3c93ed6fbdccff373cc999bbbb468e77bd7b748c3c6eaa313e89ef81be6011bfbd13e53c3dd02d923dbbcfe1bd5a4df8bcf49b81bc7701dfbbbf284bba99a517bd65fffebcb695d9bc29c5853c91a399bdfafa86bc1234bebc4dacffbd92f9bdbdc22d45bbd7edce3c4132f7bd88d7f13d02a2a33da15c7fbc52b497bd833e413dcf11953c74759b3db44c09be32d486bc4d17183dfa0a833de004803d26990d3ec22d0c3d83e579bdc81e7abd487b1fbd5ece53bd2af972bd6e605c3dc1b8183d63af153dca5fa1bb12f4e43dddfa643dd8f71a3d570efebb1e24ccbcbf49cdbde7b80cbdd5b4a6bdf7748abdb043603c2768303c22bdddbddde9123c8d9190bc818523bd627c9ebd9729673cd98b363dddfcb83d3ec15cbc3091813d62b4a73c"
+     ],
+     [
+      0,
+      "d3a9ce3dcc1b383d19acbd3dc151943d855b07be3e57c0bd78330a3dc400fb3c9da8d7bcf87c6c3d7684b0bdb83b8f3db60f95bda8257ebd1211cb3d7979bcbcbec1bb3b63139dbda3df3a3d7a3e993ddab1183c850e93bd7bc1603d6ff04a3d8b40debdbe20bebc6d48eebdd74a92bd8cdd873d3fe5d83d1ca80bbe2a7965bd2d8c7f3c225a78be49eaeb3cb3d10ebe672f2e3c4b3d793d44c0303e8cb1f23df4f07a370deb923db01d2639648d6f3d92f2bdbd9281f8bcd86ade3cf23eccbd096d143e4b285bbdaafb163ceb2c93bcab9ad53da16e953d3bb0fe3c43ab2cbd8ef63b3d7bdffcbde3e39a3df259c4bcc1f40fbdae3da8bdeb25f2bce8250dbc74a8413d663a6f3d74a9e6bb91c3293d0545f93bdc74b5bda26e983c1d94de3d7269f7bd9bde773d037903bd2c16153ef7c319bd6a4bff3cb12a8bbc7934f03c03ed163e8dba573df2c0c23df679b6bb8424863d01e558bd5b2c83bc1c0d4e3d2d41c1bba603763c65419a3d5f68fe3cafed843dadf284bdc0add6bcda0ec03d465b553df88e783c2098c23c587ae7bd8c3681bd54fa0bbdc163283eae441fbd7fe4c63b4349a4bb0ebebfbd31ccf5bd93a9c7bcb420b9bcf42bcc3c2b771dbdbe0d073c6c6c99bc0dc761bd678a413df5cd063bc15ef7bd382aae3d61f2e9bde6fd1ebdfb19a13b1cec0a3c1bf6d43dbc1648bd32e7e13d0a4d96bc550c273dc3a0463ce801563dd256cabd5afb513d5380b63cdcc3b0bcc9b0bebc7c2fc2bd242119be9511e3bd46f629bddd87ecbd124e723c063bd5bc7c1e44bd6c4936bd6b894c3b371b4d3def7bd53d0486d73d21ab1f3dea6226bd36dbb8bd013a29bde43165bc45aeb43c4a3ef6bd7ae3453dd97a15bdf7dfa2bdfb9943bdaa113e3e04de903c6cb1da3cfeb7d7bcf45794bd5770e13ce9cd8ebd4117393dccb0c83dd2a5463d58c6e8bda1fa6a3dedf94fbc14cfe83dd57fbfbc1c861d3de4651abc6ac0453dfe1b44bd398f18bddd8e82bd95c1b7bd11d1c53cbcdc0cbd47eb973c979f7abcf4880f3d71ddabbd95a7203e3a5445bd7dcd863d8e7b2dbd83f90ebc"
+     ]
+    ],
+    "merged": [
+     [
+      0.9422187805175781,
+      1.6847188472747803,
+      1
+     ],
+     [
+      2.477843761444092,
+      6.7134690284729,
+      1
+     ],
+     [
+      8.46846866607666,
+      10.240344047546387,
+      0
+     ],
+     [
+      11.100969314575195,
+      14.459094047546387,
+      0
+     ],
+     [
+      15.960968971252441,
+      19.28534507751465,
+      1
+     ],
+     [
+      20.09534454345703,
+      23.08222007751465,
+      1
+     ],
+     [
+      25.225345611572266,
+      25.93409538269043,
+      0
+     ],
+     [
+      26.72722053527832,
+      30.692846298217773,
+      0
+     ],
+     [
+      32.05971908569336,
+      35.99159240722656,
+      1
+     ],
+     [
+      38.421592712402344,
+      42.471595764160156,
+      0
+     ],
+     [
+      43.754093170166016,
+      44.05784606933594,
+      1
+     ],
+     [
+      44.88471984863281,
+      47.39909362792969,
+      1
+     ],
+     [
+      48.917842864990234,
+      50.23409652709961,
+      0
+     ],
+     [
+      51.14534378051758,
+      52.73159408569336,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "en_two",
+   "speakers": 2,
+   "tail": 0.8,
+   "tracks": [
+    [
+     {
+      "voice": "Microsoft David",
+      "rate": 0,
+      "text": "Good morning. Today we will look at how the silence remover works.",
+      "gap": 0.6
+     },
+     {
+      "voice": "Microsoft Zira",
+      "rate": 0,
+      "text": "Thanks. Could you start with the voice activity detector?",
+      "gap": 1.0
+     },
+     {
+      "voice": "Microsoft David",
+      "rate": 0,
+      "text": "Sure. It looks at short windows of audio and decides whether someone is speaking.",
+      "gap": 0.5
+     },
+     {
+      "voice": "Microsoft Zira",
+      "rate": 0,
+      "text": "And what happens with very short pauses between words?",
+      "gap": 0.9
+     },
+     {
+      "voice": "Microsoft David",
+      "rate": 0,
+      "text": "Pauses shorter than a fraction of a second are kept, so the speech does not sound choppy.",
+      "gap": 1.3
+     },
+     {
+      "voice": "Microsoft Zira",
+      "rate": 0,
+      "text": "That makes sense. Thank you for explaining.",
+      "gap": 0.6
+     }
+    ]
+   ],
+   "kind": "wav",
+   "samples_len": 557040,
+   "samples_fnv": "9b463f8e345b3cc0",
+   "python": {
+    "speech": [
+     [
+      0.636,
+      1.444
+     ],
+     [
+      2.172,
+      4.996
+     ],
+     [
+      6.78,
+      7.588
+     ],
+     [
+      8.028,
+      10.5
+     ],
+     [
+      11.676,
+      12.26
+     ],
+     [
+      12.924,
+      16.9
+     ],
+     [
+      18.492,
+      21.604
+     ],
+     [
+      23.676,
+      26.532
+     ],
+     [
+      26.748,
+      28.932
+     ],
+     [
+      30.236,
+      31.428
+     ],
+     [
+      31.868,
+      33.38
+     ]
+    ],
+    "chunks": [
+     [
+      0,
+      13,
+      99999.0
+     ],
+     [
+      13,
+      49,
+      1.0
+     ],
+     [
+      49,
+      59,
+      99999.0
+     ],
+     [
+      59,
+      156,
+      1.0
+     ],
+     [
+      156,
+      197,
+      99999.0
+     ],
+     [
+      197,
+      321,
+      1.0
+     ],
+     [
+      321,
+      344,
+      99999.0
+     ],
+     [
+      344,
+      374,
+      1.0
+     ],
+     [
+      374,
+      382,
+      99999.0
+     ],
+     [
+      382,
+      513,
+      1.0
+     ],
+     [
+      513,
+      549,
+      99999.0
+     ],
+     [
+      549,
+      654,
+      1.0
+     ],
+     [
+      654,
+      704,
+      99999.0
+     ],
+     [
+      704,
+      874,
+      1.0
+     ],
+     [
+      874,
+      901,
+      99999.0
+     ],
+     [
+      901,
+      1007,
+      1.0
+     ],
+     [
+      1007,
+      1044,
+      99999.0
+     ]
+    ],
+    "turns_auto": [
+     [
+      0.7228437662124634,
+      1.431593894958496,
+      0
+     ],
+     [
+      2.174093723297119,
+      4.958468914031982,
+      0
+     ],
+     [
+      6.814718723297119,
+      7.439094066619873,
+      1
+     ],
+     [
+      8.04659366607666,
+      10.425969123840332,
+      1
+     ],
+     [
+      11.725343704223633,
+      12.21471881866455,
+      0
+     ],
+     [
+      12.923469543457031,
+      16.838470458984375,
+      0
+     ],
+     [
+      18.525970458984375,
+      21.512845993041992,
+      1
+     ],
+     [
+      23.70659637451172,
+      28.88722038269043,
+      0
+     ],
+     [
+      30.25409507751465,
+      33.27471923828125,
+      1
+     ]
+    ],
+    "turns_n": [
+     [
+      0.7228437662124634,
+      1.431593894958496,
+      0
+     ],
+     [
+      2.174093723297119,
+      4.958468914031982,
+      0
+     ],
+     [
+      6.814718723297119,
+      7.439094066619873,
+      1
+     ],
+     [
+      8.04659366607666,
+      10.425969123840332,
+      1
+     ],
+     [
+      11.725343704223633,
+      12.21471881866455,
+      0
+     ],
+     [
+      12.923469543457031,
+      16.838470458984375,
+      0
+     ],
+     [
+      18.525970458984375,
+      21.512845993041992,
+      1
+     ],
+     [
+      23.70659637451172,
+      28.88722038269043,
+      0
+     ],
+     [
+      30.25409507751465,
+      33.27471923828125,
+      1
+     ]
+    ],
+    "embeddings": [
+     [
+      0,
+      "53350dbcfc06193ed85ebdbd4e53fcbc7b0358bdfc2193bda5fb77bd95048b3dd9a5033d2afed2bc72c8363c2e43e33b7a71223c1f4ccfbd830b833ca2b302bd59558c3d54b996bd574a833dcb5a86bd6c51be3cb2907f3cad7f703d21c6eebcb299bfbc7476c5bda27f35be898f7fbd42069d3d68454fbca6c49abd61d2b13de927a1bb079998bd0392a13cbbc3ca3d723667bd597eeabdff425a3c4d4b333e1545c8bc59589e3cb20476bd1eb7b23df8ac74bcd5922ebd51e5753ce2f6febd1435cdbc11072dbdb58fe6bcc28cf63c2fab593ce06509bd505200bce76cdbbc7829f6bc93435cbe409f05bc06f7a4bd3491dd3d9e6154bd5620063b0bb5bb3c1e87453c288b993b69ce83bdd5919b3d214960bd93a63d3d80e9763d2689be3da805a83d859a923dd4aca93c3eefd93cfb3dcd3d85891cbb803ca3bdf31d923d3525143c08068cbdc770a4bb47fd78bd99399ebb41f819bca8c0e03d69a2d73c99109dbbc848e5bc8ad4523c2e4843bd56f1cc3dcb8958be3f1eb03d1a85eebd61defdbb61ce38bd3b5b9f3da6a763bcda60ba3d865841be064249b94be2c0bd88901d3cb05700bcac5b6cbd6a7909bdbdf3a73c92cee33c2c4fe33c4ad2c63ca85f35be515c4a3c5647693b0f50103c5daf50bccf90983d49d792bdd9f6b9bd0d91c5bdae7fe4badc4e31be37a64fbc87c627be95ee833dd34144bda4c2cdbc38bcd4bc6e7b443dc7070e3cfb63a3bc64d4d6bb16d7ed3dcea061bdea3886bd2a5a7bbc2b056abd80af79bdf5e5683df85453bd2237babc6a4b8dbce0252d3d59dec63da9adc53d3df19fbc3ce6093ef6bcee3c62a1d7bd070ac6bda2840fbe2f9c4e3c47889c3d9264a8bda2ec193c08ecd9bd0d557bbdf83b7b3d3e98d63d34e3153efb5b5c3d318f07bd9dc2ccbd92637d3d6af28fbdc89863bd173a403d204c86bd48be81bd62bcd7bc887c453d1d956ebd7f32dfbd8daf76bdce9b55b9a1cd77bd2302863de596b33b9719f1bd893debbc343317be641aa3bcc26a2cbbcb7b1a3da82678bdc07ddcbcce4af7bdbe552e3dff80a43dc38e9fbd4627b5bd"
+     ],
+     [
+      1,
+      "ad3dde3c8f5dcfbd4ea3fe3d3e22033e613f04be426b20beb8eafb3cf068263ef257dabc4167a1bd294022bc3be7273ec82179bce4d85ebd0a5be6bd7b4b273ed10ba33d46bb97bc86d945bdfe3349bdde57fd3c980aef3a8db318bcd16fd63cd88655bd419aedbd0b20f9bdbf52663d435a96bd813eaa3df02506bd3754cf3d536b103e936820bd2f35d0bc454606bdf8d005be23f694bdcdfa5b3c133eac3cdd4119bd20d9203d69e4403d4326083d617346bb63dcc93d4ca4abbc70808bbd14cef1bb47481fbd273a563d7cf0c43c85dacdbdca0d123c6406d2bd3f05d5bd5f1e68bd2dcdf0bd0993b2bdb56dc03c3d8ba9bdad1fabbd57e081bd7b849c3db7e88f3d6e11efbc23cdc0bce103f0bdbf14bdbd15209dbd36773ebd32aa9e3c320fe9bcded4803d179a803d41ae583d8e9112bcaa45273e1f4615be7e812ebc76b6b23d270a31bae4f7d53ad7fa843d1fa7debdeb4df93c4cad073daac621bcc84d3f3ece9282bd07ed6a3daa7099bdb25a4e3b0c9f503d94d85dbc453f463df5ab08bdb91d4d3ceb5468bc174015bcddd9b83dfc703dbccfb965bba57498bccbdd9c3d7f04a83d1fdffebc3a247dbdc2a80b3ea563313d6d490d3dfb87013dc5729ebcddbeb73c57fa90bdc7da303d6851d4bdaba56fbd2e2d4ebd6c44afbc0bff593c8671f83c630b9c3cf70c2dbd088e1cbd80e8bb3cb46bffbdc71ab4bc50d5af3c72fde53d25cb023d8eaea03c603de1bcb72109bce547803d751178bdaa6adabcf00dfcbcf53889bd3944e3bd64064a3d5f44e3bdf3905fbdab560e3cc90d9bbb7e66173e577998bdd0765abda6dd1cbdf19d6fbcf3873cbd4b9f8bbd37a5dcbc680e0c3d7872d5bcdda30a3c1f4ffb3d64df13bd287635bc321d113dd8f60a3e031c5dbda337973cc834c2bd6f03adbb01e21cbdf4fac5bdcdc8dd3d38ac983a864bf5bde3c6993da774d73d09b0f23c821f69bdb0eca73a8d138fbdebd0673da9ede5bdc5a5dfbdbc597abd71f3443bb11226bc624511bd8c86973da6f901bd8251e2bdcb274fbd372bbbbcea77863c1738f5bddb3341be809bb9bc"
+     ]
+    ],
+    "merged": [
+     [
+      0.7228437662124634,
+      1.431593894958496,
+      0
+     ],
+     [
+      2.174093723297119,
+      4.958468914031982,
+      0
+     ],
+     [
+      6.814718723297119,
+      7.439094066619873,
+      1
+     ],
+     [
+      8.04659366607666,
+      10.425969123840332,
+      1
+     ],
+     [
+      11.725343704223633,
+      12.21471881866455,
+      0
+     ],
+     [
+      12.923469543457031,
+      16.838470458984375,
+      0
+     ],
+     [
+      18.525970458984375,
+      21.512845993041992,
+      1
+     ],
+     [
+      23.70659637451172,
+      28.88722038269043,
+      0
+     ],
+     [
+      30.25409507751465,
+      33.27471923828125,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "name": "mixed_three",
+   "speakers": 3,
+   "tail": 1.2,
+   "tracks": [
+    [
+     {
+      "voice": "Microsoft Sayaka",
+      "rate": 0,
+      "text": "それでは、三人で進め方を確認しましょう。",
+      "gap": 0.5
+     },
+     {
+      "voice": "Microsoft Mark",
+      "rate": 0,
+      "text": "Sounds good. I will share the latest numbers first.",
+      "gap": 0.7
+     },
+     {
+      "voice": "Microsoft Ayumi",
+      "rate": 0,
+      "text": "お願いします。先月より、処理の時間は短くなりましたか。",
+      "gap": 0.15
+     },
+     {
+      "voice": "Microsoft Mark",
+      "rate": 0,
+      "text": "Yes, about thirty percent faster on long recordings.",
+      "gap": 1.1
+     },
+     {
+      "voice": "Microsoft Sayaka",
+      "rate": 0,
+      "text": "いいですね。話者の分け方は、どうでしたか。",
+      "gap": 0.6
+     },
+     {
+      "voice": "Microsoft Ayumi",
+      "rate": 0,
+      "text": "声の近い人が、ときどき同じ人として扱われます。",
+      "gap": 0.2
+     },
+     {
+      "voice": "Microsoft Mark",
+      "rate": 0,
+      "text": "We can merge small labels into a similar large one, but only when the voices are close.",
+      "gap": 0.9
+     },
+     {
+      "voice": "Microsoft Sayaka",
+      "rate": 0,
+      "text": "わかりました。次回までに、もう少し試してみます。",
+      "gap": 1.4
+     },
+     {
+      "voice": "Microsoft Ayumi",
+      "rate": 0,
+      "text": "では、今日はここまでにしましょう。",
+      "gap": 0.5
+     }
+    ]
+   ],
+   "kind": "wav",
+   "samples_len": 845200,
+   "samples_fnv": "368b824d1865a26c",
+   "python": {
+    "speech": [
+     [
+      0.604,
+      1.412
+     ],
+     [
+      1.692,
+      4.516
+     ],
+     [
+      5.916,
+      6.82
+     ],
+     [
+      7.196,
+      9.284
+     ],
+     [
+      10.076,
+      11.428
+     ],
+     [
+      12.124,
+      13.252
+     ],
+     [
+      13.5,
+      16.292
+     ],
+     [
+      18.044,
+      21.508
+     ],
+     [
+      22.748,
+      23.716
+     ],
+     [
+      24.444,
+      26.18
+     ],
+     [
+      26.396,
+      27.492
+     ],
+     [
+      28.444,
+      29.956
+     ],
+     [
+      30.204,
+      33.284
+     ],
+     [
+      34.876,
+      39.652
+     ],
+     [
+      41.692,
+      42.82
+     ],
+     [
+      43.548,
+      44.612
+     ],
+     [
+      44.828,
+      46.852
+     ],
+     [
+      48.06,
+      48.612
+     ],
+     [
+      48.828,
+      50.98
+     ]
+    ],
+    "chunks": [
+     [
+      0,
+      12,
+      99999.0
+     ],
+     [
+      12,
+      141,
+      1.0
+     ],
+     [
+      141,
+      171,
+      99999.0
+     ],
+     [
+      171,
+      285,
+      1.0
+     ],
+     [
+      285,
+      296,
+      99999.0
+     ],
+     [
+      296,
+      349,
+      1.0
+     ],
+     [
+      349,
+      358,
+      99999.0
+     ],
+     [
+      358,
+      495,
+      1.0
+     ],
+     [
+      495,
+      535,
+      99999.0
+     ],
+     [
+      535,
+      651,
+      1.0
+     ],
+     [
+      651,
+      676,
+      99999.0
+     ],
+     [
+      676,
+      717,
+      1.0
+     ],
+     [
+      717,
+      727,
+      99999.0
+     ],
+     [
+      727,
+      831,
+      1.0
+     ],
+     [
+      831,
+      847,
+      99999.0
+     ],
+     [
+      847,
+      1005,
+      1.0
+     ],
+     [
+      1005,
+      1040,
+      99999.0
+     ],
+     [
+      1040,
+      1196,
+      1.0
+     ],
+     [
+      1196,
+      1245,
+      99999.0
+     ],
+     [
+      1245,
+      1291,
+      1.0
+     ],
+     [
+      1291,
+      1300,
+      99999.0
+     ],
+     [
+      1300,
+      1412,
+      1.0
+     ],
+     [
+      1412,
+      1436,
+      99999.0
+     ],
+     [
+      1436,
+      1535,
+      1.0
+     ],
+     [
+      1535,
+      1584,
+      99999.0
+     ]
+    ],
+    "turns_auto": [
+     [
+      0.6215937733650208,
+      4.485969066619873,
+      1
+     ],
+     [
+      5.987843990325928,
+      9.210968971252441,
+      0
+     ],
+     [
+      10.139094352722168,
+      11.320343971252441,
+      1
+     ],
+     [
+      12.18096923828125,
+      16.247844696044922,
+      1
+     ],
+     [
+      18.087221145629883,
+      21.462221145629883,
+      0
+     ],
+     [
+      22.795345306396484,
+      23.655969619750977,
+      1
+     ],
+     [
+      24.465970993041992,
+      27.402219772338867,
+      1
+     ],
+     [
+      28.482221603393555,
+      33.207218170166016,
+      1
+     ],
+     [
+      34.945343017578125,
+      39.585968017578125,
+      0
+     ],
+     [
+      41.745967864990234,
+      42.74159622192383,
+      1
+     ],
+     [
+      43.58534622192383,
+      46.757843017578125,
+      1
+     ],
+     [
+      48.107845306396484,
+      50.85847091674805,
+      1
+     ]
+    ],
+    "turns_n": [
+     [
+      0.6215937733650208,
+      4.485969066619873,
+      1
+     ],
+     [
+      5.987843990325928,
+      9.210968971252441,
+      0
+     ],
+     [
+      10.139094352722168,
+      11.320343971252441,
+      2
+     ],
+     [
+      12.18096923828125,
+      16.247844696044922,
+      2
+     ],
+     [
+      18.087221145629883,
+      21.462221145629883,
+      0
+     ],
+     [
+      22.812219619750977,
+      23.655969619750977,
+      2
+     ],
+     [
+      24.482845306396484,
+      27.402219772338867,
+      2
+     ],
+     [
+      28.482221603393555,
+      33.207218170166016,
+      2
+     ],
+     [
+      34.945343017578125,
+      39.585968017578125,
+      0
+     ],
+     [
+      41.745967864990234,
+      42.74159622192383,
+      1
+     ],
+     [
+      43.58534622192383,
+      45.964717864990234,
+      1
+     ],
+     [
+      45.964717864990234,
+      46.757843017578125,
+      2
+     ],
+     [
+      48.107845306396484,
+      50.85847091674805,
+      2
+     ]
+    ],
+    "embeddings": [
+     [
+      1,
+      "04a2e63d2ccc95bded11a93d6c8c203c74dfb4bc897db4bbf1e0b1bcdb82313e8ec7923df1bc51bcf2f504bd75f91c3e5bb3babc300888bd7f2597bdd8c4b63a49a9b03db071453d611443bdb8791eba07bbc83de3c6b2bc19f3113ecbb4873dce0d68bd745695bdf24e21bec6bd33bbd5a30d3d290df93c06c08a3cff6dc93da7de32bdad5de6bd2686903c2bafb7bd93bc0bbd0b6a03be735d353d968aef3dd0a0b7bdc7298bbdf56ea6bc6847bd3dde29063cc90da73d1f80c7bb3064b0bc00e6233db3077e3da52dcf3cfbc704be30ec93bd3d20703d4dd6d3bcff56b63c74fb573d57ca35bdbe65b9bd22cfb9bce36bc5bdb753e53cd3c620bd6e11193e02b9233d6fb77bbd9abc1a3e19fe983d593d7abd343907beb8e6583d4cfb093e8e6bcb3a1d56113e05312cbd03fddc3dafd40e3d3efd5e3e773c4dbc3c92eebd5d7bf33d48de2c3d6383693ded42e23d9797463c3e58563d5bab233c349f973d2c96e03c1f5d033d1d9b073dc8c0a03d00467ab97bbb023c941a02bcbbcaa43dfb6a37bd8298f9bc8a582e3db6b11abd41e8103e733ce43df4bf32bb32e61bbd2c4affbc86d8293daa4af93b2b5556bdf38240bdfc58b0bb1ba9993ddabd02be9f9080bdad0d933d923b783c55dcb33d9e281e3cdaac58bd04e7cebc8a4b8b3b13a8a7bd2ebfb93bdc599f3d2d1d033d1d3e9fbd5d5bab3d2daa1bbebb9905bd8ce13bbd859db63c3008ff3ae86a823c951383bd816b753de2af033c927ca83be11cb6bd0de9a5bdcc80febc6ba4a0bdd1b1dd3c34af6bbd834d30be34b882bd410b2fbc333b0cbdc5ec67bd1597bf3c11b042bd703b90bdd739a2bdb94b81bba064bbbded01753d0fd835be6b973f3dfdb9fcbc547185bde0bf5d3dd353ed3d2eec24bd7188043d39251cbe051920bd40880abd2bd9293c3d51793dad3de23d1540ba3de29a3c3d7cac2a3e9bbd1e3d6738763d8eba8e3cffc615bcc24a04bb1c09d33a0aed63bda65007bdaa5d6a3d823d483b66c7b03c782b46bdeb3b493d7200273df02ff4bd2c14253d60fd593c57b6943c80caa1bbec69ab3c9a874cbd"
+     ],
+     [
+      0,
+      "8b7d22bed18e7dbcb96259bdf6dd053e87c6403de2e8613d715c61bd150e49bd40c39cbc3968a73c7594a4bc17ec443d32f8bbbcd63af1bde6038cbdf4778dbcfa50f13d4749a1bd6fe7bc3d75af9c3dfedefabc450194bde30ffe3bd4d8a73d16435d3d79ad9d3c71e607be2607b3bcf79996bd8e7ca5bd156ad33da9fc273e5633fe3cb52b8abd10e9bcbc96e874bdcd0dc1bc418728bcee1d17bc6d80bf3de994343dc371a93ca7df9c3bf673023ec1c150bd021a4dbc267ad43c92a771bd9ab8b1bd90fcd13c5e325fbd69971d3a65604abd01a96f3df27c153d517c68bd6694993cce8d8dbdb854ba3c00d0c83a2daffebdb4db0c3dfe1682bd56e6223e485fe7ba860ad7bd984e4cbde6fc363d8415a0bba5c9dd3ca0e666bbc8e82c3e0d67ed3d29deb33dcb56f03c9136f43b5f02e6bdf176f03c78da3ebdda65d93b114599bcb474febcd99fdbbbf56e80bcbfa01abc32a1ab3caa554c3c10d6f2bcba51b4bd307c893d8a53173bafb8a93d75a5243e24b82fbd0a2e9d3d408f973df2c7a4bc7bcdbebd5af64a3ba810febccf3c133ee1108f3cfdad4f3cddd9083d32bb25be6aa8a23c84b0bbbd1a0245bed1bea3bc2fae4fbd61df2dbd86262e3c8a3ebbbd3e36643d82f8c8bd874c303b744e20bd22d435bd1d0f4b3c84e23ebd4c820ebc7ea001bdda82abbdc8debb3c3713fbbd3b037d3df19c7fbdcea6f43c14fcdcbdcb1ad83d462d1f3c02bcf1bd5711c23ce6a89e3dd523e63d07da57bdc2c7d8bddd889fbda7ee46bd1a06bd3d7654ba3d3045b5bd7f58893c76f59d3d3991533db743bd3d79d1003b72c61d3e463fd03df9d0003d0317eebd8a84f53b7774b0bd97948dbd6f7d21bd7e352c3d92474e3d85989abdb6924fbc8b002d3ed4d56dbd4230dabdd2c47abdea31f9bcaa06aebdd3d0d93b3bc4a8bdf661fe3d50013abe848239bdbae751bc0e127f3b260d103d5d7b4cbd4aa83f3da79069bd16cb8ebbe7cf9fbc096370bdf467b5bc9117b53c6828953d492a08bed632f43df4b9edbc1b07553dd8a0b53c21f76f3db8031f3ce682153d5210a9bdaf71283c"
+     ]
+    ],
+    "merged": [
+     [
+      0.6215937733650208,
+      4.485969066619873,
+      1
+     ],
+     [
+      5.987843990325928,
+      9.210968971252441,
+      0
+     ],
+     [
+      10.139094352722168,
+      11.320343971252441,
+      1
+     ],
+     [
+      12.18096923828125,
+      16.247844696044922,
+      1
+     ],
+     [
+      18.087221145629883,
+      21.462221145629883,
+      0
+     ],
+     [
+      22.795345306396484,
+      23.655969619750977,
+      1
+     ],
+     [
+      24.465970993041992,
+      27.402219772338867,
+      1
+     ],
+     [
+      28.482221603393555,
+      33.207218170166016,
+      1
+     ],
+     [
+      34.945343017578125,
+      39.585968017578125,
+      0
+     ],
+     [
+      41.745967864990234,
+      42.74159622192383,
+      1
+     ],
+     [
+      43.58534622192383,
+      46.757843017578125,
+      1
+     ],
+     [
+      48.107845306396484,
+      50.85847091674805,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "name": "two_tracks",
+   "speakers": 2,
+   "tail": 1.0,
+   "tracks": [
+    [
+     {
+      "voice": "Microsoft Ichiro",
+      "rate": 0,
+      "text": "こちらは一本目のマイクです。少し長めに話してみます。",
+      "gap": 0.5
+     },
+     {
+      "voice": "Microsoft Ichiro",
+      "rate": 0,
+      "text": "別々のトラックに録った声も、ちゃんと拾えるでしょうか。",
+      "gap": 4.0
+     },
+     {
+      "voice": "Microsoft Ichiro",
+      "rate": 0,
+      "text": "最後に、もう一度だけ話します。",
+      "gap": 3.5
+     }
+    ],
+    [
+     {
+      "voice": "Microsoft Zira",
+      "rate": 0,
+      "text": "This is the second microphone, recorded on its own track.",
+      "gap": 4.2
+     },
+     {
+      "voice": "Microsoft Zira",
+      "rate": 0,
+      "text": "Both tracks are mixed before the detector looks at them.",
+      "gap": 4.5
+     }
+    ]
+   ],
+   "kind": "mka",
+   "samples_len": 390240,
+   "samples_fnv": "c4a2a8533aacfae0",
+   "python": {
+    "speech": [
+     [
+      0.604,
+      2.788
+     ],
+     [
+      3.612,
+      7.684
+     ],
+     [
+      10.684,
+      15.812
+     ],
+     [
+      19.548,
+      20.324
+     ],
+     [
+      20.572,
+      22.66
+     ]
+    ],
+    "chunks": [
+     [
+      0,
+      12,
+      99999.0
+     ],
+     [
+      12,
+      90,
+      1.0
+     ],
+     [
+      90,
+      102,
+      99999.0
+     ],
+     [
+      102,
+      237,
+      1.0
+     ],
+     [
+      237,
+      315,
+      99999.0
+     ],
+     [
+      315,
+      480,
+      1.0
+     ],
+     [
+      480,
+      580,
+      99999.0
+     ],
+     [
+      580,
+      686,
+      1.0
+     ],
+     [
+      686,
+      731,
+      99999.0
+     ]
+    ],
+    "turns_auto": [
+     [
+      0.6384687423706055,
+      5.819093704223633,
+      0
+     ],
+     [
+      4.283468723297119,
+      7.60784387588501,
+      1
+     ],
+     [
+      10.746594429016113,
+      15.08346939086914,
+      0
+     ],
+     [
+      12.872843742370605,
+      15.724719047546387,
+      1
+     ],
+     [
+      19.538471221923828,
+      22.626596450805664,
+      0
+     ]
+    ],
+    "turns_n": [
+     [
+      0.6384687423706055,
+      5.819093704223633,
+      0
+     ],
+     [
+      4.283468723297119,
+      7.60784387588501,
+      1
+     ],
+     [
+      10.746594429016113,
+      15.08346939086914,
+      0
+     ],
+     [
+      12.872843742370605,
+      15.724719047546387,
+      1
+     ],
+     [
+      19.538471221923828,
+      22.626596450805664,
+      0
+     ]
+    ],
+    "embeddings": [
+     [
+      0,
+      "ece0f83d23f8773df823233d68e0153dcc26aabdc878cabdab4e56b9c700c83c8b073cbd4082183d934e86bd6d67773dc20cad3c5cc08abc4cd7f73d5ce811bd466b673dc8c966bd3fac143c7ad6733d629b773b1a9eb8bd7b3dc43d45b5d23da0d71cbe7186d1bcc6bfe0bd8d8a4fbddb7eb73defa6033e1a6a1ebe5e1057bd2f4fdd3cbf838cbe01c5cf3c08f611bebc97aabca55e793d4ac4ff3d806ac83d87d10c3c69f4963d4585983cc36b933daaa80cbda67e0dbd56d7373d1ce812be3161033e9af7adbd4eafa33c319e5abcc54fe33c74bc4a3ddc83853c2f9d8dbdaf10ed3c439bd7bddb13813d17a3ee3b4ce08abd6527aebd3b831bbd91e15e3b9564ec3c57e9d63cc317ea3a076f8e3d03dcce3c80afa1bda655b53a0eb6973daf95c0bdb661193d48ed80bc5873283ee03f1cbd4852233d9b1958bda357333ce07c053ea6abc03be515e83d995feb3b35ff5b3d7a642abd8cece9bcbe80c43d3acd01bcdfe9a8bc13096f3dc8762e3cd12c933dab948bbd627c51bd22dade3de945b33dfb26aa3cf6b5103d4d78c8bdbdedecbce9903dbd4167063ea412013b3495a6bc4cd01d3d6ba997bd887c0bbe83b4b5bcd08847bde8ef923db9c84abdbfa7343ce3e0233da8aaf7bcfa63273d773d4abdeb3410beccb8393d7124f3bd7928cebc06e5b6bca57fd9bcce7cf33df2a99dbd645b023e71c804bdd288f7bb5b92ab3c46dfaa3db562bbbda83a913d048f97bb89c677bccd19153df68c99bd3e56ebbd74e5bbbd7f86b9bd2639d5bd71b426bb98914dbd57e59cbdaaa830bda11ca83cc221333d95277d3d3961893d0277863dbe4675bc1059c7bdc59d9fbcf65899bd3ff4e0bb7e7908be339a693d8782e8bcd872fdbd6ab6aabc89440e3e2a5a543d11a29fba1777cd3bad105cbdf384913d2a3f86bd5aae493d0ab8fe3d9f01423d7736debd29189c3c070d4a3dbc2ae53d00ce22bca4ccd23cff5ed2bb8a7b553dfd4113bd565b46bde50898bd35fa9fbd22af253cb2dde43beb1663bb4e6bacbc546f2e3db38d9cbd459e273e0544efbcbdb96d3d90a80dbd2ed0f3bc"
+     ],
+     [
+      1,
+      "8ef2973c24190cbe0083d23d8054103e8b93e6bd431900bef727a5bc25ca3c3e1340f3ba0fba81bd7f7c2cbdfa88283e109c483c25fd45bdf597fdbd159a123e6da98e3d14d689bc1f5e04bda02744bc7a10a43c8e6442bdfcc3f3bcc650943d32e34abd21900cbeede33abee893913dbee167bdf221843d777e55bcd2a00a3ec08e0c3eb4661abd5d87ddbcbc570cbda034ecbd6accb4bc150a983ce505a23d20d6f9bcc1350bbcd194a23d9ab30e3d4b915fbcaab0003e8e098f3ba3fb93bdd97d223ca80539bdb1ad213d5ff8273d5316c5bdc58a1ebdf7e79ebda26dacbdacc005bdee38b1bda2e18ebd5f5ba83cb77a99bd5cd8c4bd469482bd3935e93dc3ee553d45264dbd0436823b3131d8bd193ca5bdcadcc6bd4f663fbdd1bde33c86ba4bbc3277e73d6728a53d6205003d682946bd52bd293ec0e5fcbd778019bb6c7fb43d891e10bd1857afbc4e866f3d1edfe0bdfd339b3d062d993c1070ff3ce0ac333eb83e93bccdcba33d048197bd4f8c673d914e323d08bbbe3caed5553c2f7e3fbd8c73aa3ce31f51bd90dd31bc73e2cd3dc63e9bbcbe3dcb3c0324dabca757a43d780a773d35edcb3b4e8888bd3faccb3d1fd7343d2d9e023ccf584b3ddb41c43cd167523b6acb5fbd7a08fdbc639c0bbe834262bd76b2d43ba18a5cbd9ad4e03cc007243ceae58e3dbd4b15bdd35452bd7138083d8c35c2bd5dea623b3642623c9b3c173eabb5143db6919bbb8e0b25bd944a02bda2979fbc01d539bd5804afba711b5ebc89d89ebdd361b8bd0cef673d1a71d0bd5dbb90bda4e0d3bc2f278abc28b00a3e296f87bd35aa84bdbbf035bdfb612e3cd3f2c3bda646babd607fe4bcbccc273d0a791bbdf9ed01bc6ae0cc3dd98954bdc22815bcd8e32c3daab7fe3dfb8403bdbf0d19bb555e4ebdf1cf91bc1a202dbce39f9fbdcd1cbe3dbe308ebc8c40b7bd504b8e3db1f4ab3d4bcfa43d2a06f5bc347e0b3c2ae9433c44c3493dc004aabde111a6bd1ae9acbd7347e63a28e927bdec283ebdf5c9af3df714fb3c5851c9bd40e2b1bdbfc163bb4bfcf8bc57c2bcbd5eee4fbe244e0bbb"
+     ]
+    ],
+    "merged": [
+     [
+      0.6384687423706055,
+      5.819093704223633,
+      0
+     ],
+     [
+      4.283468723297119,
+      7.60784387588501,
+      1
+     ],
+     [
+      10.746594429016113,
+      15.08346939086914,
+      0
+     ],
+     [
+      12.872843742370605,
+      15.724719047546387,
+      1
+     ],
+     [
+      19.538471221923828,
+      22.626596450805664,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "short_words",
+   "speakers": 2,
+   "tail": 0.6,
+   "tracks": [
+    [
+     {
+      "voice": "Microsoft Haruka",
+      "rate": 0,
+      "text": "はい。",
+      "gap": 0.7
+     },
+     {
+      "voice": "Microsoft David",
+      "rate": 0,
+      "text": "Yes.",
+      "gap": 0.35
+     },
+     {
+      "voice": "Microsoft Haruka",
+      "rate": 0,
+      "text": "ええ。",
+      "gap": 0.25
+     },
+     {
+      "voice": "Microsoft David",
+      "rate": 0,
+      "text": "OK.",
+      "gap": 1.0
+     },
+     {
+      "voice": "Microsoft Haruka",
+      "rate": 0,
+      "text": "そうですね。",
+      "gap": 0.12
+     },
+     {
+      "voice": "Microsoft David",
+      "rate": 0,
+      "text": "Right.",
+      "gap": 0.5
+     },
+     {
+      "voice": "Microsoft Haruka",
+      "rate": 0,
+      "text": "うん。",
+      "gap": 2.0
+     },
+     {
+      "voice": "Microsoft David",
+      "rate": 0,
+      "text": "Sure, no problem at all.",
+      "gap": 0.3
+     },
+     {
+      "voice": "Microsoft Haruka",
+      "rate": 0,
+      "text": "ありがとうございます。",
+      "gap": 0.6
+     }
+    ]
+   ],
+   "kind": "wav",
+   "samples_len": 322640,
+   "samples_fnv": "a0679bab88323e83",
+   "python": {
+    "speech": [
+     [
+      0.764,
+      1.188
+     ],
+     [
+      2.204,
+      2.82
+     ],
+     [
+      3.708,
+      4.196
+     ],
+     [
+      5.852,
+      6.468
+     ],
+     [
+      7.26,
+      8.132
+     ],
+     [
+      9.276,
+      9.86
+     ],
+     [
+      12.508,
+      12.964
+     ],
+     [
+      13.98,
+      14.532
+     ],
+     [
+      14.716,
+      16.036
+     ],
+     [
+      17.404,
+      18.916
+     ]
+    ],
+    "chunks": [
+     [
+      0,
+      17,
+      99999.0
+     ],
+     [
+      17,
+      42,
+      1.0
+     ],
+     [
+      42,
+      60,
+      99999.0
+     ],
+     [
+      60,
+      91,
+      1.0
+     ],
+     [
+      91,
+      105,
+      99999.0
+     ],
+     [
+      105,
+      132,
+      1.0
+     ],
+     [
+      132,
+      170,
+      99999.0
+     ],
+     [
+      170,
+      200,
+      1.0
+     ],
+     [
+      200,
+      212,
+      99999.0
+     ],
+     [
+      212,
+      250,
+      1.0
+     ],
+     [
+      250,
+      272,
+      99999.0
+     ],
+     [
+      272,
+      302,
+      1.0
+     ],
+     [
+      302,
+      369,
+      99999.0
+     ],
+     [
+      369,
+      395,
+      1.0
+     ],
+     [
+      395,
+      413,
+      99999.0
+     ],
+     [
+      413,
+      487,
+      1.0
+     ],
+     [
+      487,
+      516,
+      99999.0
+     ],
+     [
+      516,
+      573,
+      1.0
+     ],
+     [
+      573,
+      604,
+      99999.0
+     ]
+    ],
+    "turns_auto": [
+     [
+      2.275343656539917,
+      2.7478437423706055,
+      0
+     ],
+     [
+      3.7603437900543213,
+      4.080968856811523,
+      1
+     ],
+     [
+      5.92034387588501,
+      6.375968933105469,
+      0
+     ],
+     [
+      7.304093837738037,
+      8.01284408569336,
+      1
+     ],
+     [
+      9.345969200134277,
+      9.750968933105469,
+      0
+     ],
+     [
+      13.935969352722168,
+      15.960968971252441,
+      0
+     ],
+     [
+      17.412220001220703,
+      18.76222038269043,
+      1
+     ]
+    ],
+    "turns_n": [
+     [
+      2.275343656539917,
+      2.7478437423706055,
+      0
+     ],
+     [
+      3.7603437900543213,
+      4.080968856811523,
+      1
+     ],
+     [
+      5.92034387588501,
+      6.375968933105469,
+      0
+     ],
+     [
+      7.304093837738037,
+      8.01284408569336,
+      1
+     ],
+     [
+      9.345969200134277,
+      9.750968933105469,
+      0
+     ],
+     [
+      13.935969352722168,
+      15.960968971252441,
+      0
+     ],
+     [
+      17.412220001220703,
+      18.76222038269043,
+      1
+     ]
+    ],
+    "embeddings": [
+     [
+      0,
+      "b6a5b5bdf693c73d854425be216c0abe64f015bef6459ebd2488d8bcb258ad3cac62813de8245abde9036ebd832562bda33506bdc136a7bdbc626c3ce2eecabcaa95563c697868bd7bed1c3d15aeb9bd2da8a43d40dd763cef32e33cbbe95f3dee3be1bbc57389bd331372bd73f13dbe1ceb9bbc9e5640bd6bfb17bd8b7db03d12a604bdb56995bdb87058b8e364dc3d31b83abdb28291bdd7786cbd9fd7223eeacf243c3b9ef73c2f7e84bd752d243ef6dd1f3c99a866bd27ffc9bbd33008be2973ddbcdd23a9bc13dfa8bd297586bc1fd225bd8727503da33806bc194765bd3017173c08823abe80ff993c04103a3c3493b63d7905d0bd850bab3c86fc883c7f280d3c8ce190bc44badbbc50cc43bc9428bebc57fffa3c8e6f323d74fcbf3dd15d0b3eab4de23d80fb813d2f2cabbc464ed33d7031953dc669a2bd3607af3c70b13bbcc06cd8bbb6b523bddf6cc6bd4ab4f8bcf18377bc19fbee3db445843c84c2efbc39d268bda40a55bda40f86bc0189623d55b348bee743d23d67368bbd23d0b53bd4e86e3c5bddc83d0fa28ebd5c24c8bbaa0eb8bda8ce683d1b32c9bdc3d604bd09cf903ca33470bdef0d23bd0dcb423d52ec6a3c65b0463d177823bb96b601be7d2c80bdcd16213d4e689b3dfe670fbb2c50ff3c660210bd8bc51ebe5a82bdbd9d937a3d53a212be8670babd658505be74495b3db37c51bd97759dbac5d20dbd3fe2d23c0f5e16bc2641b7bb08135abc630cb53d0a40f73ce91db3bd645d3dbddead61bc89962dbde8c1f0bcdd0b363c22714d3dcc55c33a9455ef3dee5e823d16d99e3d511c43bd127da43d67b5403d8db400be4f027bbda729c5bc264ccc3c4ba1be3deae2b9bdc54bd2bcfe2e01be3335903be05bb03d94c8123e133cac3df3c0ac3d05a8273dad0a2fbeca8435bdd2f69dbd7ddd69bd5642293cb8a9d9bd2e774fbd1f784a3cdefc4dbdb1368e3c287ea2bdb55641bdc0083ebc6e6708bd74288d3db341e13bcffaadbd0588ccbd611f66bdc93f37bc3a98ac3a14b74cbcbacf9abde0eaeb3c3feae6bd7e234a391a5bcc3da332d1bd2ffe11be"
+     ],
+     [
+      1,
+      "e6db373b94b8bf3bba08a23dd37888bc583895bd37d75dbd570bc53d9a41893d5027063dc86a643cffa0aabd64ed7f3dbfeaacbdead78cbda37bccbde7ac5dbd567c093e8feedf3d294481bd621e863db4f6023d319f1dbdfc35c33d78d9573b931de9bd5099edbc397889bd9c8d2c3b5ba9a9bc998c383c09bd7dbda0931a3ca8566cbd808d12bef6727abda65f453d6bee0bbdebec4abd5803123e3ac459bdb05b8c3cf912cbbc1bb7733dc9a93f3c90ae913d5090513d4d8fcc3ab9686bbd90123a3d6dd496bdc716123d8c9525bd47875a3dbfa0033c53da193e22df8a3dd6eb29bce11bd4bd924e13bdfd4a143d7451a1bd244b8dbd0822a1bc228fa63dca1ba33db4f795bc3622af3d29d723bcbd142dbd8136b13ccc0a8f3d3d4f153e19d246ba9bf0e93dfed1b7bd03ac01be7a90ac3c8cddf33da613a7bd3ea177bd3c9da03df3a7b73d2b96133efa5b053eb75a783df5c197bc1cbe5ebd521f043eefa6e6bcf54d7fbdddc1483d3495f63d472b903d4c44c1bdfe18e2bdbd55bb3c964022bd4a1577bcc347b33d95f12f3c122b473ee53e443ee08ff83de1848e3ccf13023ec703b23c5aebb23c27dfb8bd0f710c3dbc77c9bbcc5978bd608ed2bc624930bd4f53403de21c293dba1a983d4ff0ca3de2e3a03d1b8fa33d7200c43c8a04a6bbc7eb1abdb181c039a75326bd041f933dff0ced3d2db142beecc978bc8ee77cbc56cd643de523b1bd0bd14c3b86a6b9bb7faba13cd403e4bc1bf5053d503bcb3ce2a23fbc62d6ec3bf6b4a6bda0b3ae3a6b53a6bd25992fbe1842f1bd4565a3bbb9e88d3d96b908bd650b823d4371843dce5588bd40c2b2bd30bcd03c8e96bc3ddc18813db008ffbd495fe4bcd2d1823d9d4ab83d204cd5bc190f2e3e9dda423d6cef55bdce8063bd3a2644bddeaa3fbd060e33bd77bc2abab792e73c82576e3d4ad2c2bbb68f0b3e7ddda73cce9cd03d6299023d9e7708bdb0a2cabdc83bd3bd617389bc6ad6c6bd8c1241bc4faaffbc873a2dbd5c79223d5e1ab33c252358bc482b90bc29e989bb91cebabcedb27e3dc7dbc5bdc484f53bef959bbb"
+     ]
+    ],
+    "merged": [
+     [
+      2.275343656539917,
+      2.7478437423706055,
+      0
+     ],
+     [
+      3.7603437900543213,
+      4.080968856811523,
+      1
+     ],
+     [
+      5.92034387588501,
+      6.375968933105469,
+      0
+     ],
+     [
+      7.304093837738037,
+      8.01284408569336,
+      1
+     ],
+     [
+      9.345969200134277,
+      9.750968933105469,
+      0
+     ],
+     [
+      13.935969352722168,
+      15.960968971252441,
+      0
+     ],
+     [
+      17.412220001220703,
+      18.76222038269043,
+      1
+     ]
+    ]
+   }
+  }
+ ]
+}
