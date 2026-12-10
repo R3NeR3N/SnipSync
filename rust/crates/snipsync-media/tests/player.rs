@@ -60,6 +60,17 @@ fn edited_audio_length_and_segments() {
     assert_eq!(s, [(0.0, 2.0, 1.0), (2.0, 5.0, 1.0), (5.0, 6.0, 2.0)]);
 }
 
+/// build は、元の音に chunks を当てる（render_cut_audio）。等速の区間は、元の音がそのまま並ぶ。
+#[test]
+fn build_renders_the_cut_audio_from_the_source() {
+    let src: Vec<f32> = (0..10 * SR as usize).map(|i| i as f32 / 10_000.0).collect();
+    let built = EditedAudio::build(&src, &chunks(), TB, SR);
+    let hand = make_audio();
+    assert_eq!(built.segments(), hand.segments());
+    assert_eq!(built.samples().len(), hand.samples().len());
+    assert_eq!(built.samples()[..5000], hand.samples()[..5000]);
+}
+
 #[test]
 fn cut_points_are_real_cuts_and_speed_changes_only() {
     assert_eq!(make_audio().cut_points(), [2.0, 5.0]);

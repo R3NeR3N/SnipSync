@@ -73,6 +73,16 @@ impl EditedAudio {
         Self::new(samples, sr, segments_from_chunks(chunks, tb))
     }
 
+    /// 元の音（sr・mono）に chunks を当てて作る。Python 版の `EditedAudio.build`。
+    pub fn build(source: &[f32], chunks: &[Chunk], tb: f64, sr: u32) -> Self {
+        Self::from_rendered(
+            crate::audiocut::render_cut_audio(source, chunks, tb, sr),
+            chunks,
+            tb,
+            sr,
+        )
+    }
+
     pub fn samples(&self) -> &[f32] {
         &self.samples
     }
