@@ -175,13 +175,14 @@ def write_transcripts(cues, base_path, *, title: str, want_txt: bool, want_md: b
     from pathlib import Path
     base = Path(base_path)
     written = []
+    # with_suffix は名前の最後の「.」以降を拡張子と見なす（録画 2026.10.04 → 録画 2026.10.txt）ので使わない。
     if want_txt:
-        p = base.with_suffix(".txt")
+        p = base.with_name(base.name + ".txt")
         p.write_text(cues_to_txt(cues, timestamps=timestamps, speakers=speakers, ui_lang=ui_lang, reading=reading),
                      encoding="utf-8")
         written.append(p)
     if want_md:
-        p = base.with_suffix(".md")
+        p = base.with_name(base.name + ".md")
         p.write_text(cues_to_md(cues, title=title, timestamps=timestamps, speakers=speakers,
                                 ui_lang=ui_lang, reading=reading), encoding="utf-8")
         written.append(p)
