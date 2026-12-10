@@ -101,6 +101,7 @@ def test_output_ext_for_media_and_timelines():
 def test_hotwords_normalization():
     assert pl._hotwords("SnipSync, DaVinci\nResolve、 ") == "SnipSync, DaVinci, Resolve"
     assert pl._hotwords("  ,\n ") is None
+    assert pl._hotwords("全角，カンマ") == "全角, カンマ"          # 日本語入力のままの「，」でも区切る
 
 
 # ── コマンド組み立て ────────────────────────────────────────────────────────────
