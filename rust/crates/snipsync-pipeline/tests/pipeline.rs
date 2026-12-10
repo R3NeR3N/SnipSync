@@ -415,8 +415,24 @@ fn media_export_has_no_export_flag_and_keeps_the_extension() {
     assert_eq!(o.res.timeline_path, Some(out.join("input_snipsynced.mp4")));
     let cmd = &tools.cmds()[0];
     assert!(!cmd.contains(&"--export".to_string()) && !cmd.contains(&"-an".to_string()));
-    // handoff §6 の 6: H.264 のメディアには -vprofile high
+    // handoff §6 の 6: H.264 のメディアには -vprofile high（コーデックを読めないときは、拡張子で決める）
     assert_eq!(cmd[cmd.iter().position(|a| a == "-vprofile").unwrap() + 1], "high");
+}
+
+/// test_media_export_pins_the_profile_only_for_h264_sources
+/// auto-editor は入力と同じコーデックで書き出す。HEVC・MPEG-4 に high を渡すと必ず失敗する（実測）。
+#[test]
+fn media_export_pins_the_profile_only_for_h264_sources() {
+    for (codec, pinned) in [("h264", true), ("hevc", false), ("mpeg4", false)] {
+        let tmp = TempDir::new();
+        let (inp, out) = dirs(&tmp);
+        let tools = FakeTools { video_codec: Some(codec.into()), ..FakeTools::default() };
+        let mut p = base_params();
+        p.export = Export::Media;
+        let o = run(&inp, &out, &p, &tools, &mut FakeEngines::new(Script::default()));
+        assert!(o.res.ok, "{codec}");
+        assert_eq!(tools.cmds()[0].contains(&"-vprofile".to_string()), pinned, "{codec}");
+    }
 }
 
 /// test_out_stem_renames_outputs
@@ -1160,9 +1176,10 @@ fn transcript_names_keep_the_part_after_a_dot() {
     assert!(o.res.extra_paths.iter().all(|p| p.exists()));
 }
 
-/// 字幕を書く繰り返しの途中で停止すると、結果は「字幕なし」なのに、途中までの .srt が残る（Python 版と同じ）。
+/// test_stop_while_writing_the_srt_leaves_no_partial_file
+/// 字幕を書く繰り返しの途中で停止したら、結果は「字幕なし」で、書きかけの .srt も残さない。
 #[test]
-fn python_bug_stop_while_writing_the_srt_leaves_a_partial_file() {
+fn stop_while_writing_the_srt_leaves_no_partial_file() {
     let tmp = TempDir::new();
     let (inp, out) = dirs(&tmp);
     let tools = FakeTools { fps: Some(10.0), v1: v1(&[(0, 60, 1.0)]), ..FakeTools::default() };
@@ -1197,7 +1214,7 @@ fn python_bug_stop_while_writing_the_srt_leaves_a_partial_file() {
         None,
     );
     assert!(res.stopped && res.srt_path.is_none());
-    assert_eq!(read(&out.join("input.srt")), "1\r\n00:00:00,000 --> 00:00:01,000\r\n一\r\n\r\n");
+    assert!(!out.join("input.srt").exists(), "書きかけの .srt が残っている");
 }
 
 // ── handoff §6 の不変条件 ─────────────────────────────────────────────────────────

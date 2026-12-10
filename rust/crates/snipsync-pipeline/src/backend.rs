@@ -40,6 +40,8 @@ pub trait Tools: Sync {
     fn probe_duration(&self, path: &Path) -> Option<f64>;
     /// 映像の解像度。
     fn probe_resolution(&self, path: &Path) -> Option<(u32, u32)>;
+    /// 映像のコーデック名（"h264"・"hevc" など。映像が無い・読めなければ None）。
+    fn probe_video_codec(&self, path: &Path) -> Option<String>;
     /// 全音声ストリームを sr の mono にして足したもの（Python 版 `decode_mix`）。
     fn decode_mix(&self, path: &Path, sr: u32) -> Result<Vec<f32>, String>;
     /// 声のある区間（秒。16kHz mono。Python 版 `detect_speech`）。モデルを取るときは on_log で知らせる。
@@ -99,6 +101,10 @@ impl Tools for RealTools {
 
     fn probe_resolution(&self, path: &Path) -> Option<(u32, u32)> {
         snipsync_media::probe::probe_resolution(path)
+    }
+
+    fn probe_video_codec(&self, path: &Path) -> Option<String> {
+        snipsync_media::probe::probe_video_codec(path)
     }
 
     fn decode_mix(&self, path: &Path, sr: u32) -> Result<Vec<f32>, String> {

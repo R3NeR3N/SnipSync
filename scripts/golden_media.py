@@ -3,7 +3,7 @@
     .venv\\Scripts\\python.exe scripts/golden_media.py        # → rust/golden/media.json
 
 対象は core/waveform.py・core/audiocut.py の全部、core/autoeditor.py の PyAV を使う探査（_probe_fps_av・
-probe_duration・probe_resolution）、core/vad.py の decode_mix。突き合わせは
+probe_duration・probe_resolution・probe_video_codec）、core/vad.py の decode_mix。突き合わせは
 rust/crates/snipsync-media/tests/golden_media.rs。
 
 表し方:
@@ -31,7 +31,12 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from snipsync.core import autoeditor  # noqa: E402
 from snipsync.core.audiocut import render_cut_audio, write_wav  # noqa: E402
-from snipsync.core.autoeditor import CUT_SPEED, probe_duration, probe_resolution  # noqa: E402
+from snipsync.core.autoeditor import (  # noqa: E402
+    CUT_SPEED,
+    probe_duration,
+    probe_resolution,
+    probe_video_codec,
+)
 from snipsync.core.vad import decode_mix  # noqa: E402
 from snipsync.core.waveform import chunk_regions, compute_peaks, preview_stats  # noqa: E402
 
@@ -228,6 +233,14 @@ MEDIA = [
     ("cover.mp3", sine(44100, "0.5*sin(2*PI*440*t)") + ["-f", "lavfi", "-i", "testsrc2=s=32x32:d=0.04"]
      + ["-map", "0", "-map", "1", "-frames:v", "1", "-c:a", "libmp3lame", "-c:v", "png",
         "-disposition:v", "attached_pic"]),
+    # 映像のコーデック名（probe_video_codec）を確かめる。HEVC は LGPL 版にある libkvazaar（x265 は無い）。
+    # この版の kvazaar は AVX2 の処理で落ちる（0xC0000005）ので、cpuid=0 で SIMD を使わない
+    ("hevc.mp4", ["-f", "lavfi", "-i", f"testsrc2=s=64x48:r=30:d={D}", "-c:v", "libkvazaar",
+                  "-kvazaar-params", "cpuid=0"]),
+    ("vp9.webm", ["-f", "lavfi", "-i", f"testsrc2=s=64x48:r=30:d={D}", "-c:v", "libvpx-vp9", "-threads", "1"]),
+    ("av1.mkv", ["-f", "lavfi", "-i", f"testsrc2=s=64x48:r=30:d={D}", "-c:v", "libaom-av1", "-cpu-used", "8",
+                 "-threads", "1"]),
+    ("prores.mov", ["-f", "lavfi", "-i", f"testsrc2=s=64x48:r=30:d={D}", "-c:v", "prores_ks"]),
 ]
 
 
@@ -251,7 +264,8 @@ def media_cases() -> list:
                 count = len(c.streams.audio)
             case = {"name": name, "args": [*args, *BITEXACT], "fnv": fnv1a(first), "audio_streams": count,
                     "fps": autoeditor._probe_fps_av(path), "duration": probe_duration(path),
-                    "resolution": list(probe_resolution(path) or []) or None}
+                    "resolution": list(probe_resolution(path) or []) or None,
+                    "video_codec": probe_video_codec(path)}
             rates = [16000] + ([48000, 44100] if name in ("stereo48k.wav", "video_aac.mp4") else [])
             case["mix"] = {str(sr): [int(v) for v in np.round(decode_mix(path, sr).astype(np.float64) * 32768)]
                            for sr in rates}

@@ -409,6 +409,12 @@ impl Run<'_> {
         }
 
         // 1. auto-editor でカットする
+        // -vprofile high は H.264 の入力にだけ付ける（commands::media_video_args。PITFALLS 2026-12-11）
+        let video_codec = if is_media && !self.audio_only {
+            self.tools.probe_video_codec(self.inp)
+        } else {
+            None
+        };
         let cmd = match &self.vad_json {
             Some(json) => build_cut_cmd_from_chunks(
                 self.ae,
@@ -416,6 +422,7 @@ impl Run<'_> {
                 self.p.export.key(),
                 &self.output_ae,
                 self.cut_tb,
+                video_codec.as_deref(),
             ),
             None => build_cut_cmd(
                 self.ae,
@@ -425,6 +432,7 @@ impl Run<'_> {
                 self.p.export.key(),
                 &self.output_ae,
                 self.p.silent_speed,
+                video_codec.as_deref(),
             ),
         };
         let finished = self.run_ae(&cmd);
@@ -884,11 +892,13 @@ impl Run<'_> {
             self.log(&format!("  [{start} -> {end}] {text}"), Level::Muted);
         }
         if !hold {
-            // Python 版は、行ごとにファイルへ書く。止めたときは、そこまでの行が残る（同じにする）
             write_text(&self.output_srt, &srt)?;
         }
         if self.stopped() || self.result.stopped {
             self.result.stopped = true;
+            if !hold {
+                remove_quiet(&self.output_srt); // 書きかけを残さない（結果は「字幕なし」）
+            }
             self.log_stopped();
         } else {
             if hold {

@@ -12,7 +12,9 @@ use snipsync_core::Chunk;
 use snipsync_media::audiocut::{render_cut_audio, write_wav};
 use snipsync_media::decode::{audio_stream_count, decode_mix};
 use snipsync_media::ffmpeg::Rational;
-use snipsync_media::probe::{fps_from_rates, probe_duration, probe_fps, probe_resolution};
+use snipsync_media::probe::{
+    fps_from_rates, probe_duration, probe_fps, probe_resolution, probe_video_codec,
+};
 use snipsync_media::waveform::{chunk_regions, compute_peaks, preview_stats};
 
 static DATA: LazyLock<Value> = LazyLock::new(|| {
@@ -209,6 +211,11 @@ fn probes_match_python() {
             .as_array()
             .map(|r| (r[0].as_u64().unwrap() as u32, r[1].as_u64().unwrap() as u32));
         assert_eq!(probe_resolution(&path), res, "{name}: 解像度");
+        assert_eq!(
+            probe_video_codec(&path).as_deref(),
+            c["video_codec"].as_str(),
+            "{name}: 映像のコーデック名"
+        );
         assert_eq!(audio_stream_count(&path).unwrap(), u(&c["audio_streams"]), "{name}: 音声の数");
     }
     std::fs::remove_dir_all(&dir).unwrap();

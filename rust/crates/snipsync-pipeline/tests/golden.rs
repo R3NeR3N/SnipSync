@@ -141,6 +141,9 @@ impl Tools for PreviewTools {
     fn probe_resolution(&self, _: &Path) -> Option<(u32, u32)> {
         None
     }
+    fn probe_video_codec(&self, _: &Path) -> Option<String> {
+        None
+    }
     fn decode_mix(&self, _: &Path, _: u32) -> Result<Vec<f32>, String> {
         Ok(self.samples.clone())
     }
