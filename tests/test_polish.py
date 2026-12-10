@@ -91,6 +91,7 @@ def test_apply_to_passages_replaces_only_the_fixed_paragraphs():
     ("http://127.0.0.1:11434/v1", True), ("http://localhost:1234/v1", True), ("http://[::1]:8080/v1", True),
     ("https://api.example.com/v1", False), ("http://192.168.0.5:11434/v1", False), ("http://127.0.0.1.evil.com/v1", False),
     ("ftp://127.0.0.1/", False), ("", False), ("127.0.0.1:11434", False),
+    ("http://[::1/v1", False), ("http://[127.0.0.1]:1/v1", False),     # urlparse が ValueError を出す（以前は画面まで抜けた）
 ])
 def test_only_local_endpoints_are_allowed(url, ok):
     assert polish.is_local_endpoint(url) is ok
