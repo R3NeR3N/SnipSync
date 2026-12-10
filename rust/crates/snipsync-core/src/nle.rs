@@ -1142,10 +1142,11 @@ pub fn reorder_fcpxml_tracks(xml: &str, stem: &str) -> Option<String> {
         let r = doc.get(child, "ref").map(str::to_string);
         if r == video_key {
             tracks[video_slot].1.push(child);
-        } else if let Some(i) = slot_of(&tracks, &r) {
+        } else {
+            // どの列か分からない asset-clip（例: vid_1 と vid_01 が同じ番号になる）は、並べ替えると消えるので触らない
+            let i = slot_of(&tracks, &r)?;
             tracks[i].1.push(child);
         }
-        // どの列にも入らない asset-clip は、捨てる（Python 版と同じ）
     }
     // どの列も、asset-clip の数が映像の列と同じでなければ、何もしない
     let clip_count = |ids: &[usize]| ids.iter().filter(|&&c| doc.tag(c) == "asset-clip").count();
