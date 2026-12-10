@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<fcpxml version="1.11">
+  <resources>
+    <format height="120" id="r1" colorSpace="1-1-1 (Rec. 709)" name="FFVideoFormatRateUndefined" width="160" frameDuration="1/30s" />
+    <asset audioSources="1" format="r1" duration="180/30s" id="r2" audioChannels="1" hasAudio="1" start="0s" name="2026-06-20 11-04-28" hasVideo="1">
+      <media-rep src="file:///C:/Users/user/Videos/%E9%8C%B2%E7%94%BB%20%E3%83%86%E3%82%B9%E3%83%88/2026-06-20%2011-04-28.mp4" kind="original-media" />
+    </asset>
+    <format height="120" id="r3" colorSpace="1-1-1 (Rec. 709)" name="FFVideoFormatRateUndefined" width="160" frameDuration="1/30s" />
+    <asset audioSources="1" format="r3" duration="180/30s" id="r4" audioChannels="1" hasAudio="1" start="0s" name="2026-06-20 11-04-28_1" hasVideo="0">
+      <media-rep src="file:///C:/Users/user/Videos/%E9%8C%B2%E7%94%BB%20%E3%83%86%E3%82%B9%E3%83%88/2026-06-20%2011-04-28_tracks/2026-06-20%2011-04-28_1.wav" kind="original-media" />
+    </asset>
+    <format height="120" id="r5" colorSpace="1-1-1 (Rec. 709)" name="FFVideoFormatRateUndefined" width="160" frameDuration="1/30s" />
+    <asset audioSources="1" format="r5" duration="180/30s" id="r6" audioChannels="1" hasAudio="1" start="0s" name="2026-06-20 11-04-28_2" hasVideo="0">
+      <media-rep src="file:///C:/Users/user/Videos/%E9%8C%B2%E7%94%BB%20%E3%83%86%E3%82%B9%E3%83%88/2026-06-20%2011-04-28_tracks/2026-06-20%2011-04-28_2.wav" kind="original-media" />
+    </asset>
+  </resources>
+  <library>
+    <event name="Auto-Editor Media Group">
+      <project name="2026-06-20 11-04-28">
+        <sequence tcStart="0s" format="r1" tcFormat="NDF" audioLayout="stereo" audioRate="48k">
+          <spine>
+            <asset-clip offset="0s" duration="36/30s" tcFormat="NDF" start="0s" name="2026-06-20 11-04-28" ref="r6" />
+            <asset-clip offset="36/30s" duration="58/30s" tcFormat="NDF" start="68/30s" name="2026-06-20 11-04-28" ref="r6" />
+            <asset-clip offset="94/30s" duration="37/30s" tcFormat="NDF" start="143/30s" name="2026-06-20 11-04-28" ref="r6" />
+            <asset-clip offset="0s" duration="36/30s" tcFormat="NDF" start="0s" name="2026-06-20 11-04-28" ref="r4" />
+            <asset-clip offset="36/30s" duration="58/30s" tcFormat="NDF" start="68/30s" name="2026-06-20 11-04-28" ref="r4" />
+            <asset-clip offset="94/30s" duration="37/30s" tcFormat="NDF" start="143/30s" name="2026-06-20 11-04-28" ref="r4" />
+            <asset-clip offset="0s" duration="36/30s" tcFormat="NDF" start="0s" name="2026-06-20 11-04-28" ref="r2" />
+            <asset-clip offset="36/30s" duration="58/30s" tcFormat="NDF" start="68/30s" name="2026-06-20 11-04-28" ref="r2" />
+            <asset-clip offset="94/30s" duration="37/30s" tcFormat="NDF" start="143/30s" name="2026-06-20 11-04-28" ref="r2" />
+          </spine>
+        </sequence>
+      </project>
+    </event>
+  </library>
+</fcpxml>
