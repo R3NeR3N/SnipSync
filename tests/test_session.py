@@ -110,12 +110,34 @@ def test_session_roundtrip_through_a_file(tmp_path):
     json.dumps({"format": 1, "editor": {"original": [[0, 1, "a", -2]], "items": []}}),             # 負の話者
     json.dumps({"format": 1, "editor": {"original": [[0, "x", "a", None]], "items": []}}),
     json.dumps({"format": 1, "editor": {"original": [], "items": [], "names": {"a": "b"}}}),
+    # 以下は、SessionError でない例外が素通りして、画面ごと落ちうるものだった（Rust 移植の正解データで見つかった）
+    json.dumps({"format": 1, "editor": {"original": [], "items": [], "dropped": None}}),
+    json.dumps({"format": 1, "editor": {"original": [], "items": [], "dropped": 3}}),
+    json.dumps({"format": 1, "editor": {"original": [], "items": [], "dropped": True}}),
+    json.dumps({"format": 1, "editor": {"original": [[10**400, 1, "a", None]], "items": []}}),   # float にあふれる整数
+    json.dumps({"format": 1, "editor": {"original": [], "items": [], "cuts": [[0, 10**400]]}}),
+    json.dumps({"format": 1, "editor": {"original": [], "items": [], "names": {"²": "a"}}}),    # int() で読めない数字
 ])
 def test_a_malformed_session_is_refused_not_crashed_on(tmp_path, content):
     p = tmp_path / "bad.snipsync.json"
     p.write_text(content, encoding="utf-8")
     with pytest.raises(sess.SessionError):
         sess.read_session(p)
+
+
+def test_a_too_deeply_nested_session_is_refused_not_crashed_on(tmp_path):
+    p = tmp_path / "deep.snipsync.json"
+    p.write_text("[" * 100_000 + "]" * 100_000, encoding="utf-8")
+    with pytest.raises(sess.SessionError):
+        sess.read_session(p)
+
+
+def test_a_timeline_with_an_overflowing_number_is_ignored_not_crashed_on(tmp_path):
+    """タイムラインの形が合わなければ、その機能だけを捨てて、字幕は読める（float にあふれる整数でも同じ）。"""
+    p = tmp_path / "big.snipsync.json"
+    p.write_text(json.dumps({"format": 1, "editor": {"original": [], "items": []},
+                             "timeline": {"chunks": [[0, 10**400, 1.0]], "tb": 10**400}}), encoding="utf-8")
+    assert sess.read_session(p).timeline == {}
 
 
 def test_a_missing_or_oversized_session_is_refused(tmp_path, monkeypatch):
