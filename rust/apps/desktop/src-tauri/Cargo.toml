@@ -10,6 +10,10 @@ publish.workspace = true
 name = "snipsync_desktop_lib"
 crate-type = ["rlib"]
 
+[features]
+# Vulkan 版の文字起こし（配布物は rust/tools/build-release.ps1 がこれで作る）。build.rs が vulkan-1.dll を遅延読み込みにする。
+vulkan = ["snipsync-whisper/vulkan"]
+
 [build-dependencies]
 tauri-build = { version = "=2.8.0", features = [] }
 
