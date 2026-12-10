@@ -1,3 +1,4 @@
+import queue
 import re
 import shutil
 import subprocess
@@ -129,15 +130,36 @@ def _run_streaming(cmd, *, on_log, should_stop) -> tuple[int, bool]:
             _LIVE.discard(proc)
 
 
+_STOP_POLL = 0.1     # 出力が無い間も、停止を確かめる間隔（秒）。tests/test_pipeline.py::test_stop_works_while_auto_editor_prints_nothing
+
+
 def _follow(proc, *, on_log, should_stop) -> tuple[int, bool]:
     stopped = False
 
-    assert proc.stdout is not None      # stdout=PIPE で起動したので、必ずある
+    stdout = proc.stdout
+    assert stdout is not None           # stdout=PIPE で起動したので、必ずある
+    # 1 行ずつの読み取りは、次の行が来るまで戻らない。解析中など出力が無い間も停止が効くよう、別のスレッドで読む。
+    lines: queue.Queue = queue.Queue()
+
+    def pump():
+        try:
+            for raw in stdout:
+                lines.put(raw)
+        finally:
+            lines.put(None)
+
+    threading.Thread(target=pump, daemon=True).start()
     try:
-        for line in proc.stdout:
+        while True:
             if should_stop():
                 _kill_tree(proc)
                 stopped = True
+                break
+            try:
+                line = lines.get(timeout=_STOP_POLL)
+            except queue.Empty:
+                continue
+            if line is None:
                 break
 
             line = line.rstrip()

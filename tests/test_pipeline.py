@@ -596,6 +596,41 @@ def test_running_auto_editor_can_be_killed_from_outside_and_is_forgotten_when_do
     assert not pl._LIVE
 
 
+def test_stop_works_while_auto_editor_prints_nothing(monkeypatch):
+    """auto-editor が何も出力しない間（解析中など）でも、停止を押せば止める。以前は次の 1 行が来るまで止まらなかった。"""
+    import threading
+
+    from snipsync.core import pipeline as pl
+    killed = threading.Event()
+
+    class SilentProc:
+        def __init__(self):
+            self.stdout = self._lines()
+
+        def _lines(self):
+            killed.wait(10)                       # 止められるまで、何も出さない
+            return
+            yield
+
+        def poll(self):
+            return 0 if killed.is_set() else None
+
+        def wait(self, timeout=None):
+            return 0
+
+    monkeypatch.setattr(pl, "_kill_tree", lambda proc: killed.set())
+    result = []
+    t = threading.Thread(target=lambda: result.append(
+        pl._follow(SilentProc(), on_log=lambda *a: None, should_stop=lambda: True)))
+    t.start()
+    t.join(2)
+    stopped_in_time = not t.is_alive()
+    killed.set()                                  # 直っていないときに、残ったスレッドを放す
+    t.join()
+    assert stopped_in_time
+    assert result == [(-1, True)]
+
+
 def test_pipeline_tracks_cleanup_premiere(temp_dirs, monkeypatch):
     """premiere(.xml) は元動画を直接参照し _tracks は不要 → 従来どおり掃除する。"""
     inp, out_dir = temp_dirs
