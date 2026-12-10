@@ -4,8 +4,11 @@
 //! 区間（chunk）は、auto-editor の v1 JSON と同じ「開始フレーム・終了フレーム・速度」。速度 [`CUT_SPEED`] はカット。
 
 pub mod boundaries;
+pub mod gapfill;
 pub mod manualcuts;
+pub mod mixedlang;
 pub mod pyround;
+pub mod session;
 pub mod timemap;
 
 /// この速度の区間は、カット（auto-editor の v1 JSON の決まり）。
