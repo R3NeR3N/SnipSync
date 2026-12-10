@@ -10,6 +10,7 @@ members = [
     "crates/snipsync-diarize",
     "crates/snipsync-whisper",
     "crates/snipsync-pipeline",
+    "apps/desktop/src-tauri",
 ]
 
 [workspace.package]
@@ -22,3 +23,11 @@ unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 float_cmp = "allow"     # Python 版と同じ値になることを、ちょうど一致で確かめるため
+
+# 画面（apps/desktop/src-tauri）を足すと、ffmpeg-sys-next のビルドスクリプトが STATUS_STACK_OVERFLOW で落ちた
+# （Tauri の依存と機能がまとまった状態の bindgen を、最適化なしで動かすと、スタックが足りない）。
+# bindgen だけを最適化すると通る（ビルドスクリプトの依存は、release でも既定は最適化なし）。
+[profile.dev.package.bindgen]
+opt-level = 1
+[profile.release.package.bindgen]
+opt-level = 1

@@ -87,3 +87,7 @@ tests/*.mkv
 # Rust のビルド生成物
 /rust/target/
 /rust/.tools/
+
+# Rust 版の画面（rust/apps/desktop）。npm の依存・Vite の出力（dist/ は上で除外済み）・Tauri が作るスキーマ
+/rust/apps/desktop/node_modules/
+/rust/apps/desktop/src-tauri/gen/

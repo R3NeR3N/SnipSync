@@ -1,0 +1,25 @@
+/*
+ * 同梱の日本語フォント（Python 版と同じファイル: src/snipsync/assets/fonts。SIL Open Font License 1.1、OFL.txt）。
+ * Python 版はアプリの中だけに登録し、利用者の PC には入れない。ここも同じで、画面の中だけで使う（OS の同名フォントより、同梱を優先）。
+ * Consolas は Windows に標準で入っているので同梱しない（Python 版と同じ）。
+ */
+@font-face {
+  font-family: "BIZ UDPGothic";
+  font-weight: 400;
+  font-display: block;
+  src: url("@assets/fonts/BIZUDPGothic-Regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "BIZ UDPGothic";
+  font-weight: 700;
+  font-display: block;
+  src: url("@assets/fonts/BIZUDPGothic-Bold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "BIZ UDGothic";
+  font-weight: 400;
+  font-display: block;
+  src: url("@assets/fonts/BIZUDGothic-Regular.ttf") format("truetype");
+}

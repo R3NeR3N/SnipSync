@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "SnipSync の窓（main）に渡す権限。ファイルを選ぶ窓は Rust の側から開くので、dialog の権限は渡さない。",
+  "windows": ["main"],
+  "permissions": ["core:default", "core:window:allow-set-title"]
+}
