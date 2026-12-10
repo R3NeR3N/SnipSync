@@ -5,6 +5,7 @@ import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import type { Cue } from "../state/app";
 import type { Region } from "../waveform/model";
 import { PEAK_BINS, type MediaInfo, type Peaks } from "./commands";
+import { handleReview } from "./mockReview";
 
 /** 「開く…」で選んだことにするファイル。 */
 export const SAMPLE_PATHS = [
@@ -171,9 +172,12 @@ export function installMock(): void {
       case "plugin:window|set_title":
         document.title = String(args.value ?? "");
         return null;
-      default:
+      default: {
+        const out = handleReview(cmd, args); // 字幕の確認・編集と再生（mockReview.ts）
+        if (out !== undefined) return out;
         console.warn("[SnipSync] 偽物のバックエンドに無いコマンド:", cmd, args);
         return null;
+      }
     }
   });
   console.info("[SnipSync] 偽物のバックエンドで動いています（Tauri の外）");

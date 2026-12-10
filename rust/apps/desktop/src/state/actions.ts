@@ -1,5 +1,6 @@
 // 状態を変える操作。部品は、ここの関数だけを呼ぶ。Rust のコマンドは backend/commands.ts を通す。
 import { commands, isMedia } from "../backend/commands";
+import { isSubtitleFile } from "../backend/review";
 import { t, type Lang, type TextKey } from "../i18n";
 import { appendLog, clearLog, type LogTag } from "./log";
 import {
@@ -63,7 +64,7 @@ export function setSetting<K extends keyof Settings>(key: K, value: Settings[K])
 }
 
 export function selectCue(index: number | null): void {
-  set((s) => ({ ...s, selectedCue: index }));
+  set((s) => ({ ...s, selectedCue: index, selectedCues: index === null ? [] : [index] }));
 }
 
 function patchFile(id: string, patch: Partial<FileDoc>): void {
@@ -87,7 +88,7 @@ export function chooseFile(id: string, how: "only" | "toggle" | "range" = "only"
     } else {
       chosen = [id];
     }
-    return { ...s, currentId: id, chosen: ids.filter((i) => chosen.includes(i)), selectedCue: null };
+    return { ...s, currentId: id, chosen: ids.filter((i) => chosen.includes(i)), selectedCue: null, selectedCues: [] };
   });
 }
 
@@ -101,7 +102,7 @@ export function removeChosen(): void {
     const gone = new Set(s.chosen.length ? s.chosen : s.currentId ? [s.currentId] : []);
     const files = s.files.filter((f) => !gone.has(f.id));
     const currentId = s.currentId && !gone.has(s.currentId) ? s.currentId : (files[0]?.id ?? null);
-    return { ...s, files, currentId, chosen: currentId ? [currentId] : [], selectedCue: null };
+    return { ...s, files, currentId, chosen: currentId ? [currentId] : [], selectedCue: null, selectedCues: [] };
   });
 }
 
@@ -111,7 +112,11 @@ export function removeChosen(): void {
  */
 export async function addPaths(paths: readonly string[]): Promise<void> {
   const media = paths.filter(isMedia);
-  const others = paths.filter((p) => !isMedia(p));
+  const subtitles = paths.filter(isSubtitleFile); // 編集の続き（.snipsync.json）・字幕（.srt）は、字幕の欄で開く
+  if (subtitles.length) void import("./review").then(async (m) => {
+    for (const p of subtitles) await m.openSubtitle(p);
+  });
+  const others = paths.filter((p) => !isMedia(p) && !isSubtitleFile(p));
   if (others.length) console.info("[SnipSync] まだ扱わない種類:", others.map(baseName));
   const s0 = appStore.get();
   const known = new Set(s0.files.map((f) => f.id));
@@ -168,6 +173,7 @@ export function setCues(id: string, cues: readonly Cue[]): void {
     ...s,
     files: s.files.map((f) => (f.id === id ? { ...f, cues, status: cues.length ? "review" : f.status } : f)),
     selectedCue: s.currentId === id ? null : s.selectedCue,
+    selectedCues: s.currentId === id ? [] : s.selectedCues,
   }));
 }
 

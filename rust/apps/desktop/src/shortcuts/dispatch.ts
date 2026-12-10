@@ -1,7 +1,8 @@
 // ショートカットの受け口: 窓の keydown を最初に（capture で）受け、registry.ts の割り当てに当たれば、その動作を呼ぶ。
-// 動作の中身は actions の表（HANDLERS）。いまは「開く」と字幕の行の移動だけが本物で、ほかはスタブ（console に出すだけ）。
-import { openMedia, selectCue } from "../state/actions";
-import { appStore, currentDoc } from "../state/app";
+// 動作の中身は actions の表（HANDLERS）。字幕の欄と再生は state/review.ts・state/playback.ts。
+import { openMedia } from "../state/actions";
+import { playback } from "../state/playback";
+import * as review from "../state/review";
 import { findBinding, isBrowserKey, type ActionId, type FocusInfo, type KeyInput } from "./registry";
 
 /** 最後に動かしたショートカット（偽物のモードの確認用。window.__snipsyncDebug から読む）。 */
@@ -9,47 +10,45 @@ export const lastShortcut: { action: ActionId | null; scope: string | null } = {
 
 const stub = (action: ActionId) => () => console.info("[SnipSync] まだ中身のないショートカット:", action);
 
-function moveRow(step: number): void {
-  const s = appStore.get();
-  const n = currentDoc(s)?.cues.length ?? 0;
-  if (!n) return;
-  const i = s.selectedCue === null ? (step > 0 ? 0 : n - 1) : Math.min(n - 1, Math.max(0, s.selectedCue + step));
-  selectCue(i);
+/** 字幕の欄にフォーカスがあるか（Ctrl+Enter を「分ける」にするか、「処理を開始」にするか）。 */
+function inReview(): boolean {
+  return typeof document !== "undefined" && focusInfo(document.activeElement).inReview;
 }
 
 /** 動作の中身。中身を入れる担当は、ここのスタブを差し替える。 */
 export const HANDLERS: Record<ActionId, () => void> = {
-  undo: stub("undo"),
-  redo: stub("redo"),
+  undo: () => void review.undo(),
+  redo: () => void review.redo(),
   open: () => void openMedia(),
   openFolder: stub("openFolder"),
-  save: stub("save"),
-  saveAs: stub("saveAs"),
-  ctrlEnter: stub("ctrlEnter"), // 字幕の欄なら「分ける」、それ以外は「処理を開始」
-  playToggle: stub("playToggle"),
-  faster: stub("faster"),
-  slower: stub("slower"),
-  pause: stub("pause"),
-  prevCut: stub("prevCut"),
-  nextCut: stub("nextCut"),
+  save: () => void review.save(),
+  saveAs: () => void review.saveAs(),
+  // 字幕の欄なら「分ける」、それ以外は「処理を開始」（処理の担当が入れる）
+  ctrlEnter: () => (inReview() ? void review.split() : stub("ctrlEnter")()),
+  playToggle: () => void playback.toggle(),
+  faster: () => void playback.faster(),
+  slower: () => void playback.slower(),
+  pause: () => void playback.pause(),
+  prevCut: () => void playback.prevCut(),
+  nextCut: () => void playback.nextCut(),
   showKeys: stub("showKeys"),
-  merge: stub("merge"),
-  delete: stub("delete"),
-  split: stub("split"),
-  revert: stub("revert"),
-  prevRow: () => moveRow(-1),
-  nextRow: () => moveRow(1),
-  selectAllRows: stub("selectAllRows"),
-  speaker0: stub("speaker0"),
-  speaker1: stub("speaker1"),
-  speaker2: stub("speaker2"),
-  speaker3: stub("speaker3"),
-  speaker4: stub("speaker4"),
-  speaker5: stub("speaker5"),
-  speaker6: stub("speaker6"),
-  speaker7: stub("speaker7"),
-  speaker8: stub("speaker8"),
-  speaker9: stub("speaker9"),
+  merge: () => void review.merge(),
+  delete: () => void review.deleteSelected(),
+  split: () => void review.split(),
+  revert: () => void review.revert(),
+  prevRow: () => review.moveRow(-1),
+  nextRow: () => review.moveRow(1),
+  selectAllRows: () => review.selectAllRows(),
+  speaker0: () => review.setSpeakerKey(0),
+  speaker1: () => review.setSpeakerKey(1),
+  speaker2: () => review.setSpeakerKey(2),
+  speaker3: () => review.setSpeakerKey(3),
+  speaker4: () => review.setSpeakerKey(4),
+  speaker5: () => review.setSpeakerKey(5),
+  speaker6: () => review.setSpeakerKey(6),
+  speaker7: () => review.setSpeakerKey(7),
+  speaker8: () => review.setSpeakerKey(8),
+  speaker9: () => review.setSpeakerKey(9),
 };
 
 const TEXT_INPUTS = new Set(["text", "search", "number", "email", "url", "tel", "password", ""]);
