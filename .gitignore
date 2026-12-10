@@ -86,3 +86,4 @@ tests/*.mkv
 
 # Rust のビルド生成物
 /rust/target/
+/rust/.tools/

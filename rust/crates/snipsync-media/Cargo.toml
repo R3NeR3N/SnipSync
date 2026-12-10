@@ -1,0 +1,13 @@
+[package]
+name = "snipsync-media"
+version = "0.0.0"
+description = "SnipSync の動画・音声の読み込み（FFmpeg を組み込んで使う）"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+ffmpeg-next = "9.1.0"
+
+[lints]
+workspace = true
