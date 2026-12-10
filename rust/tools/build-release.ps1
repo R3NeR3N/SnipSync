@@ -1,6 +1,7 @@
 # Rust 版の配布物を作る（Phase 5）: NSIS のインストーラーと、持ち運び版（フォルダーの zip）。文字起こしは Vulkan 版。
 #   使い方: pwsh rust/tools/build-release.ps1 [-Python <python.exe>] [-SkipBuild]
-#   -Python は scripts/fetch_auto_editor.py を動かすだけ（標準ライブラリのみ）。手元はホストの .venv\Scripts\python.exe。
+#   -Python は scripts/fetch_auto_editor.py と scripts/third_party_licenses.py を動かすだけ（標準ライブラリのみ）。
+#     手元はホストの .venv\Scripts\python.exe。
 #   -SkipBuild は、作り済みの exe とインストーラーから、同梱物と zip だけを作り直す。
 #   -UpdateTestServer は、自動更新の入れ替えを試すためのビルド（feature update-test-server。環境変数
 #     SNIPSYNC_UPDATE_TEST_SERVER の手元のサーバー 127.0.0.1 から更新を取る）。出力は build/rust-release-test/。配らない。
@@ -63,6 +64,10 @@ Copy-Item (Join-Path $ffmpeg 'LICENSE.txt') (Join-Path $lic 'FFmpeg-LICENSE.txt'
 Copy-Item (Join-Path $repo 'LICENSE') (Join-Path $lic 'SnipSync-LICENSE.txt')
 Copy-Item (Join-Path $repo 'src\snipsync\assets\fonts\OFL.txt') (Join-Path $lic 'BIZ-UD-Gothic-OFL.txt')
 Copy-Item (Join-Path $rust 'crates\snipsync-core\models\budoux\LICENSE') (Join-Path $lic 'BudouX-LICENSE.txt')
+# exe に入る Rust のクレートと、画面の npm の部品のライセンス一覧。依存が変わっても古くならないよう、毎回作り直す。
+# 許容的でないライセンス（GPL・MPL など）や不明の部品が、確かめないまま増えていたら止まる（スクリプトの REVIEWED）。
+& $Python (Join-Path $repo 'scripts\third_party_licenses.py') --out (Join-Path $lic 'THIRD-PARTY-RUST-NPM.txt')
+Assert-Exit 'クレートと npm の部品のライセンス一覧'
 $notice = @"
 SnipSync $version - third-party components shipped next to SnipSync.exe
 
@@ -76,6 +81,8 @@ auto-editor (auto-editor.exe, official release binary, SHA-256 $aeHash)
 
 BIZ UDGothic / BIZ UDPGothic fonts: SIL Open Font License 1.1 (BIZ-UD-Gothic-OFL.txt)
 BudouX models: Apache License 2.0 (BudouX-LICENSE.txt)
+
+Rust crates and npm packages compiled into SnipSync.exe: THIRD-PARTY-RUST-NPM.txt
 "@
 Set-Content -Path (Join-Path $lic 'THIRD-PARTY-NOTICES.txt') -Value $notice -Encoding utf8
 
