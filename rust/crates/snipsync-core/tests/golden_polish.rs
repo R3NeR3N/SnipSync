@@ -246,13 +246,8 @@ fn fixed_lines_go_back_into_the_passages() {
 #[test]
 fn only_local_endpoints_are_allowed() {
     for c in cases("is_local_endpoint") {
-        let got = is_local_endpoint(s(&c["url"]));
-        match c["out"].as_bool() {
-            Some(want) => assert_eq!(got, Ok(want), "{:?}", c["url"]),
-            None => {
-                assert!(matches!(got, Err(PolishError::PyException(_))), "{:?} {got:?}", c["url"])
-            }
-        }
+        let want = c["out"].as_bool().unwrap_or_else(|| panic!("Python 版が例外を出した: {c}"));
+        assert_eq!(is_local_endpoint(s(&c["url"])), want, "{:?}", c["url"]);
     }
 }
 

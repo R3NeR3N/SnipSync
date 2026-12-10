@@ -532,11 +532,11 @@ fn check_netloc(netloc: &str) -> Result<(), PolishError> {
 }
 
 /// 宛先が、この PC か（Python 版 `is_local_endpoint`）。http / https で、ホスト名が 127.0.0.1・localhost・::1 のどれか。
-/// URL が壊れていて Python の `urlparse` が `ValueError` を出す形なら [`PolishError::PyException`]。
-pub fn is_local_endpoint(url: &str) -> Result<bool, PolishError> {
-    let (scheme, netloc) = split_scheme_netloc(pystr::strip(url))?;
+/// URL が壊れていて Python の `urlparse` が `ValueError` を出す形は、この PC の宛先とみなさない。
+pub fn is_local_endpoint(url: &str) -> bool {
+    let Ok((scheme, netloc)) = split_scheme_netloc(pystr::strip(url)) else { return false };
     if scheme != "http" && scheme != "https" {
-        return Ok(false);
+        return false;
     }
     // Python 版 `hostname`: @ の後ろの、[...] の中か、: の前。空なら None（"" として比べる）
     let hp = host_and_port(&netloc);
@@ -544,7 +544,7 @@ pub fn is_local_endpoint(url: &str) -> Result<bool, PolishError> {
         Some((_, bracketed)) => bracketed.split_once(']').map_or(bracketed, |(h, _)| h),
         None => hp.split_once(':').map_or(hp, |(h, _)| h),
     };
-    Ok(LOCAL_HOSTS.contains(&host.to_lowercase().as_str()))
+    LOCAL_HOSTS.contains(&host.to_lowercase().as_str())
 }
 
 // ── PC 上の LLM に送る要求 ───────────────────────────────────────────────────────────
@@ -573,7 +573,7 @@ pub struct LocalLlm {
 impl LocalLlm {
     /// 宛先が、この PC でなければ [`PolishError::Failed`]（Python 版 `LocalLLM.__init__`）。
     pub fn new(endpoint: &str, model: &str) -> Result<Self, PolishError> {
-        if !is_local_endpoint(endpoint)? {
+        if !is_local_endpoint(endpoint) {
             return Err(PolishError::Failed(
                 "not a local address (only 127.0.0.1 / localhost is allowed)".into(),
             ));
