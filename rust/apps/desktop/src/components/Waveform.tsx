@@ -5,7 +5,8 @@ import { useEffect, useRef } from "react";
 import { commands } from "../backend/commands";
 import { t } from "../i18n";
 import { perf } from "../perf";
-import { openMedia, selectCue } from "../state/actions";
+import { openMedia, selectCue, setReviewTab } from "../state/actions";
+import { clickRow } from "../state/review";
 import { appStore, currentDoc, useApp, type AppState } from "../state/app";
 import { playback } from "../state/playback";
 import { readTheme, type Theme } from "../styles/theme";
@@ -20,8 +21,18 @@ function cueBands(s: AppState, th: Theme): CueBand[] {
     c.sourceStart,
     c.sourceEnd,
     c.speaker === null ? th.dust : (th.speakers[c.speaker % th.speakers.length] ?? th.dust),
-    i === s.selectedCue,
+    s.selectedCues.includes(i),
   ]);
+}
+
+/** 波形の字幕の帯を押した（Python 版 ReviewPanel.select_row: 字幕のタブへ移り、その行を選ぶ）。 */
+function cueClicked(i: number): void {
+  if (!currentDoc(appStore.get())?.review) {
+    selectCue(i);
+    return;
+  }
+  setReviewTab("edit");
+  clickRow(i);
 }
 
 export function Waveform() {
@@ -30,7 +41,7 @@ export function Waveform() {
   const lang = useApp((s) => s.lang);
   const doc = useApp(currentDoc);
   const cues = useApp((s) => currentDoc(s)?.cues);
-  const selectedCue = useApp((s) => s.selectedCue);
+  const selectedCues = useApp((s) => s.selectedCues);
   const viewTick = useWaveView();
 
   // 描画の仕組み（部品の寿命のあいだ 1 つ）
@@ -153,7 +164,7 @@ export function Waveform() {
   useEffect(() => {
     const p = painter.current;
     if (p) wave.setCues(cueBands(appStore.get(), p.theme));
-  }, [cues, selectedCue]);
+  }, [cues, selectedCues]);
 
   // 拡大したら、その範囲の細かい波形を Rust から取り寄せる
   pathRef.current = doc?.path ?? null;
@@ -196,11 +207,16 @@ export function Waveform() {
           const pr = press.current;
           press.current = null;
           if (e.button !== 0 || !pr || wave.kind !== "ready") return;
-          if (pr.dragging) return; // 選んだ区間は、ドラッグ中に入れてある
+          if (pr.dragging) {
+            // 選んだ区間は、ドラッグ中に入れてある。0.2 秒より短ければ外す（Python 版 WorkPanel._on_select）
+            const sel = wave.selection;
+            if (sel && sel[1] - sel[0] < 0.2) wave.setSelection(null);
+            return;
+          }
           if (wave.duration <= 0) return;
           const [x, y] = xy(e);
           const cue = wave.cueAt(x, y);
-          if (cue !== null) selectCue(cue);
+          if (cue !== null) cueClicked(cue);
           else playback.seekSource(wave.timeAt(x));
         }}
       />

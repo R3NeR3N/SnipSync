@@ -1,0 +1,104 @@
+/* 字幕の欄・再生の欄・手動区間の欄で足した部品の見た目（色は styles/tokens.css）。 */
+
+/* 直した字幕は、文字を黄色に（Python 版 CueModel の PENCIL の前景） */
+.cue-row.changed > span {
+  color: var(--pencil) !important;
+}
+.cue-row .play-mark {
+  margin-left: 6px;
+  color: var(--pencil);
+}
+.cue-row.playing {
+  box-shadow: inset 0 -1px 0 var(--pencil);
+}
+
+.spk-head,
+.spk-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 0.7fr 0.7fr;
+}
+.spk-row {
+  cursor: pointer;
+  border-left: 3px solid transparent;
+}
+.spk-row > span {
+  padding: 4px 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.spk-row.selected {
+  background: var(--row-selected);
+  border-left-color: var(--pencil);
+  font-weight: bold;
+}
+
+/* 縮めてよい補足の文は、はみ出さずに「…」で切る（全文は title で出す） */
+.review-status,
+.manual-bar > .caption,
+.cue-detail .cut-info {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 英語で見出し・下の帯が 2 行になり、本文の高さが足りないときは、本文の中をスクロールする（下の帯に重ねない） */
+.review-body {
+  overflow: hidden;
+}
+.review-body > .page {
+  min-height: 0;
+  overflow-y: auto;
+}
+/* 件数は縮めない（縮めると、隣の「未保存」と重なる） */
+.review-panel .row > .count {
+  flex-shrink: 0;
+}
+
+.find-bar {
+  flex: none;
+  padding: 6px 8px;
+  background: var(--well);
+  border-radius: var(--r-panel);
+}
+.find-entry {
+  width: 160px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.45);
+}
+.modal {
+  width: min(520px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+}
+.modal-text {
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.manual-list {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  bottom: calc(100% + 4px);
+  width: min(460px, calc(100vw - 32px));
+  max-height: 360px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+}
