@@ -160,16 +160,6 @@ pub fn run_folder_name(model_key: &str, when: &LocalTime, with_model: bool) -> S
     if with_model && !safe.is_empty() { format!("{stamp}_{safe}") } else { stamp }
 }
 
-/// Python の `Path(base).with_suffix(ext)`（3.13）の名前の部分。拡張子（[`suffix_lower`] と同じ決め方）があれば
-/// 置き換え、無ければ足す。
-pub(crate) fn with_suffix_name(name: &str, ext: &str) -> String {
-    let stem = match name.rfind('.') {
-        Some(i) if i > 0 && i < name.len() - 1 => &name[..i],
-        _ => name,
-    };
-    format!("{stem}{ext}")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -180,8 +170,5 @@ mod tests {
         assert_eq!(suffix_lower(Path::new(r"C:\a\.mp4")), "");
         assert_eq!(suffix_lower(Path::new(r"C:\a\b.")), "");
         assert_eq!(suffix_lower(Path::new(r"C:\a\b.tar.gz")), ".gz");
-        assert_eq!(with_suffix_name("my.video", ".txt"), "my.txt");
-        assert_eq!(with_suffix_name("input", ".txt"), "input.txt");
-        assert_eq!(with_suffix_name(".hidden", ".txt"), ".hidden.txt");
     }
 }

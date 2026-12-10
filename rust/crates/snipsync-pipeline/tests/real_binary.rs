@@ -50,7 +50,8 @@ fn ffmpeg() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../.tools/ffmpeg/bin/ffmpeg.exe")
 }
 
-/// 音（声の代わり）と無音を交互に持つ、音声 2 本の動画（29.97fps）。映像は H.264（OpenH264）か MPEG-4 Part 2。
+/// 音（声の代わり）と無音を交互に持つ、音声 2 本の動画（29.97fps）。映像は H.264（OpenH264）・MPEG-4 Part 2・
+/// HEVC（libkvazaar。LGPL 版の FFmpeg に x265 は無い）。
 fn make_video(path: &Path, seconds: u32, size: &str, codec: &str) {
     if path.exists() {
         return;
@@ -65,10 +66,13 @@ fn make_video(path: &Path, seconds: u32, size: &str, codec: &str) {
     let a1 = format!("aevalsrc=exprs='0.5*sin(2*PI*220*t)*{gate}':s=48000:d={seconds}");
     let a2 = format!("aevalsrc=exprs='0.4*sin(2*PI*330*t)*{gate}':s=48000:d={seconds}");
     let v = format!("testsrc2=size={size}:rate=30000/1001:duration={seconds}");
+    // この版の kvazaar は AVX2 の処理で落ちる（0xC0000005）ので、SIMD を使わない
+    let extra: &[&str] = if codec == "libkvazaar" { &["-kvazaar-params", "cpuid=0"] } else { &[] };
     let status = Command::new(ffmpeg())
         .args(["-y", "-loglevel", "error", "-f", "lavfi", "-i", &v, "-f", "lavfi", "-i", &a1])
         .args(["-f", "lavfi", "-i", &a2, "-map", "0:v", "-map", "1:a", "-map", "2:a"])
         .args(["-c:v", codec, "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k"])
+        .args(extra)
         .arg(path)
         .status()
         .unwrap();
@@ -195,23 +199,51 @@ fn cuts_a_synthetic_video_into_every_format() {
     }
 }
 
-/// 映像が MPEG-4 Part 2 の .mp4 は、メディアの書き出しに失敗する（`-vprofile high` は H.264 の指定で、auto-editor は
-/// 入力と同じ mpeg4 で書こうとする）。Python 版も同じ引数なので、同じく失敗する（比べ合わせのスクリプトで確かめる）。
+/// 映像が MPEG-4 Part 2・HEVC の .mp4 も、メディアを書き出せる。auto-editor は入力と同じコーデックで書くので、
+/// H.264 にしか無い `-vprofile high` を付けない（付けると必ず失敗した。PITFALLS 2026-12-11）。
+/// 比べ合わせのスクリプトが、同じ入力を Python 版で処理して突き合わせる。
 #[test]
 #[ignore = "本物の auto-editor と FFmpeg が要る"]
-fn mpeg4_part2_media_export_fails_like_python() {
+fn non_h264_media_export_succeeds() {
     let ae = ae();
-    let inp = work().join("input_mpeg4").join("part2.mp4");
-    make_video(&inp, 9, "320x180", "mpeg4");
-    let out = fresh_dir(&work().join("rust").join("media_mpeg4"));
-    let p = PipelineParams::new(0.2, 4.0, Export::Media, false, "small");
-    let (cb, logs) = callbacks(Stop::never());
-    let res =
-        run_pipeline(&ae, &inp, &out, &p, &cb, &RealTools::new(), &mut WhisperEngines::new(), None);
-    let logs = logs.lock().unwrap();
-    assert!(!res.ok);
-    assert!(logs.iter().any(|(m, _)| m.contains("is not a valid profile")), "{logs:?}");
-    assert!(!out.join("part2_snipsynced.mp4").exists(), "書きかけを残さない");
+    // kvazaar は縦横が 8 の倍数でないと作れない
+    for (dir, name, codec, size, expect) in [
+        ("input_mpeg4", "part2.mp4", "mpeg4", "320x180", "mpeg4"),
+        ("input_hevc", "hevc.mp4", "libkvazaar", "320x184", "hevc"),
+    ] {
+        let inp = work().join(dir).join(name);
+        make_video(&inp, 9, size, codec);
+        assert_eq!(
+            snipsync_media::probe::probe_video_codec(&inp).as_deref(),
+            Some(expect),
+            "{name}"
+        );
+        let out = fresh_dir(&work().join("rust").join(format!("media_{expect}")));
+        let mut p = PipelineParams::new(0.2, 4.0, Export::Media, false, "small");
+        p.keep_chunks = true;
+        let (cb, logs) = callbacks(Stop::never());
+        let res = run_pipeline(
+            &ae,
+            &inp,
+            &out,
+            &p,
+            &cb,
+            &RealTools::new(),
+            &mut WhisperEngines::new(),
+            None,
+        );
+        dump_result(&out, &res);
+        let logs = logs.lock().unwrap();
+        assert!(res.ok, "{name}: {logs:?}");
+        let made = res.timeline_path.as_ref().unwrap();
+        assert!(std::fs::metadata(made).unwrap().len() > 1000, "{name}");
+        // auto-editor は入力と同じコーデックで書き出す
+        assert_eq!(
+            snipsync_media::probe::probe_video_codec(made).as_deref(),
+            Some(expect),
+            "{name}"
+        );
+    }
 }
 
 /// 字幕つき（文字起こしだけ偽物。音声の読み込み・組み立て・声の検出は本物）。

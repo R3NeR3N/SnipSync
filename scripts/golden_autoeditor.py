@@ -47,6 +47,8 @@ MARGINS = [0.0, -0.0, 0.2, 0.1, 0.05, 0.0625, 0.1875, 0.0005, 1.0005, 2.5, 10.0,
 THRESHOLDS = [4.0, 0.0, 0.25, 0.75, 2.25, 0.05, 0.15, 99.95, 100.0, 3.3333, -1.0, 1e16, math.inf, math.nan]
 SPEEDS = [None, 0, 0.0, 2, 1.5, 8.0, 0.1, 1e-5, 0.0001, 123456789.0, 1234565.0, 1234575.0, 999999.5, 1e16, 3.0000005,
           0.30000000000000004, 2.5e-05, -2.0, 99999.0, 1e100, math.inf, math.nan]
+# 入力の映像のコーデック名（probe_video_codec。PyAV の codec_context.name）。None は「読めなかった」
+VIDEO_CODECS = [None, "h264", "hevc", "mpeg4", "vp9", "av1", "prores", "H264", ""]
 TBS = [30, 24, 25, 60, 30.0, 29.97, 23.976, 59.94, 30000 / 1001, 24000 / 1001, 60000 / 1001, 2997 / 100, 0.5, 0.1,
        1 / 3, 1e-10, 5e-324, 1e20, 1e300, 1001.0, 1000.5, 1002.5, 119.88, 47.952, 0.0, 12.5, 15.0]
 
@@ -170,26 +172,31 @@ def main() -> int:
     for s in SPEEDS:
         data["edit_args"].append([0.2, 4.0, num(s), autoeditor._edit_args(0.2, 4.0, s)])
 
-    data["media_video_args"] = [[o, autoeditor._media_video_args(Path(o))] for o in OUTPUTS + INPUTS]
+    data["media_video_args"] = [[o, c, autoeditor._media_video_args(Path(o), c)]
+                                for o in OUTPUTS + INPUTS for c in VIDEO_CODECS]
     data["tail"] = [[o, autoeditor._tail(Path(o))] for o in OUTPUTS]
 
     data["cut_cmd"], data["extract_wav_cmd"], data["v1_export_cmd"] = [], [], []
     data["cut_cmd_from_chunks"], data["extract_wav_cmd_from_chunks"] = [], []
+    # コーデックは別の乱数で選ぶ（ほかの値の並びを、足す前と同じに保つ）。書き出しの組を多めに混ぜる
+    codec_rng = random.Random(20261211)
     for _ in range(300):
         ae, inp, out = rng.choice(AE), rng.choice(INPUTS), rng.choice(OUTPUTS)
         m, t, s, key = random_float(rng, MARGINS), random_float(rng, THRESHOLDS), random_speed(rng), rng.choice(EXPORT_KEYS)
         js, out_js = rng.choice(JSONS), rng.choice(OUT_JSONS)
         tb = random_tb(rng)
         tb_opt = rng.choice([None, 0, 0.0, tb, tb])
-        data["cut_cmd"].append([ae, inp, num(m), num(t), key, out, num(s),
-                                autoeditor.build_cut_cmd(Path(ae), Path(inp), m, t, key, Path(out), silent_speed=s)])
+        codec = codec_rng.choice(VIDEO_CODECS)
+        data["cut_cmd"].append([ae, inp, num(m), num(t), key, out, num(s), codec,
+                                autoeditor.build_cut_cmd(Path(ae), Path(inp), m, t, key, Path(out), silent_speed=s,
+                                                         video_codec=codec)])
         data["extract_wav_cmd"].append([ae, inp, num(m), num(t), out, num(s), autoeditor.build_extract_wav_cmd(
             Path(ae), Path(inp), m, t, Path(out), silent_speed=s)])
         data["v1_export_cmd"].append([ae, inp, num(m), num(t), out_js, num(tb), num(s),
                                       autoeditor.build_v1_export_cmd(Path(ae), Path(inp), m, t, Path(out_js), tb,
                                                                      silent_speed=s)])
-        data["cut_cmd_from_chunks"].append([ae, js, key, out, num(tb_opt), autoeditor.build_cut_cmd_from_chunks(
-            Path(ae), Path(js), key, Path(out), tb=tb_opt)])
+        data["cut_cmd_from_chunks"].append([ae, js, key, out, num(tb_opt), codec, autoeditor.build_cut_cmd_from_chunks(
+            Path(ae), Path(js), key, Path(out), tb=tb_opt, video_codec=codec)])
         data["extract_wav_cmd_from_chunks"].append([ae, js, out, num(tb_opt),
                                                     autoeditor.build_extract_wav_cmd_from_chunks(
                                                         Path(ae), Path(js), Path(out), tb=tb_opt)])

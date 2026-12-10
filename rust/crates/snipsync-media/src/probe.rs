@@ -1,5 +1,5 @@
-//! 動画・音声の情報（fps・長さ・解像度）。Python 版 `core/autoeditor.py` の PyAV を使う探査
-//! （`_probe_fps_av`・`probe_duration`・`probe_resolution`）。読めないときは、どれも None（Python 版は例外を握りつぶす）。
+//! 動画・音声の情報（fps・長さ・解像度・映像のコーデック）。Python 版 `core/autoeditor.py` の PyAV を使う探査
+//! （`_probe_fps_av`・`probe_duration`・`probe_resolution`・`probe_video_codec`）。読めないときは、どれも None（Python 版は例外を握りつぶす）。
 
 use std::path::Path;
 
@@ -73,6 +73,15 @@ pub fn probe_resolution(path: &Path) -> Option<(u32, u32)> {
     let video =
         codec::Context::from_parameters(stream.parameters()).ok()?.decoder().video().ok()?;
     Some((video.width(), video.height()))
+}
+
+/// 最初の映像のコーデック名（"h264"・"hevc"・"mpeg4" など）。映像が無い・読めない場合は None。
+///
+/// PyAV の `codec_context.name` と同じく、FFmpeg がそのコーデックに選ぶデコーダーの名前（AV1 は "libdav1d"）。
+pub fn probe_video_codec(path: &Path) -> Option<String> {
+    let input = open_input(path).ok()?;
+    let stream = first_video(&input)?;
+    Some(codec::decoder::find(stream.parameters().id())?.name().to_string())
 }
 
 /// 最初の映像ストリーム（PyAV の `container.streams.video[0]`。カバー画像も映像に数える）。

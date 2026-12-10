@@ -119,13 +119,19 @@ def main():
     report += ["  " + n for n in compare_dir(work / "python" / "srt", work / "rust" / "srt")]
     report.append("  区間と字幕: " + compare_result(work / "python" / "srt.result.json",
                                                    work / "rust" / "srt.result.json"))
-    # MPEG-4 Part 2 の映像は、メディアの書き出しに失敗する（Rust 版と同じか）
-    part2 = work / "input_mpeg4" / "part2.mp4"
-    if part2.exists():
-        params = pl.PipelineParams(margin=0.2, threshold=4.0, export_key="media", do_srt=False, model_size="small")
-        res, logs = run_python(ae, part2, work / "python" / "media_mpeg4", params)
-        bad = [m for m, _ in logs if "is not a valid profile" in m]
-        report.append(f"== media_mpeg4（Python 版）: ok={res.ok} {bad[:1]}")
+    # 映像が H.264 でない動画も、メディアを書き出せる（-vprofile high を付けない。PITFALLS 2026-12-11）
+    for key, src in (("media_mpeg4", work / "input_mpeg4" / "part2.mp4"),
+                     ("media_hevc", work / "input_hevc" / "hevc.mp4")):
+        if not src.exists():
+            report.append(f"== {key}: 入力が無い（{src}）")
+            continue
+        params = pl.PipelineParams(margin=0.2, threshold=4.0, export_key="media", do_srt=False, model_size="small",
+                                   keep_chunks=True)
+        res, logs = run_python(ae, src, work / "python" / key, params)
+        report.append(f"== {key}: ok={res.ok}")
+        report += ["  " + n for n in compare_dir(work / "python" / key, work / "rust" / key)]
+        report.append("  区間: " + compare_result(work / "python" / f"{key}.result.json",
+                                                 work / "rust" / f"{key}.result.json"))
     text = "\n".join(report)
     (work / "compare_report.txt").write_text(text, encoding="utf-8")
     print(text)

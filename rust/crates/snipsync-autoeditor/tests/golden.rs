@@ -51,6 +51,10 @@ fn opt_f(v: &Value) -> Option<f64> {
     (!v.is_null()).then(|| f(v))
 }
 
+fn opt_s(v: &Value) -> Option<&str> {
+    (!v.is_null()).then(|| s(v))
+}
+
 fn strs(v: &Value) -> Vec<String> {
     v.as_array().unwrap().iter().map(|x| s(x).to_string()).collect()
 }
@@ -141,7 +145,7 @@ fn edit_args_match() {
 #[test]
 fn media_video_args_and_tail() {
     for c in cases("media_video_args") {
-        assert_eq!(media_video_args(p(&c[0])), strs(&c[1]), "{c}");
+        assert_eq!(media_video_args(p(&c[0]), opt_s(&c[1])), strs(&c[2]), "{c}");
     }
     for c in cases("tail") {
         assert_eq!(to_strings(&tail(p(&c[0]))), strs(&c[1]), "{c}");
@@ -151,9 +155,17 @@ fn media_video_args_and_tail() {
 #[test]
 fn commands() {
     for c in cases("cut_cmd") {
-        let cmd =
-            build_cut_cmd(p(&c[0]), p(&c[1]), f(&c[2]), f(&c[3]), s(&c[4]), p(&c[5]), opt_f(&c[6]));
-        assert_eq!(to_strings(&cmd), strs(&c[7]), "{c}");
+        let cmd = build_cut_cmd(
+            p(&c[0]),
+            p(&c[1]),
+            f(&c[2]),
+            f(&c[3]),
+            s(&c[4]),
+            p(&c[5]),
+            opt_f(&c[6]),
+            opt_s(&c[7]),
+        );
+        assert_eq!(to_strings(&cmd), strs(&c[8]), "{c}");
     }
     for c in cases("extract_wav_cmd") {
         let cmd =
@@ -173,8 +185,15 @@ fn commands() {
         assert_eq!(to_strings(&cmd), strs(&c[7]), "{c}");
     }
     for c in cases("cut_cmd_from_chunks") {
-        let cmd = build_cut_cmd_from_chunks(p(&c[0]), p(&c[1]), s(&c[2]), p(&c[3]), opt_f(&c[4]));
-        assert_eq!(to_strings(&cmd), strs(&c[5]), "{c}");
+        let cmd = build_cut_cmd_from_chunks(
+            p(&c[0]),
+            p(&c[1]),
+            s(&c[2]),
+            p(&c[3]),
+            opt_f(&c[4]),
+            opt_s(&c[5]),
+        );
+        assert_eq!(to_strings(&cmd), strs(&c[6]), "{c}");
     }
     for c in cases("extract_wav_cmd_from_chunks") {
         let cmd = build_extract_wav_cmd_from_chunks(p(&c[0]), p(&c[1]), p(&c[2]), opt_f(&c[3]));

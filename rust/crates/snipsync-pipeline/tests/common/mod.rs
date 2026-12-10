@@ -85,6 +85,8 @@ pub struct FakeTools {
     pub fps: Option<f64>,
     pub duration: Option<f64>,
     pub resolution: Option<(u32, u32)>,
+    /// 入力の映像のコーデック名（probe_video_codec）。
+    pub video_codec: Option<String>,
     /// 入力の音声（decode_mix）。
     pub input_audio: Result<Vec<f32>, String>,
     /// auto-editor が書いた WAV を読んだもの。
@@ -121,6 +123,7 @@ impl Default for FakeTools {
             fps: None,
             duration: None,
             resolution: None,
+            video_codec: None,
             input_audio: Err("dummy video cannot be decoded".into()),
             wav_audio: vec![0.0; 16000],
             speech: Ok(Vec::new()),
@@ -215,6 +218,9 @@ impl Tools for FakeTools {
     }
     fn probe_resolution(&self, _: &Path) -> Option<(u32, u32)> {
         self.resolution
+    }
+    fn probe_video_codec(&self, _: &Path) -> Option<String> {
+        self.video_codec.clone()
     }
     fn decode_mix(&self, path: &Path, _sr: u32) -> Result<Vec<f32>, String> {
         self.decoded.lock().unwrap().push(path.to_path_buf());

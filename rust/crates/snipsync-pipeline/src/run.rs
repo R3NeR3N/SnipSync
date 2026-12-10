@@ -60,7 +60,7 @@ use crate::params::{CutMode, Export, PendingPaths, PipelineParams, PipelineResul
 use crate::pyio::{
     move_path, read_text, remove_quiet, rmtree_quiet, same_path, win_str, write_text,
 };
-use crate::text::{Device, output_ext, settings_lines, suffix_lower, with_suffix_name};
+use crate::text::{Device, output_ext, settings_lines, suffix_lower};
 use crate::{Callbacks, Level, Progress, TrArg};
 
 /// 声の検出・字幕用の音声のサンプルレート。
@@ -409,6 +409,12 @@ impl Run<'_> {
         }
 
         // 1. auto-editor でカットする
+        // -vprofile high は H.264 の入力にだけ付ける（commands::media_video_args。PITFALLS 2026-12-11）
+        let video_codec = if is_media && !self.audio_only {
+            self.tools.probe_video_codec(self.inp)
+        } else {
+            None
+        };
         let cmd = match &self.vad_json {
             Some(json) => build_cut_cmd_from_chunks(
                 self.ae,
@@ -416,6 +422,7 @@ impl Run<'_> {
                 self.p.export.key(),
                 &self.output_ae,
                 self.cut_tb,
+                video_codec.as_deref(),
             ),
             None => build_cut_cmd(
                 self.ae,
@@ -425,6 +432,7 @@ impl Run<'_> {
                 self.p.export.key(),
                 &self.output_ae,
                 self.p.silent_speed,
+                video_codec.as_deref(),
             ),
         };
         let finished = self.run_ae(&cmd);
@@ -884,11 +892,13 @@ impl Run<'_> {
             self.log(&format!("  [{start} -> {end}] {text}"), Level::Muted);
         }
         if !hold {
-            // Python 版は、行ごとにファイルへ書く。止めたときは、そこまでの行が残る（同じにする）
             write_text(&self.output_srt, &srt)?;
         }
         if self.stopped() || self.result.stopped {
             self.result.stopped = true;
+            if !hold {
+                remove_quiet(&self.output_srt); // 書きかけを残さない（結果は「字幕なし」）
+            }
             self.log_stopped();
         } else {
             if hold {
@@ -1013,15 +1023,14 @@ impl Run<'_> {
         };
         let cues = &self.result.cues;
         let mut written = Vec::new();
-        // Python 版は `(out_dir / name).with_suffix(".txt")`。名前に「.」があると、最後の「.」から後ろが置き換わる
-        // （my.video → my.txt。字幕は my.video.srt）。Python 版の不具合として報告済み。同じ名前にしておく。
+        // 名前の後ろに足す（with_suffix は「録画 2026.10.04」を「録画 2026.10.txt」にする）
         if self.p.txt {
-            let path = self.out_dir.join(with_suffix_name(&self.name, ".txt"));
+            let path = self.out_dir.join(format!("{}.txt", self.name));
             write_text(&path, &cues_to_txt(cues, &opts))?;
             written.push(path);
         }
         if self.p.md {
-            let path = self.out_dir.join(with_suffix_name(&self.name, ".md"));
+            let path = self.out_dir.join(format!("{}.md", self.name));
             write_text(&path, &cues_to_md(cues, &self.name, &opts))?;
             written.push(path);
         }

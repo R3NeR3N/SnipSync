@@ -143,7 +143,14 @@ pub fn tail(output: &Path) -> Vec<OsString> {
 
 /// カット済みの動画を書き出すとき、映像のプロファイルを明示する。指定しないと、B フレームのある H.264
 /// （OBS などの録画に多い）で pts/dts のエラーで失敗することがある（PITFALLS 2026-10-04）。
-pub fn media_video_args(output: &Path) -> Vec<String> {
+///
+/// video_codec は入力の映像のコーデック名（`snipsync_media::probe_video_codec`）。auto-editor は入力と
+/// 同じコーデックで書き出し、high は H.264 にしか無いので、H.264 以外には付けない（HEVC・MPEG-4 は失敗する。
+/// PITFALLS 2026-12-11）。読めなかったとき（None）は、拡張子だけで決める。
+pub fn media_video_args(output: &Path, video_codec: Option<&str>) -> Vec<String> {
+    if video_codec.is_some_and(|c| c != "h264") {
+        return Vec::new();
+    }
     if VIDEO_PROFILE_EXTS.contains(&suffix_lower(output).as_str()) {
         vec!["-vprofile".into(), "high".into()]
     } else {
@@ -161,6 +168,8 @@ fn head(ae_path: &Path, inp: &Path) -> Vec<OsString> {
 
 /// 無音のカット → NLE のタイムライン（.fcpxml・.xml）か、カット済みのメディア。
 /// export_key が [`EXPORT_MEDIA`] なら `--export` を付けず、メディアを書き出す。
+/// video_codec は入力の映像のコーデック名（[`media_video_args`]）。
+#[allow(clippy::too_many_arguments)] // Python 版の引数をそのまま並べる
 pub fn build_cut_cmd(
     ae_path: &Path,
     inp: &Path,
@@ -169,19 +178,25 @@ pub fn build_cut_cmd(
     export_key: &str,
     output: &Path,
     silent_speed: Option<f64>,
+    video_codec: Option<&str>,
 ) -> Vec<OsString> {
     let mut cmd = head(ae_path, inp);
     cmd.extend(os(edit_args(margin, threshold, silent_speed)));
-    push_export(&mut cmd, export_key, output);
+    push_export(&mut cmd, export_key, output, video_codec);
     cmd.extend(tail(output));
     cmd
 }
 
-fn push_export(cmd: &mut Vec<OsString>, export_key: &str, output: &Path) {
+fn push_export(
+    cmd: &mut Vec<OsString>,
+    export_key: &str,
+    output: &Path,
+    video_codec: Option<&str>,
+) {
     if export_key != EXPORT_MEDIA {
         cmd.extend(os(["--export".into(), export_key.into()]));
     } else {
-        cmd.extend(os(media_video_args(output)));
+        cmd.extend(os(media_video_args(output, video_codec)));
     }
 }
 
@@ -242,10 +257,11 @@ pub fn build_cut_cmd_from_chunks(
     export_key: &str,
     output: &Path,
     tb: Option<f64>,
+    video_codec: Option<&str>,
 ) -> Vec<OsString> {
     let mut cmd = vec![OsString::from(ae_path), chunks_json.into()];
     push_tb(&mut cmd, tb);
-    push_export(&mut cmd, export_key, output);
+    push_export(&mut cmd, export_key, output, video_codec);
     cmd.extend(tail(output));
     cmd
 }
