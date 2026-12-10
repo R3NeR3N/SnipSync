@@ -11,7 +11,7 @@
 - セッション（write）: Session と、write_session が書いた文字列。保存の日時は固定（NOW）。
 - 文字起こしは、偽のエンジンが乱数で返した答えを、呼び出しの順に記録する。Rust 側は、同じ順に同じ答えを返して、
   呼び出しの引数と結果を比べる。
-- unicode: Python の str.isdigit・str.isprintable の表（Rust 側に埋め込んだ表と、同じかを確かめる）。
+- unicode: Python の str.isdecimal・str.isprintable の表（Rust 側に埋め込んだ表と、同じかを確かめる）。
 """
 from __future__ import annotations
 
@@ -449,7 +449,7 @@ def main() -> int:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     rng = random.Random(20261210)
     data = {
-        "unicode": {"isdigit": ranges(str.isdigit), "nonprintable": ranges(lambda ch: not ch.isprintable())},
+        "unicode": {"isdecimal": ranges(str.isdecimal), "nonprintable": ranges(lambda ch: not ch.isprintable())},
         "session": session_cases(rng),
         "gapfill": gapfill_cases(rng),
         "mixedlang": mixedlang_cases(rng),

@@ -65,7 +65,8 @@ fn lang(v: &J) -> Lang {
 #[test]
 fn unicode_tables_match_python() {
     let data = load();
-    for (key, table) in [("isdigit", pyunicode::ISDIGIT), ("nonprintable", pyunicode::NONPRINTABLE)]
+    for (key, table) in
+        [("isdecimal", pyunicode::ISDECIMAL), ("nonprintable", pyunicode::NONPRINTABLE)]
     {
         let want: Vec<(u32, u32)> = data["unicode"][key]
             .as_array()
@@ -99,16 +100,9 @@ fn sessions_are_read_like_python() {
             Some("Decode") => {
                 assert!(matches!(got, Err(ReadError::Decode(_))), "read #{i}: {got:?} {case}")
             }
-            Some(kind) => assert_eq!(
-                got.err(),
-                Some(ReadError::Uncaught(match kind {
-                    "TypeError" => "TypeError",
-                    "OverflowError" => "OverflowError",
-                    "RecursionError" => "RecursionError",
-                    other => panic!("知らない例外 {other}"),
-                })),
-                "read #{i}"
-            ),
+            Some(other) => {
+                panic!("read #{i}: Python 版が SessionError でない例外 {other} を出した: {case}")
+            }
             None => {
                 let got = got.unwrap_or_else(|e| panic!("read #{i}: {e:?} {case}"));
                 assert_eq!(got.title, s(&out["title"]), "title #{i}: {case}");

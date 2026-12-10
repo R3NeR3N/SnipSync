@@ -44,9 +44,6 @@ pub enum ReadError {
     Session(String),
     /// 文字コード・JSON として読めない。Python 版も SessionError にするが、文面（Python の例外の文）は合わせていない。
     Decode(String),
-    /// Python 版では SessionError にならず、例外がそのまま上がる入力（Python 版の不具合候補）。中身は Python の例外の名前
-    /// （"TypeError"・"OverflowError"・"RecursionError"）。
-    Uncaught(&'static str),
 }
 
 fn session_error(msg: &str) -> ReadError {
@@ -100,11 +97,11 @@ fn as_int(v: &Value) -> Option<PyInt> {
     }
 }
 
-/// `math.isfinite(x)`（x は数）。float にあふれる整数は、Python では OverflowError。
+/// Python 版 `_finite` の `math.isfinite(x)` の部分（x は数）。float にあふれる整数は、有限でないとみなす。
 fn is_finite(v: &Value) -> Result<bool, ReadError> {
     match v {
         Value::Bool(_) => Ok(true),
-        Value::Int(i) => i.to_f64().map(|_| true).ok_or(ReadError::Uncaught("OverflowError")),
+        Value::Int(i) => Ok(i.to_f64().is_some()),
         Value::Float(f) => Ok(f.is_finite()),
         _ => Ok(false),
     }
@@ -144,9 +141,9 @@ fn str_or_empty(v: Option<&Value>) -> String {
     }
 }
 
-/// `str.isdigit()`（Unicode の数字。全角や「²」も真）。
-fn py_isdigit(s: &str) -> bool {
-    !s.is_empty() && s.chars().all(|c| pyunicode::contains(pyunicode::ISDIGIT, c))
+/// `str.isdecimal()`（`int()` が読める Unicode の数字。全角は真、「²」は偽）。
+fn py_isdecimal(s: &str) -> bool {
+    !s.is_empty() && s.chars().all(|c| pyunicode::contains(pyunicode::ISDECIMAL, c))
 }
 
 // ── 検査 ─────────────────────────────────────────────────────────────────────────────────
@@ -200,17 +197,12 @@ fn points_past(row: &Value, count: usize) -> bool {
     }
 }
 
-/// `ed.get("dropped", [])` を、Python の for 文と同じに回す。文字列・辞書は、空なら 0 行、空でなければ、最初の要素
-/// （1 文字・キー）が行の形でないので、形の誤り。None・数・真偽は、回せない（TypeError）。
+/// `ed.get("dropped", [])`。無ければ 0 行、リストでなければ（None も）形の誤り。
 fn dropped_rows(ed: &Dict) -> Result<&[Value], ReadError> {
-    let shape = || session_error("a subtitle row has an unexpected shape");
     match ed.get("dropped") {
         None => Ok(&[]),
         Some(Value::List(rows)) => Ok(rows),
-        Some(Value::Str(s)) if s.is_empty() => Ok(&[]),
-        Some(Value::Dict(d)) if d.is_empty() => Ok(&[]),
-        Some(Value::Str(_) | Value::Dict(_)) => Err(shape()),
-        Some(_) => Err(ReadError::Uncaught("TypeError")),
+        Some(_) => Err(session_error("the dropped subtitles are malformed")),
     }
 }
 
@@ -339,7 +331,10 @@ pub fn read_session(data: &[u8]) -> Result<Session, ReadError> {
     let text = std::str::from_utf8(data).map_err(|e| ReadError::Decode(e.to_string()))?;
     let data = match loads(text) {
         Ok(v) => v,
-        Err(pyjson::ParseError::TooDeep) => return Err(ReadError::Uncaught("RecursionError")),
+        // Python 版は RecursionError を SessionError にする（文面は Python の例外の文）
+        Err(pyjson::ParseError::TooDeep) => {
+            return Err(ReadError::Decode("maximum recursion depth exceeded".into()));
+        }
         Err(pyjson::ParseError::Invalid(msg)) => return Err(ReadError::Decode(msg)),
     };
     let data = match data {
@@ -391,7 +386,7 @@ pub fn read_session(data: &[u8]) -> Result<Session, ReadError> {
     let names_ok = match ed.get("names") {
         None => true,
         Some(Value::Dict(names)) => {
-            names.iter().all(|(k, v)| matches!(v, Value::Str(_)) && py_isdigit(k))
+            names.iter().all(|(k, v)| matches!(v, Value::Str(_)) && py_isdecimal(k))
         }
         Some(_) => false,
     };
