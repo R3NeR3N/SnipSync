@@ -1518,6 +1518,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "snipsync-core",
+ "snipsync-diarize",
  "unicode-normalization",
  "ureq 3.6.0",
  "whisper-rs",
