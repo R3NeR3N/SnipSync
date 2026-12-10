@@ -445,6 +445,24 @@ impl CueEditor {
         true
     }
 
+    /// 複数の件の本文をまとめて置き換える（元に戻すは 1 回分）。範囲外の番号と、本文が同じ件は無視する。
+    /// 1 件でも変わったら true。Python 版には無い（Rust 版で足した、字幕の検索・置換のため）。
+    pub fn set_texts(&mut self, changes: &[(usize, String)]) -> bool {
+        let targets: Vec<&(usize, String)> = changes
+            .iter()
+            .filter(|(i, t)| self.items.get(*i).is_some_and(|item| item.cue.text != *t))
+            .collect();
+        if targets.is_empty() {
+            return false;
+        }
+        self.push(None);
+        for (i, t) in targets {
+            self.items[*i].cue.text.clone_from(t);
+        }
+        self.last_key = None;
+        true
+    }
+
     pub fn set_speaker(&mut self, index: usize, speaker: Option<i64>) -> bool {
         self.set_speakers(&[index], speaker)
     }
