@@ -52,13 +52,13 @@ pub struct Samples {
 }
 
 impl Samples {
-    fn get(&self, path: &Path) -> Option<Arc<Vec<f32>>> {
+    pub(crate) fn get(&self, path: &Path) -> Option<Arc<Vec<f32>>> {
         let loaded = self.loaded.lock().ok()?;
         loaded.as_ref().filter(|(p, _)| p == path).map(|(_, s)| Arc::clone(s))
     }
 
     /// 前の読み込みを止め、新しい読み込みの「止める印」を返す。
-    fn start(&self) -> Arc<AtomicBool> {
+    pub(crate) fn start(&self) -> Arc<AtomicBool> {
         let flag = Arc::new(AtomicBool::new(false));
         if let Ok(mut cancel) = self.cancel.lock()
             && let Some(old) = cancel.replace(Arc::clone(&flag))
@@ -68,7 +68,7 @@ impl Samples {
         flag
     }
 
-    fn put(&self, path: PathBuf, samples: Arc<Vec<f32>>) {
+    pub(crate) fn put(&self, path: PathBuf, samples: Arc<Vec<f32>>) {
         if let Ok(mut loaded) = self.loaded.lock() {
             *loaded = Some((path, samples));
         }

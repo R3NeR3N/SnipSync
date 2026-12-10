@@ -3525,8 +3525,10 @@ dependencies = [
 name = "snipsync-desktop"
 version = "0.3.0"
 dependencies = [
+ "chrono",
  "serde",
  "serde_json",
+ "snipsync-core",
  "snipsync-media",
  "tauri",
  "tauri-build",

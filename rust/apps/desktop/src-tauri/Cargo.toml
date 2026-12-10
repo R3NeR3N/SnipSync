@@ -19,9 +19,9 @@ tauri = { version = "=2.13.0", features = [] }
 tauri-plugin-dialog = "=2.9.0"
 serde = { version = "1.0.230", features = ["derive"] }
 snipsync-media = { path = "../../../crates/snipsync-media" }
-
-[dev-dependencies]
+snipsync-core = { path = "../../../crates/snipsync-core" }
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }  # 既定の読み取りは、最後の 1 桁がずれることがある
+chrono = { version = "0.4.45", default-features = false, features = ["clock"] }  # セッションに書く日時
 
 [lints]
 workspace = true
