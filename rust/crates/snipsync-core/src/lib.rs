@@ -5,6 +5,7 @@
 
 pub mod boundaries;
 pub mod manualcuts;
+pub mod nle;
 pub mod pyround;
 pub mod timemap;
 

@@ -1,0 +1,189 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xmeml version="5">
+  <sequence explodedTracks="true">
+    <name>Auto-Editor Media Group</name>
+    <duration>131</duration>
+    <rate>
+      <timebase>30</timebase>
+      <ntsc>TRUE</ntsc>
+    </rate>
+    <media>
+      <video>
+        <format>
+          <samplecharacteristics>
+            <width>160</width>
+            <height>120</height>
+            <pixelaspectratio>square</pixelaspectratio>
+            <rate>
+              <timebase>30</timebase>
+              <ntsc>TRUE</ntsc>
+            </rate>
+          </samplecharacteristics>
+        </format>
+        <track>
+          <clipitem id="clipitem-1">
+            <name>solo</name>
+            <enabled>TRUE</enabled>
+            <start>0</start>
+            <end>36</end>
+            <in>0</in>
+            <out>36</out>
+            <file id="file-1">
+              <name>solo</name>
+              <pathurl>C:/Users/user/Videos/録画 テスト/solo.mp4</pathurl>
+              <timecode>
+                <string>00:00:00:00</string>
+                <displayformat>NDF</displayformat>
+                <rate>
+                  <timebase>30</timebase>
+                  <ntsc>TRUE</ntsc>
+                </rate>
+              </timecode>
+              <rate>
+                <timebase>30</timebase>
+                <ntsc>TRUE</ntsc>
+              </rate>
+              <duration></duration>
+              <media>
+                <video>
+                  <samplecharacteristics>
+                    <rate>
+                      <timebase>30</timebase>
+                      <ntsc>TRUE</ntsc>
+                    </rate>
+                    <width>160</width>
+                    <height>120</height>
+                    <pixelaspectratio>square</pixelaspectratio>
+                  </samplecharacteristics>
+                </video>
+                <audio>
+                  <samplecharacteristics>
+                    <depth>16</depth>
+                    <samplerate>48000</samplerate>
+                  </samplecharacteristics>
+                  <channelcount>1</channelcount>
+                </audio>
+              </media>
+            </file>
+            <compositemode>normal</compositemode>
+            <link>
+              <linkclipref>clipitem-1</linkclipref>
+              <mediatype>video</mediatype>
+              <trackindex>1</trackindex>
+              <clipindex>1</clipindex>
+            </link>
+            <link>
+              <linkclipref>clipitem-4</linkclipref>
+              <mediatype>audio</mediatype>
+              <trackindex>1</trackindex>
+              <clipindex>1</clipindex>
+            </link>
+          </clipitem>
+          <clipitem id="clipitem-2">
+            <name>solo</name>
+            <enabled>TRUE</enabled>
+            <start>36</start>
+            <end>94</end>
+            <in>68</in>
+            <out>126</out>
+            <file id="file-1" />
+            <compositemode>normal</compositemode>
+            <link>
+              <linkclipref>clipitem-2</linkclipref>
+              <mediatype>video</mediatype>
+              <trackindex>1</trackindex>
+              <clipindex>2</clipindex>
+            </link>
+            <link>
+              <linkclipref>clipitem-5</linkclipref>
+              <mediatype>audio</mediatype>
+              <trackindex>1</trackindex>
+              <clipindex>2</clipindex>
+            </link>
+          </clipitem>
+          <clipitem id="clipitem-3">
+            <name>solo</name>
+            <enabled>TRUE</enabled>
+            <start>94</start>
+            <end>131</end>
+            <in>143</in>
+            <out>180</out>
+            <file id="file-1" />
+            <compositemode>normal</compositemode>
+            <link>
+              <linkclipref>clipitem-3</linkclipref>
+              <mediatype>video</mediatype>
+              <trackindex>1</trackindex>
+              <clipindex>3</clipindex>
+            </link>
+            <link>
+              <linkclipref>clipitem-6</linkclipref>
+              <mediatype>audio</mediatype>
+              <trackindex>1</trackindex>
+              <clipindex>3</clipindex>
+            </link>
+          </clipitem>
+        </track>
+      </video>
+      <audio>
+        <numOutputChannels>2</numOutputChannels>
+        <format>
+          <samplecharacteristics>
+            <depth>16</depth>
+            <samplerate>48000</samplerate>
+          </samplecharacteristics>
+        </format>
+        <track totalExplodedTrackCount="1" premiereTrackType="Mono" currentExplodedTrackIndex="0">
+          <clipitem id="clipitem-4" premiereChannelType="mono">
+            <name>solo</name>
+            <enabled>TRUE</enabled>
+            <start>0</start>
+            <end>36</end>
+            <in>0</in>
+            <out>36</out>
+            <file id="file-1" />
+            <sourcetrack>
+              <mediatype>audio</mediatype>
+              <trackindex>1</trackindex>
+            </sourcetrack>
+            <labels>
+              <label2>Iris</label2>
+            </labels>
+          </clipitem>
+          <clipitem id="clipitem-5" premiereChannelType="mono">
+            <name>solo</name>
+            <enabled>TRUE</enabled>
+            <start>36</start>
+            <end>94</end>
+            <in>68</in>
+            <out>126</out>
+            <file id="file-1" />
+            <sourcetrack>
+              <mediatype>audio</mediatype>
+              <trackindex>1</trackindex>
+            </sourcetrack>
+            <labels>
+              <label2>Iris</label2>
+            </labels>
+          </clipitem>
+          <clipitem id="clipitem-6" premiereChannelType="mono">
+            <name>solo</name>
+            <enabled>TRUE</enabled>
+            <start>94</start>
+            <end>131</end>
+            <in>143</in>
+            <out>180</out>
+            <file id="file-1" />
+            <sourcetrack>
+              <mediatype>audio</mediatype>
+              <trackindex>1</trackindex>
+            </sourcetrack>
+            <labels>
+              <label2>Iris</label2>
+            </labels>
+          </clipitem>
+        </track>
+      </audio>
+    </media>
+  </sequence>
+</xmeml>

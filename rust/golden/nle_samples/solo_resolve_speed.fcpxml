@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<fcpxml version="1.11">
+  <resources>
+    <format height="120" id="r1" colorSpace="1-1-1 (Rec. 709)" name="FFVideoFormatRateUndefined" width="160" frameDuration="1001/30000s" />
+    <asset audioSources="1" format="r1" duration="179179/30000s" id="r2" audioChannels="1" hasAudio="1" start="0s" name="solo" hasVideo="1">
+      <media-rep src="file:///C:/Users/user/Videos/%E9%8C%B2%E7%94%BB%20%E3%83%86%E3%82%B9%E3%83%88/solo.mp4" kind="original-media" />
+    </asset>
+  </resources>
+  <library>
+    <event name="Auto-Editor Media Group">
+      <project name="solo">
+        <sequence tcStart="0s" format="r1" tcFormat="NDF" audioLayout="stereo" audioRate="48k">
+          <spine>
+            <asset-clip offset="0s" duration="36036/30000s" tcFormat="NDF" start="0s" name="solo" ref="r2" />
+            <asset-clip offset="36036/30000s" duration="4004/30000s" tcFormat="NDF" start="5005/30000s" name="solo" ref="r2">
+              <timeMap>
+                <timept time="0s" interp="smooth2" value="0s" />
+                <timept time="22022/30000s" interp="smooth2" value="179179/30000s" />
+              </timeMap>
+            </asset-clip>
+            <asset-clip offset="40040/30000s" duration="58058/30000s" tcFormat="NDF" start="68068/30000s" name="solo" ref="r2" />
+            <asset-clip offset="98098/30000s" duration="2002/30000s" tcFormat="NDF" start="16016/30000s" name="solo" ref="r2">
+              <timeMap>
+                <timept time="0s" interp="smooth2" value="0s" />
+                <timept time="22022/30000s" interp="smooth2" value="179179/30000s" />
+              </timeMap>
+            </asset-clip>
+            <asset-clip offset="100100/30000s" duration="37037/30000s" tcFormat="NDF" start="143143/30000s" name="solo" ref="r2" />
+          </spine>
+        </sequence>
+      </project>
+    </event>
+  </library>
+</fcpxml>
