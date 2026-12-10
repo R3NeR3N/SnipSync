@@ -1,2 +1,4 @@
 # git hook はシェルが読むので、Windows でも改行を LF に固定する（CRLF だと sh が読めない）。
 .githooks/* text eol=lf
+# 再生の正解データの音（float32 の並び）。改行の変換をさせない。
+rust/golden/*.f32 binary
