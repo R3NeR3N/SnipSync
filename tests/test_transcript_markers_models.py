@@ -80,6 +80,12 @@ def test_write_transcripts_creates_requested_files(tmp_path):
     assert write_transcripts(CUES, tmp_path / "x", title="x", want_txt=False, want_md=False) == []
 
 
+def test_write_transcripts_keeps_dots_in_the_name(tmp_path):
+    """名前の「.」以降を拡張子と見なさない（字幕の 録画 2026.10.04.srt と同じ名前にそろえる）。"""
+    paths = write_transcripts(CUES, tmp_path / "録画 2026.10.04", title="t", want_txt=True, want_md=True)
+    assert [p.name for p in paths] == ["録画 2026.10.04.txt", "録画 2026.10.04.md"]
+
+
 def test_parse_srt_roundtrip():
     from snipsync.core.subtitles import format_srt
     parsed = parse_srt(format_srt(CUES))

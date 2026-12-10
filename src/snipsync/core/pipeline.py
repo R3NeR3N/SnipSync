@@ -29,6 +29,7 @@ from snipsync.core.autoeditor import (
     probe_duration,
     probe_fps,
     probe_resolution,
+    probe_video_codec,
 )
 from snipsync.core.diarize import (
     diarize,
@@ -677,12 +678,15 @@ def run_pipeline(
             if exceeds_unlicensed_render_limit(res):
                 on_log(tr("log_media_downscale", res[0], res[1]), "warn")
 
+        video_codec = probe_video_codec(inp) if is_media and not audio_only else None
         try:
             if vad_json is not None:
-                cmd = build_cut_cmd_from_chunks(ae_path, vad_json, params.export_key, output_ae, tb=cut_tb)
+                cmd = build_cut_cmd_from_chunks(ae_path, vad_json, params.export_key, output_ae, tb=cut_tb,
+                                                video_codec=video_codec)
             else:
                 cmd = build_cut_cmd(ae_path, inp, params.margin, params.threshold,
-                                    params.export_key, output_ae, silent_speed=params.silent_speed)
+                                    params.export_key, output_ae, silent_speed=params.silent_speed,
+                                    video_codec=video_codec)
             rc, stopped = _run_streaming(cmd, on_log=on_log, should_stop=should_stop)
             if stopped:
                 result.stopped = True
@@ -950,6 +954,8 @@ def run_pipeline(
 
                     if should_stop() or result.stopped:
                         result.stopped = True
+                        if not hold:
+                            output_srt.unlink(missing_ok=True)   # 書きかけを残さない（結果は「字幕なし」）
                         on_log(tr("log_stopped"), "warn")
                     else:
                         if hold:
