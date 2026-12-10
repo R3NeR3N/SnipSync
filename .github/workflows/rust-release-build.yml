@@ -1,0 +1,76 @@
+name: Rust release build (draft)
+
+# Rust 版（rust/apps/desktop、Tauri v2）の配布物を作る案。手動でだけ動かす（タグの push では動かない）。
+# 作るもの: NSIS のインストーラーと持ち運び版の zip（rust/tools/build-release.ps1）。リリースは作らず、
+# Actions の成果物（artifact）として置くだけ。署名の証明書は無いので、署名しない。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Windows x64 (Vulkan)
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      RUST_TOOLCHAIN: "1.100.0"
+      VULKAN_SDK_VERSION: "1.4.363.0"
+      # winget の KhronosGroup.VulkanSDK 1.4.363.0 の manifest にある値（LunarG 公式のインストーラー）
+      VULKAN_SDK_SHA256: "94a82d378f7a5e3e54c9db7d2fb7016af136e14ac0a18dbf0f2f67a36352d141"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "26"
+
+      - name: Rust toolchain (pinned)
+        shell: pwsh
+        run: |
+          rustup toolchain install $env:RUST_TOOLCHAIN --profile minimal
+          rustup default $env:RUST_TOOLCHAIN
+
+      - name: Vulkan SDK (pinned installer, SHA-256 verified)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = $env:VULKAN_SDK_VERSION
+          $installer = Join-Path $env:RUNNER_TEMP 'vulkansdk.exe'
+          Invoke-WebRequest "https://sdk.lunarg.com/sdk/download/$v/windows/vulkansdk-windows-X64-$v.exe" -OutFile $installer
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $env:VULKAN_SDK_SHA256) { throw "Vulkan SDK の SHA-256 が合わない: $hash" }
+          $root = "C:\VulkanSDK\$v"
+          & $installer --root $root --accept-licenses --default-answer --confirm-command install
+          if ($LASTEXITCODE) { throw "Vulkan SDK の導入が失敗した（$LASTEXITCODE）" }
+          "VULKAN_SDK=$root" >> $env:GITHUB_ENV
+
+      - name: Build tools into rust/.tools (FFmpeg LGPL shared, libclang, cmake; SHA-256 verified)
+        run: python scripts/fetch_rust_tools.py
+
+      - name: tauri-cli (pinned)
+        run: cargo install tauri-cli --version 2.13.0 --locked
+
+      - name: Frontend dependencies
+        working-directory: rust/apps/desktop
+        run: npm ci --no-audit --no-fund
+
+      - name: Build installer and portable zip
+        shell: pwsh
+        run: pwsh rust/tools/build-release.ps1 -Python python
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: snipsync-rust-windows-x64
+          path: |
+            build/rust-release/*.exe
+            build/rust-release/*.zip
+            build/rust-release/SHA256SUMS.txt
+          if-no-files-found: error
