@@ -52,6 +52,7 @@
   },
   "bundle": {
     "active": false,
+    "publisher": "R3NeR3N",
     "icon": ["../../../../src/snipsync/assets/icon/snipsync.ico"]
   }
 }
