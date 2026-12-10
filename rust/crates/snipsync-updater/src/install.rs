@@ -1,12 +1,14 @@
-//! 取得と入れ替え（Python 版 `download`・`swap_and_relaunch`・`cleanup_old`・`can_install`）。
+//! 取得と、NSIS のインストーラーの起動（Python 版 `download`・`can_install`。入れ替えは Python 版と違う）。
 //!
-//! - 取得: リリースの SnipSync.exe を `<exe>.new.part` に書き、大きさと SHA-256（GitHub が付けた digest）を照合して
-//!   から `<exe>.new` に置く。照合できる値（digest）が無いリリースは取得しない。
-//! - 入れ替え: 動いている exe は Windows でも名前を変えられる。いまの exe を `.old` に改名し、新しい exe を同じ名前で
-//!   置いて、新しい方を起動する。`.old` は次の起動で消す（[`cleanup_old`]）。
-//!
-//! Rust 版の配布の形（インストーラーか単一 exe か）が決まったら、asset の名前（[`crate::ASSET_NAME`]）と、この
-//! 入れ替え方を合わせる（いまは Python 版と同じ、単一 exe の入れ替え）。
+//! - 取得: リリースのインストーラー（[`crate::installer_name`]）を、一時フォルダー（[`update_dir`]）の
+//!   `<名前>.part` に書き、大きさと SHA-256（GitHub が付けた digest）を照合してから `<名前>` に置く。照合できる値
+//!   （digest）が無いリリースは取得しない（Python 版と同じ）。
+//! - 入れ替え: インストーラーを [`INSTALLER_ARGS`]（進み具合だけを出す・更新として入れる・入れ終わったら起動する）で
+//!   起動し、呼び出し側はアプリを閉じる。動いているアプリが残っていれば、インストーラーが閉じる（Tauri の NSIS の
+//!   CheckIfAppIsRunning）。Python 版の、exe を `.old` に改名して置き換えるやり方は使わない（Rust 版はインストーラー
+//!   で入れ、exe の横に DLL と auto-editor がある）。
+//! - 入れられるのは、インストーラーで入れた版（exe の横に `uninstall.exe` がある）だけ。持ち運び版（zip）と開発中の
+//!   起動は、ダウンロードのページを案内する。
 
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
@@ -17,35 +19,43 @@ use std::time::Duration;
 use sha2::{Digest, Sha256};
 
 use crate::release::{Release, UrlError, agent, check_asset_url};
-use crate::{CHUNK, READ_TIMEOUT, UpdateError};
+use crate::{CHUNK, READ_TIMEOUT, UpdateError, installer_name};
 
-fn with_suffix(exe: &Path, suffix: &str) -> PathBuf {
-    let mut name = exe.file_name().unwrap_or_default().to_os_string();
+fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
     name.push(suffix);
-    exe.with_file_name(name)
+    path.with_file_name(name)
 }
 
-/// 取得した新しい exe の置き場（`SnipSync.exe.new`）。
-pub fn new_exe_path(exe: &Path) -> PathBuf {
-    with_suffix(exe, ".new")
+/// インストーラーに渡す引数（Tauri の公式の更新 tauri-plugin-updater の、既定の passive と同じ）。
+/// `/P` は進み具合だけを出して利用者に尋ねない、`/UPDATE` は設定を消さずショートカットを作り直さない、
+/// `/R` は入れ終わったらアプリを起動する。
+pub const INSTALLER_ARGS: [&str; 3] = ["/P", "/UPDATE", "/R"];
+
+/// インストーラーで入れたときに、exe の横に置かれる削除の道具（Tauri の NSIS の `$INSTDIR/uninstall.exe`）。
+const UNINSTALLER: &str = "uninstall.exe";
+
+/// 取得したインストーラーの置き場（利用者ごとの一時フォルダーの `SnipSync-update`）。
+pub fn update_dir() -> PathBuf {
+    std::env::temp_dir().join("SnipSync-update")
 }
 
-/// 入れ替えで退けた古い exe（`SnipSync.exe.old`）。
-pub fn old_exe_path(exe: &Path) -> PathBuf {
-    with_suffix(exe, ".old")
+/// その版のインストーラーを置くパス。
+pub fn installer_path(dir: &Path, release: &Release) -> PathBuf {
+    dir.join(installer_name(&release.version))
 }
 
-/// この場で入れ替えられるか。取得先と照合できる値があり、exe の置き場が読み取り専用でないときだけ。
-/// （Python 版の `os.access(dir, W_OK)` は、Windows ではフォルダーの読み取り専用の印だけを見る。同じにする。）
+/// exe がインストーラーで入れたものか（横に uninstall.exe がある）。持ち運び版（zip）は false。
+pub fn is_installed(exe: &Path) -> bool {
+    exe.parent().is_some_and(|d| d.join(UNINSTALLER).is_file())
+}
+
+/// この場で更新できるか。取得先と照合できる値があり、インストーラーで入れた版で動いているときだけ。
 /// 配布版かどうか（Python 版の `frozen()`）は、呼び出し側が決める。
 pub fn can_install(release: &Release, exe: &Path) -> bool {
-    let writable = exe
-        .parent()
-        .and_then(|d| fs::metadata(d).ok())
-        .is_some_and(|m| !m.permissions().readonly());
     release.asset_url.as_deref().is_some_and(|u| !u.is_empty())
         && release.sha256.is_some()
-        && writable
+        && is_installed(exe)
 }
 
 /// 取得の設定。本番は取得先の確認あり・https のみ。試験用の手元のサーバーだけ、どちらも外す。
@@ -57,7 +67,8 @@ pub(crate) struct Net {
 
 const NET: Net = Net { check_url: true, https_only: true };
 
-/// SnipSync.exe を dest へ取得する。大きさとハッシュが合わなければ捨てて UpdateError。
+/// インストーラーを dest へ取得する（置き場のフォルダーが無ければ作る）。大きさとハッシュが合わなければ捨てて
+/// UpdateError。
 /// on_progress(Some((取得済みバイト, 全体バイト))) を読むたびに呼び、終わったら（失敗でも）None で呼ぶ。
 /// stop が真になると、次の読み取りの前に UpdateError::Cancelled で止める。version は User-Agent に入れる、いまの版。
 pub fn download(
@@ -95,6 +106,9 @@ pub(crate) fn download_with(
     let part = with_suffix(dest, ".part");
     let result = (|| {
         let fail = |e: &dyn std::fmt::Display| UpdateError::Failed(e.to_string());
+        if let Some(dir) = dest.parent() {
+            fs::create_dir_all(dir).map_err(|e| fail(&e))?;
+        }
         let resp = agent(net.https_only, Duration::from_secs(READ_TIMEOUT))
             .get(url)
             .header("User-Agent", crate::user_agent(version))
@@ -135,39 +149,25 @@ pub(crate) fn download_with(
     result
 }
 
-/// 動いている exe を `.old` に改名し、new_exe を同じ名前で置いて、新しい方を起動する。
-/// 入れ替えに失敗したら元へ戻す。呼んだあと、呼び出し側はアプリを終了する。
-pub fn swap_and_relaunch(new_exe: &Path, exe: &Path) -> Result<(), UpdateError> {
-    swap_with(new_exe, exe, spawn_detached)
+/// 取得したインストーラーを [`INSTALLER_ARGS`] で起動する。呼んだあと、呼び出し側はアプリを終了する
+/// （インストーラーが入れ終わったら、新しい版を起動する）。
+pub fn run_installer(installer: &Path) -> Result<(), UpdateError> {
+    run_with(installer, spawn_detached)
 }
 
-pub(crate) fn swap_with(
-    new_exe: &Path,
-    exe: &Path,
-    spawn: impl FnOnce(&Path) -> io::Result<()>,
+pub(crate) fn run_with(
+    installer: &Path,
+    spawn: impl FnOnce(&Path, &[&str]) -> io::Result<()>,
 ) -> Result<(), UpdateError> {
-    let old = old_exe_path(exe);
-    let aside =
-        |e: io::Error| UpdateError::Failed(format!("could not move the running app aside: {e}"));
-    // 前回の .old が残っていたら片付ける（まだ使われていれば失敗する）
-    match fs::remove_file(&old) {
-        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(aside(e)),
-        _ => {}
-    }
-    fs::rename(exe, &old).map_err(aside)?;
-    if let Err(e) = fs::rename(new_exe, exe) {
-        let _ = fs::rename(&old, exe); // 元へ戻す
-        return Err(UpdateError::Failed(format!("could not put the new version in place: {e}")));
-    }
-    spawn(exe).map_err(|e| {
-        UpdateError::Failed(format!("the new version was installed but could not be started: {e}"))
-    })
+    spawn(installer, &INSTALLER_ARGS)
+        .map_err(|e| UpdateError::Failed(format!("could not start the installer: {e}")))
 }
 
-/// 新しい exe を、この窓から切り離して起動する（Python 版の DETACHED_PROCESS・CREATE_NEW_PROCESS_GROUP）。
-fn spawn_detached(exe: &Path) -> io::Result<()> {
-    let mut cmd = std::process::Command::new(exe);
-    if let Some(dir) = exe.parent() {
+/// インストーラーを、この窓から切り離して起動する（Python 版の DETACHED_PROCESS・CREATE_NEW_PROCESS_GROUP）。
+fn spawn_detached(program: &Path, args: &[&str]) -> io::Result<()> {
+    let mut cmd = std::process::Command::new(program);
+    cmd.args(args);
+    if let Some(dir) = program.parent() {
         cmd.current_dir(dir);
     }
     cmd.stdin(std::process::Stdio::null())
@@ -183,11 +183,9 @@ fn spawn_detached(exe: &Path) -> io::Result<()> {
     cmd.spawn().map(|_| ())
 }
 
-/// 前回の更新で残った `.old`・`.new` を消す（使用中なら、次の起動に回す）。配布版のときだけ呼ぶ。
-pub fn cleanup_old(exe: &Path) {
-    for p in [old_exe_path(exe), new_exe_path(exe)] {
-        let _ = fs::remove_file(p);
-    }
+/// 前回の更新で取得したインストーラーを消す（まだ動いていれば消えず、次の起動に回す）。配布版のときだけ呼ぶ。
+pub fn cleanup(dir: &Path) {
+    let _ = fs::remove_dir_all(dir);
 }
 
 #[cfg(test)]
@@ -196,7 +194,7 @@ mod tests {
     use std::net::TcpListener;
     use std::thread;
 
-    const BODY: &[u8] = b"pretend this is SnipSync.exe";
+    const BODY: &[u8] = b"pretend this is the installer";
     const TEST_NET: Net = Net { check_url: false, https_only: false };
 
     fn sha_hex(data: &[u8]) -> String {
@@ -275,13 +273,13 @@ mod tests {
     #[test]
     fn success_places_the_verified_exe_and_reports_progress() {
         let dir = temp_dir("ok");
-        let dest = dir.join("SnipSync.exe.new");
+        let dest = dir.join("SnipSync_0.4.0_x64-setup.exe");
         let base = serve(vec![ok_response(BODY)]);
         let r = release(&format!("{base}/x.exe"), BODY.len() as i64, Some(&sha_hex(BODY)));
         let (res, calls) = fetch(&r, &dest, &AtomicBool::new(false));
         assert_eq!(res.unwrap(), dest);
         assert_eq!(fs::read(&dest).unwrap(), BODY);
-        assert_eq!(leftovers(&dir), ["SnipSync.exe.new"]);
+        assert_eq!(leftovers(&dir), ["SnipSync_0.4.0_x64-setup.exe"]);
         assert_eq!(calls.last(), Some(&None));
         assert_eq!(calls[calls.len() - 2], Some((BODY.len() as u64, BODY.len() as i64)));
     }
@@ -293,7 +291,7 @@ mod tests {
             [(BODY.len() as i64, sha_hex(b"other")), (BODY.len() as i64 + 1, sha_hex(BODY))]
         {
             let dir = temp_dir(&format!("mismatch{size}"));
-            let dest = dir.join("SnipSync.exe.new");
+            let dest = dir.join("SnipSync_0.4.0_x64-setup.exe");
             let base = serve(vec![ok_response(BODY)]);
             let (res, calls) = fetch(
                 &release(&format!("{base}/x.exe"), size, Some(&sha)),
@@ -368,56 +366,46 @@ mod tests {
     }
 
     #[test]
-    fn swap_puts_the_new_exe_in_place_and_starts_it() {
-        let dir = temp_dir("swap");
-        let exe = dir.join("SnipSync.exe");
-        fs::write(&exe, b"old").unwrap();
-        fs::write(old_exe_path(&exe), b"older").unwrap(); // 前回の残り
-        fs::write(new_exe_path(&exe), b"new").unwrap();
+    fn the_download_goes_to_its_own_folder_named_after_the_version() {
+        let dir = temp_dir("place");
+        let dest = installer_path(&dir.join("SnipSync-update"), &release("x", 1, None));
+        assert_eq!(dest, dir.join("SnipSync-update").join("SnipSync_0.4.0_x64-setup.exe"));
+        let base = serve(vec![ok_response(BODY)]);
+        let r = release(&format!("{base}/x.exe"), BODY.len() as i64, Some(&sha_hex(BODY)));
+        assert_eq!(fetch(&r, &dest, &AtomicBool::new(false)).0.unwrap(), dest);
+        assert_eq!(leftovers(&dir.join("SnipSync-update")), ["SnipSync_0.4.0_x64-setup.exe"]);
+        assert!(update_dir().ends_with("SnipSync-update"));
+        assert!(update_dir().starts_with(std::env::temp_dir()));
+        cleanup(&dir.join("SnipSync-update"));
+        assert!(leftovers(&dir).is_empty());
+        cleanup(&dir.join("no-such-dir")); // 無くても失敗しない
+    }
+
+    #[test]
+    fn the_installer_is_started_quietly_as_an_update_that_restarts_the_app() {
+        assert_eq!(INSTALLER_ARGS, ["/P", "/UPDATE", "/R"]);
+        let installer = Path::new("C:/tmp/SnipSync_0.4.0_x64-setup.exe");
         let mut started = None;
-        swap_with(&new_exe_path(&exe), &exe, |p| {
-            started = Some(p.to_path_buf());
+        run_with(installer, |p, args| {
+            started = Some((p.to_path_buf(), args.join(" ")));
             Ok(())
         })
         .unwrap();
-        assert_eq!(started.as_deref(), Some(exe.as_path()));
-        assert_eq!(fs::read(&exe).unwrap(), b"new");
-        assert_eq!(fs::read(old_exe_path(&exe)).unwrap(), b"old");
-        assert_eq!(leftovers(&dir), ["SnipSync.exe", "SnipSync.exe.old"]);
-        cleanup_old(&exe);
-        assert_eq!(leftovers(&dir), ["SnipSync.exe"]);
+        assert_eq!(started, Some((installer.to_path_buf(), "/P /UPDATE /R".to_string())));
+        let err = run_with(installer, |_, _| Err(io::Error::other("no"))).unwrap_err();
+        assert_eq!(err, UpdateError::Failed("could not start the installer: no".into()));
     }
 
     #[test]
-    fn a_failed_swap_puts_the_old_exe_back() {
-        let dir = temp_dir("swapfail");
-        let exe = dir.join("SnipSync.exe");
-        fs::write(&exe, b"old").unwrap();
-        let err = swap_with(&new_exe_path(&exe), &exe, |_| panic!("起動しない")).unwrap_err();
-        assert!(
-            matches!(&err, UpdateError::Failed(m) if m.starts_with("could not put the new version in place: ")),
-            "{err:?}"
-        );
-        assert_eq!(fs::read(&exe).unwrap(), b"old");
-        assert_eq!(leftovers(&dir), ["SnipSync.exe"]);
-        // 起動に失敗したときは、入れ替えたまま、その旨を返す
-        fs::write(new_exe_path(&exe), b"new").unwrap();
-        let err =
-            swap_with(&new_exe_path(&exe), &exe, |_| Err(io::Error::other("no"))).unwrap_err();
-        assert_eq!(
-            err,
-            UpdateError::Failed(
-                "the new version was installed but could not be started: no".into()
-            )
-        );
-        assert_eq!(fs::read(&exe).unwrap(), b"new");
-    }
-
-    #[test]
-    fn install_needs_an_address_a_digest_and_a_writable_folder() {
+    fn install_needs_an_address_a_digest_and_an_installed_copy() {
         let dir = temp_dir("can");
         let exe = dir.join("SnipSync.exe");
         let r = release("https://github.com/x", 1, Some("ab"));
+        // 持ち運び版（uninstall.exe が無い）は、ページを案内する
+        assert!(!is_installed(&exe));
+        assert!(!can_install(&r, &exe));
+        fs::write(dir.join("uninstall.exe"), b"").unwrap();
+        assert!(is_installed(&exe));
         assert!(can_install(&r, &exe));
         assert!(!can_install(&Release { sha256: None, ..r.clone() }, &exe));
         assert!(!can_install(&Release { asset_url: Some(String::new()), ..r.clone() }, &exe));

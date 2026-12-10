@@ -13,6 +13,9 @@ crate-type = ["rlib"]
 [features]
 # Vulkan 版の文字起こし（配布物は rust/tools/build-release.ps1 がこれで作る）。build.rs が vulkan-1.dll を遅延読み込みにする。
 vulkan = ["snipsync-whisper/vulkan"]
+# 更新の確認・取得の相手を、環境変数 SNIPSYNC_UPDATE_TEST_SERVER の手元のサーバー（127.0.0.1）に替える口
+# （updater_cmd.rs）。入れ替えの試験用のビルドだけで付ける（build-release.ps1 -UpdateTestServer）。製品版では付けない。
+update-test-server = ["snipsync-updater/test-server"]
 
 [build-dependencies]
 tauri-build = { version = "=2.8.0", features = [] }

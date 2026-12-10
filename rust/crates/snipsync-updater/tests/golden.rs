@@ -9,10 +9,11 @@ use snipsync_core::session::pyjson;
 use snipsync_updater::findings::{ModelFinding, ModelsCheck, collect, notes_for, notes_shown};
 use snipsync_updater::release::{
     Release, ReleaseError, UrlError, check_asset_url, clean_digest, release_from_json,
+    release_from_json_with,
 };
 use snipsync_updater::state::{UpdateState, check_due};
 use snipsync_updater::version::is_newer;
-use snipsync_updater::{API_URL, ASSET_NAME, CHECK_INTERVAL, NOTES_LIMIT, REPO};
+use snipsync_updater::{API_URL, CHECK_INTERVAL, NOTES_LIMIT, REPO, installer_name};
 
 static DATA: LazyLock<Value> = LazyLock::new(|| {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../golden/updater.json");
@@ -45,7 +46,8 @@ fn constants_match_python() {
     assert_eq!(app, "0.3.0");
     assert_eq!(s(&DATA["repo"]), REPO);
     assert_eq!(s(&DATA["api_url"]), API_URL);
-    assert_eq!(s(&DATA["asset_name"]), ASSET_NAME);
+    // Python 版の配布物（PyInstaller の単一 exe）。Rust 版は、その版の NSIS のインストーラーだけを選ぶ
+    assert_eq!(s(&DATA["asset_name"]), "SnipSync.exe");
     assert_eq!(DATA["check_interval"].as_f64().unwrap(), CHECK_INTERVAL);
     assert_eq!(DATA["notes_limit"].as_u64().unwrap() as usize, NOTES_LIMIT);
 }
@@ -101,12 +103,29 @@ fn check_asset_url_matches_python() {
     assert!(wrong.is_empty(), "{} 件ちがう:\n{}", wrong.len(), wrong.join("\n"));
 }
 
+/// Rust 版の更新は、Python 版の配布物（`SnipSync.exe`）を、どの版でも選ばない（名前が重ならない）。
+#[test]
+fn rust_never_picks_the_python_asset() {
+    let python = s(&DATA["asset_name"]);
+    for v in DATA["is_newer"]["versions"].as_array().unwrap().iter().map(s) {
+        assert_ne!(installer_name(v), python, "{v:?}");
+    }
+    // 本物の返事（v0.2.0、SnipSync.exe だけが付いている）からは、取得先を作らない
+    let sample = include_str!("../../../golden/updater_release_sample.json");
+    let r = release_from_json(sample).unwrap();
+    assert_eq!((r.asset_url, r.size, r.sha256), (None, 0, None));
+}
+
+/// asset の選び方のほか（tag・説明文・ページ・大きさ・digest・壊れた返事の扱い）は Python 版と同じ。
+/// Python 版の名前を渡して、正解データと全件ちょうど一致を確かめる。
 #[test]
 fn parse_release_matches_python() {
+    let python = s(&DATA["asset_name"]).to_string();
+    let python_name = move |_: &str| python.clone();
     let mut wrong = Vec::new();
     for c in cases("parse_release") {
         let text = s(&c["text"]);
-        let got = match release_from_json(text) {
+        let got = match release_from_json_with(text, &python_name) {
             Ok(r) => release_json(&r),
             Err(ReleaseError::Unexpected) => serde_json::json!({"error": "unexpected"}),
             Err(ReleaseError::Malformed(_)) => serde_json::json!({"error": "exception"}),

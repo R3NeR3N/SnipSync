@@ -26,7 +26,7 @@ pub fn run() {
         .manage(run::RunState::default())
         .manage(updater_cmd::Updates::default())
         .setup(|app| {
-            updater_cmd::cleanup_on_start(); // 前回の更新で残った古い exe（Python 版 app.py の cleanup_old）
+            updater_cmd::cleanup_on_start(); // 前回の更新で取得したインストーラー（Python 版 app.py の cleanup_old）
             if let Some(window) = app.get_webview_window("main") {
                 prefs::restore_window(&window);
             }

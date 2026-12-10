@@ -2,6 +2,11 @@
 #   使い方: pwsh rust/tools/build-release.ps1 [-Python <python.exe>] [-SkipBuild]
 #   -Python は scripts/fetch_auto_editor.py を動かすだけ（標準ライブラリのみ）。手元はホストの .venv\Scripts\python.exe。
 #   -SkipBuild は、作り済みの exe とインストーラーから、同梱物と zip だけを作り直す。
+#   -UpdateTestServer は、自動更新の入れ替えを試すためのビルド（feature update-test-server。環境変数
+#     SNIPSYNC_UPDATE_TEST_SERVER の手元のサーバー 127.0.0.1 から更新を取る）。出力は build/rust-release-test/。配らない。
+#   製品版（-UpdateTestServer なし）は、exe に試験用の口（その環境変数の名前）が無いことを確かめてから置く。
+#   インストーラーの名前は Tauri の既定の SnipSync_<版>_x64-setup.exe のまま（自動更新はこの名前の asset だけを選ぶ。
+#   snipsync-updater の installer_name と tests/names.rs）。
 # 前提: rust/.tools（scripts/fetch_rust_tools.py）、Vulkan SDK（環境変数 VULKAN_SDK）、tauri-cli 2.x（cargo tauri）、
 #       rust/apps/desktop の node_modules（npm ci）。
 # 出力（build/rust-release/。git の外）:
@@ -12,15 +17,19 @@
 # 設定は src-tauri/tauri.release.conf.json（tauri.conf.json に重ねる。開発の起動には効かない）。
 param(
     [string]$Python = 'python',
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [switch]$UpdateTestServer
 )
 $ErrorActionPreference = 'Stop'
 
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $rust = Join-Path $repo 'rust'
 $desktop = Join-Path $rust 'apps\desktop'
-$out = Join-Path $repo 'build\rust-release'
-$res = Join-Path $out 'res'
+$out = Join-Path $repo $(if ($UpdateTestServer) { 'build\rust-release-test' } else { 'build\rust-release' })
+$res = Join-Path $repo 'build\rust-release\res'  # tauri.release.conf.json の resources が指す置き場（試験用のビルドも同じ）
+# feature vulkan: Vulkan 版の文字起こし。src-tauri/build.rs が vulkan-1.dll を遅延読み込みにする（下の 3 で確かめる）
+$features = 'vulkan'
+if ($UpdateTestServer) { $features += ',update-test-server' }
 $lic = Join-Path $res 'licenses'
 $ffmpeg = Join-Path $rust '.tools\ffmpeg'
 $version = (Get-Content (Join-Path $desktop 'package.json') -Raw | ConvertFrom-Json).version
@@ -78,8 +87,7 @@ if (-not $SkipBuild) {
     $env:CARGO_BUILD_BUILD_DIR = '{cargo-cache-home}/b'
     Push-Location $desktop
     try {
-        # feature vulkan: Vulkan 版の文字起こし。src-tauri/build.rs が vulkan-1.dll を遅延読み込みにする（下の 3 で確かめる）
-        cargo tauri build --config src-tauri/tauri.release.conf.json --features vulkan
+        cargo tauri build --config src-tauri/tauri.release.conf.json --features $features
         Assert-Exit 'cargo tauri build'
     } finally {
         Pop-Location
@@ -105,6 +113,12 @@ if (-not $delayAt -or $vulkanAt.Count -eq 0 -or ($vulkanAt | Where-Object { $_ -
     throw 'vulkan-1.dll が遅延読み込みになっていない（src-tauri/build.rs と --features vulkan を確かめる）'
 }
 
+# 自動更新の試験用の口（updater_cmd.rs の test_server）は、製品版に入れない。exe の中の名前の有無で確かめる。
+$hasTestServer = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($exe)).Contains('SNIPSYNC_UPDATE_TEST_SERVER')
+if ($hasTestServer -ne [bool]$UpdateTestServer) {
+    throw "exe の試験用の口が、指定と合わない（入っている: $hasTestServer、-UpdateTestServer: $UpdateTestServer）: $exe"
+}
+New-Item -ItemType Directory -Force $out | Out-Null
 Copy-Item $setup (Join-Path $out $setupName) -Force
 
 $portable = Join-Path $out 'portable\SnipSync'

@@ -10,7 +10,7 @@ use snipsync_core::pystr;
 use snipsync_core::session::pyjson::{self, Dict, Value, py_str};
 use unicode_normalization::UnicodeNormalization;
 
-use crate::{API_TIMEOUT, API_URL, ASSET_NAME, REPO, UpdateError};
+use crate::{API_TIMEOUT, API_URL, REPO, UpdateError, installer_name};
 
 /// 最新の正式版（Python 版 `Release`）。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -22,7 +22,7 @@ pub struct Release {
     pub notes: String,
     /// リリースのページ
     pub page_url: String,
-    /// SnipSync.exe の取得先（無ければ None）
+    /// 更新に使う配布物（その版の NSIS のインストーラー）の取得先（無ければ None）
     pub asset_url: Option<String>,
     pub size: i64,
     /// 取得したファイルを照合する値（無ければ None = 自動では入れ替えない）
@@ -227,9 +227,9 @@ fn py_int(value: Option<&Value>) -> Result<i64, ReleaseError> {
     }
 }
 
-/// assets の中の SnipSync.exe（名前が同じ、最初のもの）。Python 版は、見つかるまでの要素の `.get` で、
+/// assets の中の、名前が name の最初のもの。Python 版は、見つかるまでの要素の `.get` で、
 /// 辞書でない要素があれば例外になる（見つかった後ろの要素は見ない）。
-fn find_asset(assets: Option<&Value>) -> Result<Option<&Dict>, ReleaseError> {
+fn find_asset<'a>(assets: Option<&'a Value>, name: &str) -> Result<Option<&'a Dict>, ReleaseError> {
     let Some(v) = assets.filter(|v| v.truthy()) else { return Ok(None) };
     let Value::List(items) = v else {
         return Err(ReleaseError::Malformed("assets is not a list".into()));
@@ -238,29 +238,42 @@ fn find_asset(assets: Option<&Value>) -> Result<Option<&Dict>, ReleaseError> {
         let Value::Dict(d) = a else {
             return Err(ReleaseError::Malformed("an asset is not an object".into()));
         };
-        if d.get("name") == Some(&Value::Str(ASSET_NAME.into())) {
+        if matches!(d.get("name"), Some(Value::Str(n)) if n == name) {
             return Ok(Some(d));
         }
     }
     Ok(None)
 }
 
-/// GitHub の「最新リリース」の JSON（json.loads のあと）から Release を作る。
+/// GitHub の「最新リリース」の JSON（json.loads のあと）から Release を作る。更新に使う asset は、その版の
+/// NSIS のインストーラー（[`installer_name`]。例 `SnipSync_0.3.1_x64-setup.exe`）だけ。
 ///
-/// Python 版と違う所: asset の `browser_download_url` が文字列でも null でもないとき、Python 版はその値をそのまま
-/// 持ち（入れ替えのときに例外で止まる）、こちらは None（取得先なし = ページを案内する）にする。GitHub の API では
-/// 常に文字列。
+/// Python 版と違う所:
+/// - Python 版は `SnipSync.exe`（PyInstaller の単一 exe）を選ぶ。名前が重ならないので、Rust 版が Python 版の exe を
+///   拾うことも、Python 版が Rust 版のインストーラーを拾うこともない。
+/// - asset の `browser_download_url` が文字列でも null でもないとき、Python 版はその値をそのまま持ち（入れ替えの
+///   ときに例外で止まる）、こちらは None（取得先なし = ページを案内する）にする。GitHub の API では常に文字列。
 pub fn parse_release(data: &Value) -> Result<Release, ReleaseError> {
+    parse_release_with(data, &installer_name)
+}
+
+/// [`parse_release`] の、asset の名前の決め方（版 → 名前）を渡せる形。正解データとの照合は、Python 版の
+/// 名前（`SnipSync.exe`）を渡して、選び方のほかが Python 版と同じであることを確かめる。
+pub fn parse_release_with(
+    data: &Value,
+    asset_name: &dyn Fn(&str) -> String,
+) -> Result<Release, ReleaseError> {
     let Value::Dict(d) = data else { return Err(ReleaseError::Unexpected) };
     let Some(tag) = d.get("tag_name").filter(|v| v.truthy()) else {
         return Err(ReleaseError::Unexpected);
     };
     let tag = py_str(tag);
-    let asset = find_asset(d.get("assets"))?;
+    let version = tag.trim_start_matches('v').to_string();
+    let asset = find_asset(d.get("assets"), &asset_name(&version))?;
     let text_or =
         |key: &str, default: String| d.get(key).filter(|v| v.truthy()).map_or(default, py_str);
     Ok(Release {
-        version: tag.trim_start_matches('v').to_string(),
+        version,
         notes: text_or("body", String::new()),
         page_url: text_or("html_url", format!("https://github.com/{REPO}/releases/latest")),
         asset_url: match asset.and_then(|a| a.get("browser_download_url")) {
@@ -278,8 +291,16 @@ pub fn parse_release(data: &Value) -> Result<Release, ReleaseError> {
 
 /// 返事の本文（JSON の文字列）から Release を作る（Python 版 fetch_latest の `json.loads` → `parse_release`）。
 pub fn release_from_json(text: &str) -> Result<Release, ReleaseError> {
+    release_from_json_with(text, &installer_name)
+}
+
+/// [`release_from_json`] の、asset の名前の決め方を渡せる形（[`parse_release_with`]）。
+pub fn release_from_json_with(
+    text: &str,
+    asset_name: &dyn Fn(&str) -> String,
+) -> Result<Release, ReleaseError> {
     let value = pyjson::loads(text).map_err(|e| ReleaseError::Malformed(format!("{e:?}")))?;
-    parse_release(&value)
+    parse_release_with(&value, asset_name)
 }
 
 /// 通信の設定。https_only は本番で true（リダイレクト先が http でも断る）。試験用の手元のサーバーだけ false。
@@ -379,18 +400,55 @@ mod tests {
         let r = fetch_from(&format!("{base}/repos/x/releases/latest"), "0.3.0", false).unwrap();
         assert_eq!(r.version, "0.2.0");
         assert_eq!(r.tag, "v0.2.0");
-        assert_eq!(r.size, 134_548_719);
-        assert_eq!(
-            r.sha256.as_deref(),
-            Some("2523d9268c7915a6362069ce26ef3e0f5b04a9d4fcc9586dc5ec85bcdcd7fae5")
-        );
-        assert_eq!(
-            r.asset_url.as_deref(),
-            Some("https://github.com/R3NeR3N/SnipSync/releases/download/v0.2.0/SnipSync.exe")
-        );
+        // v0.2.0 は Python 版（SnipSync.exe だけ）。Rust 版のインストーラーが無いので、取得先を作らない
+        assert_eq!((r.asset_url, r.size, r.sha256), (None, 0, None));
         let req = rx.recv().unwrap().to_ascii_lowercase();
         assert!(req.contains("accept: application/vnd.github+json"), "{req}");
         assert!(req.contains("user-agent: snipsync/0.3.0"), "{req}");
+    }
+
+    fn release_json(tag: &str, names: &[&str]) -> String {
+        let assets: Vec<String> = names
+            .iter()
+            .enumerate()
+            .map(|(i, n)| {
+                format!(
+                    r#"{{"name": "{n}", "size": {size}, "digest": "sha256:{hex}", "browser_download_url": "https://github.com/R3NeR3N/SnipSync/releases/download/{tag}/{n}"}}"#,
+                    size = 100 + i,
+                    hex = format!("{i:x}").repeat(64),
+                )
+            })
+            .collect();
+        format!(r#"{{"tag_name": "{tag}", "assets": [{}]}}"#, assets.join(", "))
+    }
+
+    #[test]
+    fn the_installer_of_that_version_is_the_only_asset_used() {
+        let setup = "SnipSync_0.3.1_x64-setup.exe";
+        let text = release_json(
+            "v0.3.1",
+            &["SnipSync.exe", "SnipSync_0.3.1_x64-portable.zip", setup, "SHA256SUMS.txt"],
+        );
+        let r = release_from_json(&text).unwrap();
+        assert_eq!(
+            r.asset_url.as_deref(),
+            Some(
+                "https://github.com/R3NeR3N/SnipSync/releases/download/v0.3.1/SnipSync_0.3.1_x64-setup.exe"
+            )
+        );
+        assert_eq!((r.size, r.sha256), (102, Some("2".repeat(64))));
+        // 別の版のインストーラー・Python 版の exe・持ち運び版の zip だけなら、取得先なし（ページを案内する）
+        for names in [
+            &["SnipSync_0.3.0_x64-setup.exe"][..],
+            &["SnipSync.exe"],
+            &["SnipSync_0.3.1_x64-portable.zip"],
+            &["snipsync_0.3.1_x64-setup.exe"],
+            &[],
+        ] {
+            let r = release_from_json(&release_json("v0.3.1", names)).unwrap();
+            assert_eq!((&r.asset_url, r.size, &r.sha256), (&None, 0, &None), "{names:?}");
+        }
+        assert_eq!(crate::installer_name("0.3.1"), setup);
     }
 
     #[test]

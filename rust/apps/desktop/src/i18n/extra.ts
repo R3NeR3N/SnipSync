@@ -21,6 +21,9 @@ export const EXTRA = {
     x_find_close: "閉じる",
     // 再生
     x_play_failed: "再生できませんでした: {}",
+    // 更新の確認: この場で更新できないとき（Rust 版はインストーラーで入れた版だけを更新する。Python 版 upd_manual_note の理由と違う）
+    x_upd_manual_note:
+      "この画面からは更新できません（持ち運び版や開発中の起動で動いている、または取得したファイルを照合する値が無い）。ページからインストーラーを取得してください。",
   },
   en: {
     x_yes: "Yes",
@@ -37,6 +40,8 @@ export const EXTRA = {
     x_replaced: "Replaced in {} subtitles (one Undo reverts them all).",
     x_find_close: "Close",
     x_play_failed: "Could not play: {}",
+    x_upd_manual_note:
+      "SnipSync can't update itself from here (it's the portable version or a development build, or the release has no value to check the file against). Please download the installer from the page.",
   },
 } as const satisfies Record<Lang, Record<string, string>>;
 

@@ -24,7 +24,8 @@ function sampleView(): UpdateView {
         en: "New\n- Find and replace in subtitles\n- Smoother waveform zoom\n\nFixed\n- Saving was slow for long videos",
       },
       size: APP_BYTES,
-      canInstall: true,
+      // scripts/evidence.mjs が window.__snipsyncPortable を立てると、持ち運び版（この場で更新できない）として返す
+      canInstall: !(globalThis as { __snipsyncPortable?: boolean }).__snipsyncPortable,
     },
     appError: "",
     models: state.skipped.has("small") ? [] : [{ key: "small", size: MODEL_BYTES }],
