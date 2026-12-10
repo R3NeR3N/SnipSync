@@ -4,7 +4,7 @@ import { APP_VERSION, LANGS, type Lang } from "../i18n";
 import { useT } from "../i18n/useT";
 import { HANDLERS } from "../shortcuts/dispatch";
 import { openMedia, setLang } from "../state/actions";
-import { useApp } from "../state/app";
+import { currentDoc, useApp } from "../state/app";
 import { Button, MenuButton, Segmented } from "./controls";
 
 export function Toolbar() {
@@ -12,6 +12,8 @@ export function Toolbar() {
   const lang = useApp((s) => s.lang);
   const chosen = useApp((s) => s.chosen.length);
   const hasFiles = useApp((s) => s.files.length > 0);
+  const canUndo = useApp((s) => currentDoc(s)?.review?.canUndo ?? false);
+  const canRedo = useApp((s) => currentDoc(s)?.review?.canRedo ?? false);
   return (
     <header className="toolbar">
       <img className="logo" src={logoUrl} width={28} height={28} alt="" />
@@ -33,10 +35,10 @@ export function Toolbar() {
         {tr("btn_stop")}
       </Button>
       <span className="stretch" />
-      <Button title={tr("tip_ed_undo")} disabled onClick={HANDLERS.undo}>
+      <Button title={tr("tip_ed_undo")} disabled={!canUndo} onClick={HANDLERS.undo}>
         {tr("ed_undo")}
       </Button>
-      <Button title={tr("tip_ed_redo")} disabled onClick={HANDLERS.redo}>
+      <Button title={tr("tip_ed_redo")} disabled={!canRedo} onClick={HANDLERS.redo}>
         {tr("ed_redo")}
       </Button>
       <span className="gap8" />

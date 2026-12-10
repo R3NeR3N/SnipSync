@@ -1,6 +1,7 @@
 // Rust 側のコマンド（src-tauri/src/commands.rs）の呼び口。名前・引数・戻り値は、Rust 側と 1 対 1 で対応する。
 // 画面の部品は invoke を直接呼ばず、ここを通す（偽物に差し替えるとき・コマンドを足すときに、ここだけを見ればよい）。
 import { invoke } from "@tauri-apps/api/core";
+import type { ReviewCommandName } from "./review";
 
 /** 開いたファイルの情報（Rust の MediaInfo）。読めなかった値は null。 */
 export interface MediaInfo {
@@ -34,7 +35,7 @@ export const commands = {
 };
 
 export type Commands = typeof commands;
-export type CommandName = "probe_media" | "waveform_peaks" | "waveform_detail" | "pick_media";
+export type CommandName = "probe_media" | "waveform_peaks" | "waveform_detail" | "pick_media" | ReviewCommandName;
 
 /** 動画・音声として受け付ける拡張子（Python 版 core/autoeditor.py の MEDIA_EXTS。Rust 側の MEDIA_EXTS と同じ）。 */
 export const MEDIA_EXTS = [

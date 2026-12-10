@@ -3,6 +3,7 @@
 //
 // 処理の流れ（auto-editor・文字起こし）の状態は、snipsync-pipeline をつなぐときに、ここへ足す。
 import type { MediaInfo } from "../backend/commands";
+import type { ChunkRow, ManualRow, ReviewView } from "../backend/review";
 import type { Lang } from "../i18n";
 import type { Region } from "../waveform/model";
 import { emptyLog, type LogState } from "./log";
@@ -43,6 +44,12 @@ export interface FileDoc {
   info: MediaInfo | null;
   wave: WaveState;
   cues: readonly Cue[];
+  /** 字幕の確認・編集の中身（Rust の ReviewView。state/review.ts が入れる）。字幕が無ければ無し。 */
+  review?: ReviewView | null;
+  /** 手動のカット・倍速（元の動画の秒）。字幕があれば review.manual と同じ。プレビューを作る担当が読む。 */
+  manual?: readonly ManualRow[];
+  /** プレビュー（カットマップ）の区間。処理の担当が入れる。あれば再生はこれを使い、無ければ字幕の区間を使う。 */
+  preview?: { chunks: readonly ChunkRow[]; tb: number } | null;
 }
 
 export type SettingsTab = "cut" | "subs" | "export";
@@ -131,8 +138,10 @@ export interface AppState {
   /** 書き出す字幕の見せ方（Python 版 gui/document.py の ViewOptions。字幕の欄の下のスイッチ）。 */
   view: ViewOptions;
   settings: Settings;
-  /** 字幕の表で選んでいる行。 */
+  /** 字幕の表で選んでいる行（1 行だけ選んでいるとき。複数なら null）。 */
   selectedCue: number | null;
+  /** 字幕の表で選んでいる行の全部（昇順。Shift・Ctrl で複数）。 */
+  selectedCues: readonly number[];
   /** 状態欄の、段階の説明と進み具合（0〜1。負なら不確定）。 */
   detail: { text: string; frac: number };
 }
@@ -150,6 +159,7 @@ export const initialState: AppState = {
   view: { timestamps: true, reading: true, speakerNames: true },
   settings: DEFAULT_SETTINGS,
   selectedCue: null,
+  selectedCues: [],
   detail: { text: "", frac: 0 },
 };
 
