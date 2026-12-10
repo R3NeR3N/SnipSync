@@ -8,4 +8,5 @@ CMAKE = { value = ".tools/cmake/bin/cmake.exe", relative = true } # whisper-rs �
 # cargo が作ったプログラム（テストを含む）を、FFmpeg の DLL の置き場を PATH に足して起動する。
 # テストの exe は cargo の build フォルダーの奥から起動されるので、DLL を横に置けない。
 # with-ffmpeg.cmd は英数字だけで書く（cmd はバッチを OEM の文字コードで読み、日本語のコメントで行が崩れた）。
+# PATH の付け足しは with-ffmpeg.ps1 が行う（whisper-rs-sys のせいで PATH が 8191 文字を超え、cmd では読めない）。
 runner = "tools/with-ffmpeg.cmd"
