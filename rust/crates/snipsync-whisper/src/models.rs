@@ -673,6 +673,15 @@ pub fn apply_update(
     if spec.key != update.key || !spec.updatable {
         return Err(DownloadError::BadResponse(format!("{} は更新の対象外です", update.key)));
     }
+    // 取得の上限は置き場が名乗った大きさなので、それだけでは歯止めにならない。
+    // 同じモデルの新版が固定の版の 2 倍を超えることはまず無いので、超えたら取らない。
+    let limit = spec.size.saturating_mul(2);
+    if update.size > limit {
+        return Err(DownloadError::BadResponse(format!(
+            "{} の新版は {} バイトと大きすぎるので、取り直しません（上限 {limit} バイト）",
+            update.key, update.size
+        )));
+    }
     fetch_verified(
         &download_url(spec, "main"),
         &update.remote,
@@ -841,6 +850,11 @@ mod tests {
             let err = apply_update(&update(key), &mut |_, _| {}, &Stop::never()).unwrap_err();
             assert_eq!(err.to_string(), format!("{key} は更新の対象外です"));
         }
+        // 置き場が固定の版の 2 倍を超える大きさを名乗ったら、通信する前に断る。
+        let spec = get_spec("distil-en");
+        let huge = ModelUpdate { size: spec.size * 2 + 1, ..update("distil-en") };
+        let err = apply_update(&huge, &mut |_, _| {}, &Stop::never()).unwrap_err();
+        assert!(err.to_string().contains("大きすぎるので、取り直しません"), "{err}");
     }
 
     #[test]
