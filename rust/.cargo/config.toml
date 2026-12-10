@@ -3,6 +3,13 @@
 FFMPEG_DIR = { value = ".tools/ffmpeg", relative = true }     # ffmpeg-next が include・lib を探す
 LIBCLANG_PATH = { value = ".tools/libclang", relative = true } # bindgen が C のヘッダーを読む
 CMAKE = { value = ".tools/cmake/bin/cmake.exe", relative = true } # whisper-rs が whisper.cpp をビルドする
+# whisper.cpp を /MT（静的な C ランタイム）でビルドする（下の rustflags の説明）。whisper-rs-sys は CMAKE_ で始まる
+# 環境変数を CMake の -D に渡す。cmake クレートは /MT を CMAKE_C_FLAGS_RELWITHDEBINFO に入れるが、実際のビルドは
+# Release 構成で、CMake 既定の CMAKE_C_FLAGS_RELEASE（/MD）が勝つ。whisper.cpp は cmake_minimum_required(3.5) で
+# CMAKE_MSVC_RUNTIME_LIBRARY が効かない（方針 CMP0091 が OLD）ので、方針の既定を NEW にして効かせる。
+# whisper-rs-sys はこれらの変更では作り直さない。変えたら cargo clean -p whisper-rs-sys。
+CMAKE_POLICY_DEFAULT_CMP0091 = "NEW"
+CMAKE_MSVC_RUNTIME_LIBRARY = "MultiThreaded"
 
 [target.x86_64-pc-windows-msvc]
 # cargo が作ったプログラム（テストを含む）を、FFmpeg の DLL の置き場を PATH に足して起動する。
@@ -10,3 +17,8 @@ CMAKE = { value = ".tools/cmake/bin/cmake.exe", relative = true } # whisper-rs �
 # with-ffmpeg.cmd は英数字だけで書く（cmd はバッチを OEM の文字コードで読み、日本語のコメントで行が崩れた）。
 # PATH の付け足しは with-ffmpeg.ps1 が行う（whisper-rs-sys のせいで PATH が 8191 文字を超え、cmd では読めない）。
 runner = "tools/with-ffmpeg.cmd"
+# C ランタイムを exe に静的に含める（/MT）。sherpa-onnx の既製ライブラリ（snipsync-diarize）は /MT で作られていて、
+# /MD の whisper.cpp と 1 つの exe につなぐとリンクに失敗するので、アプリ全体を /MT にそろえる。
+# Rust の std に加え、cc・cmake クレートで C/C++ をビルドするもの（whisper-rs-sys）も、この指定を見て /MT にする。
+# FFmpeg は DLL（共有版）のままでよい（DLL はそれぞれ自分の C ランタイムを持つ）。
+rustflags = ["-C", "target-feature=+crt-static"]
