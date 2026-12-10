@@ -179,6 +179,16 @@ def test_media_export_to_other_containers_does_not_set_a_video_profile(output):
     assert "-vprofile" not in build_cut_cmd("ae", "in.mp4", 0.2, 4.0, EXPORT_MEDIA, output)
 
 
+@pytest.mark.parametrize(("codec", "pinned"), [("h264", True), (None, True), ("hevc", False), ("mpeg4", False),
+                                              ("vp9", False)])
+def test_media_export_pins_the_profile_only_when_the_source_is_h264(codec, pinned):
+    """auto-editor は入力と同じコーデックで書き出す。high は H.264 にしか無い。読めない（None）ときは従来どおり。"""
+    from snipsync.core.autoeditor import EXPORT_MEDIA, build_cut_cmd, build_cut_cmd_from_chunks
+    for cmd in (build_cut_cmd("ae", "in.mp4", 0.2, 4.0, EXPORT_MEDIA, "o.mp4", video_codec=codec),
+                build_cut_cmd_from_chunks("ae", "cuts.json", EXPORT_MEDIA, "o.mp4", tb=60, video_codec=codec)):
+        assert ("-vprofile" in cmd) is pinned
+
+
 def test_timeline_exports_and_audio_extraction_do_not_set_a_video_profile():
     from snipsync.core.autoeditor import build_cut_cmd, build_extract_wav_cmd
     assert "-vprofile" not in build_cut_cmd("ae", "in.mp4", 0.2, 4.0, "resolve", "o.fcpxml")

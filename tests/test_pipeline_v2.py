@@ -121,6 +121,15 @@ def test_media_export_has_no_export_flag_and_keeps_extension(dirs, monkeypatch):
     assert "--export" not in rec.cmds[0] and "-an" not in rec.cmds[0]   # 音声ありの動画(判別不能=非モノラル)
 
 
+@pytest.mark.parametrize(("codec", "pinned"), [("h264", True), ("hevc", False), ("mpeg4", False)])
+def test_media_export_pins_the_profile_only_for_h264_sources(dirs, monkeypatch, codec, pinned):
+    """auto-editor は入力と同じコーデックで書き出す。HEVC・MPEG-4 に high を渡すと必ず失敗する（実測）。"""
+    monkeypatch.setattr(pl, "probe_video_codec", lambda p: codec)
+    rec = Recorder()
+    res, _ = run(dirs, monkeypatch, base_params(export_key="media"), rec)
+    assert res.ok and ("-vprofile" in rec.cmds[0]) is pinned
+
+
 def test_out_stem_renames_outputs(dirs, monkeypatch):
     rec = Recorder()
     res, _ = run(dirs, monkeypatch, base_params(out_stem="input_2"), rec)
@@ -386,6 +395,23 @@ def test_stop_during_transcription_is_honored_per_segment_and_leaves_no_partial_
     assert counter["pulled"] == 3                                     # 残りの 47 件を待たずに止まる
     assert not list(out.glob("*.srt"))
     assert any(m == "log_stopped" for m, _ in logs) and not any("log_unexpected" in m for m, _ in logs)
+
+
+def test_stop_while_writing_the_srt_leaves_no_partial_file(dirs, monkeypatch):
+    inp, out = dirs
+    monkeypatch.setattr(pl, "probe_fps", lambda p: 10.0)
+    logs = []
+
+    def should_stop():                                                # 1 件目を書いたところで「停止」が押された
+        return any(m.startswith("  [") for m, _ in logs)
+
+    monkeypatch.setattr(subprocess, "Popen", make_mock_popen(stdout_lines=["x"], write_output=Recorder(v1_chunks=[[0, 60, 1.0]])))
+    res = pl.run_pipeline("ae", inp, out, base_params(do_srt=True, snap_srt=False),
+                          on_log=lambda m, lvl="": logs.append((m, lvl)), should_stop=should_stop, tr=stub_tr,
+                          transcribe=_lazy_transcribe({"pulled": 0}, n=5))
+    assert res.stopped and res.srt_path is None
+    assert sum(m.startswith("  [") for m, _ in logs) == 1             # 書いている途中で止まった
+    assert not list(out.glob("*.srt"))
 
 
 def test_transcription_progress_is_reported_in_seconds_and_closed(dirs, monkeypatch):
