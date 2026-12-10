@@ -254,6 +254,9 @@ def _reorder_fcpxml_tracks(timeline_path: Path, stem: str) -> bool:
                 track_lists[video_id].append(child)
             elif ref in track_lists:
                 track_lists[ref].append(child)
+            else:
+                # どのトラックか分からないクリップ（例: vid_1 と vid_01 が同じ番号になる）は、並べ替えると消えるので触らない
+                return False
 
     # 堅牢性チェック：各トラックのクリップ数が一致しているか（gap は除く）
     # 通常、映像と各 WAV は同じカット数を持つため、リストの長さが一致するはず
