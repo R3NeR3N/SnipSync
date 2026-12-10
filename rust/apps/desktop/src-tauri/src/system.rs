@@ -50,12 +50,14 @@ pub fn open_folder(path: String) -> Result<(), String> {
 /// 保存先のフォルダーを選ぶ窓。取り消したら None。
 #[tauri::command]
 pub async fn pick_folder(app: AppHandle, title: String) -> Option<String> {
-    tauri::async_runtime::spawn_blocking(move || app.dialog().file().set_title(title).blocking_pick_folder())
-        .await
-        .ok()
-        .flatten()
-        .and_then(|f| f.into_path().ok())
-        .map(|p| p.to_string_lossy().into_owned())
+    tauri::async_runtime::spawn_blocking(move || {
+        app.dialog().file().set_title(title).blocking_pick_folder()
+    })
+    .await
+    .ok()
+    .flatten()
+    .and_then(|f| f.into_path().ok())
+    .map(|p| p.to_string_lossy().into_owned())
 }
 
 /// 知らせの窓（Python 版 `QMessageBox.warning`・`critical`）。閉じるのを待たない。
@@ -88,7 +90,10 @@ mod tests {
     fn nearest_existing_folder_is_found() {
         let base = std::env::temp_dir();
         assert_eq!(nearest_folder(&base), Some(base.clone()));
-        assert_eq!(nearest_folder(&base.join("snipsync-no-such").join("deeper")), Some(base.clone()));
+        assert_eq!(
+            nearest_folder(&base.join("snipsync-no-such").join("deeper")),
+            Some(base.clone())
+        );
         // ドライブの頭しか無いなら、None（Python 版も fallback を作って開く）
         let root = base.ancestors().last().unwrap_or(&base).to_path_buf();
         assert_eq!(nearest_folder(&root.join("snipsync-no-such-root-dir")), None);

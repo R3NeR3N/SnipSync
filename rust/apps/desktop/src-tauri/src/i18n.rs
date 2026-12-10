@@ -63,7 +63,10 @@ pub fn format(template: &str, args: &[TrArg]) -> String {
         };
         let field = &tail[1..end];
         let (index, spec) = field.split_once(':').unwrap_or((field, ""));
-        let digits = spec.strip_prefix('.').and_then(|d| d.strip_suffix('f')).and_then(|d| d.parse::<usize>().ok());
+        let digits = spec
+            .strip_prefix('.')
+            .and_then(|d| d.strip_suffix('f'))
+            .and_then(|d| d.parse::<usize>().ok());
         let position = if index.is_empty() {
             auto += 1;
             auto - 1
@@ -120,7 +123,10 @@ mod tests {
     fn looks_up_both_languages_and_falls_back_to_the_key() {
         assert_eq!(t("ja", "log_start", &[]), "処理を開始します");
         assert_ne!(t("en", "log_start", &[]), t("ja", "log_start", &[]));
-        assert_eq!(t("ja", "log_batch_item", &[TrArg::Int(1), TrArg::Int(3), "a.mp4".into()]), "[1/3] a.mp4");
+        assert_eq!(
+            t("ja", "log_batch_item", &[TrArg::Int(1), TrArg::Int(3), "a.mp4".into()]),
+            "[1/3] a.mp4"
+        );
         assert_eq!(t("ja", "no_such_key", &[]), "no_such_key");
     }
 }

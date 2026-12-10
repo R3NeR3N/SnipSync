@@ -168,7 +168,10 @@ pub fn batch_out_stems(inputs: &[PathBuf], shared_out: Option<&Path>) -> Vec<Opt
     let keys: Vec<(String, String)> = inputs
         .iter()
         .map(|p| {
-            let dir = shared_out.map_or_else(|| p.parent().unwrap_or(Path::new("")).to_path_buf(), Path::to_path_buf);
+            let dir = shared_out.map_or_else(
+                || p.parent().unwrap_or(Path::new("")).to_path_buf(),
+                Path::to_path_buf,
+            );
             (dir.to_string_lossy().replace('/', "\\").to_lowercase(), stem_of(p).to_lowercase())
         })
         .collect();
@@ -176,7 +179,10 @@ pub fn batch_out_stems(inputs: &[PathBuf], shared_out: Option<&Path>) -> Vec<Opt
         .iter()
         .zip(&keys)
         .enumerate()
-        .map(|(i, (p, k))| (keys.iter().filter(|o| *o == k).count() > 1).then(|| format!("{}_{}", stem_of(p), i + 1)))
+        .map(|(i, (p, k))| {
+            (keys.iter().filter(|o| *o == k).count() > 1)
+                .then(|| format!("{}_{}", stem_of(p), i + 1))
+        })
         .collect()
 }
 
@@ -309,7 +315,14 @@ pub fn cues_with_source(cues: &[Cue], chunks: &[Chunk], tb: f64) -> Vec<CueDto> 
                 Some(m) => (m.edited_to_source(c.start, false), m.edited_to_source(c.end, true)),
                 None => (c.start, c.end),
             };
-            CueDto { start: c.start, end: c.end, source_start, source_end, text: c.text.clone(), speaker: c.speaker }
+            CueDto {
+                start: c.start,
+                end: c.end,
+                source_start,
+                source_end,
+                text: c.text.clone(),
+                speaker: c.speaker,
+            }
         })
         .collect()
 }
@@ -327,7 +340,11 @@ pub fn result_dto(r: &PipelineResult, stem: String) -> ResultDto {
         }),
         markers_added: r.markers_added,
         marker_edl_path: r.marker_edl_path.as_deref().map(path_str),
-        marker_cuts: r.marker_cuts.iter().map(|m| MarkDto { time: m.time, name: m.name.clone(), color: m.color.clone() }).collect(),
+        marker_cuts: r
+            .marker_cuts
+            .iter()
+            .map(|m| MarkDto { time: m.time, name: m.name.clone(), color: m.color.clone() })
+            .collect(),
         speaker_markers_pending: r.speaker_markers_pending,
         chunks: chunk_tuples(&r.chunks),
         chunks_tb: r.chunks_tb,
@@ -393,7 +410,8 @@ pub fn start_run(app: AppHandle, request: RunRequest) -> Result<(), String> {
     let generation = state.generation.fetch_add(1, Ordering::SeqCst) + 1;
     let thread_app = app.clone();
     let spawned = std::thread::Builder::new().name("snipsync-run".into()).spawn(move || {
-        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&thread_app, &request)));
+        let outcome =
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&thread_app, &request)));
         let (finished, total, error) = match outcome {
             Ok((f, t)) => (f, t, None),
             Err(panic) => {
@@ -431,7 +449,9 @@ fn release_later(app: &AppHandle, generation: u64) {
     let _ = std::thread::Builder::new().name("snipsync-release".into()).spawn(move || {
         std::thread::sleep(MODEL_IDLE);
         let state = app.state::<RunState>();
-        if state.generation.load(Ordering::SeqCst) != generation || state.running.load(Ordering::SeqCst) {
+        if state.generation.load(Ordering::SeqCst) != generation
+            || state.running.load(Ordering::SeqCst)
+        {
             return;
         }
         if let Ok(mut slot) = state.engines.try_lock() {
@@ -446,9 +466,10 @@ fn work(app: &AppHandle, req: &RunRequest) -> (usize, usize) {
     let lang = req.lang.clone();
     let tr = |key: &str, args: &[TrArg]| i18n::t(&lang, key, args);
     let log = |text: &str, tag: &str| emit_log(app, text, tag);
-    let file_event = |id: &str, status: &str, result: Option<ResultDto>, out_dir: Option<String>| {
-        let _ = app.emit("run:file", FileEvent { id, status, result, out_dir });
-    };
+    let file_event =
+        |id: &str, status: &str, result: Option<ResultDto>, out_dir: Option<String>| {
+            let _ = app.emit("run:file", FileEvent { id, status, result, out_dir });
+        };
     let total = req.files.len();
     let caps = caps();
     let params = build_params(&req.settings, &req.lang, &caps);
@@ -470,13 +491,26 @@ fn work(app: &AppHandle, req: &RunRequest) -> (usize, usize) {
         }
     };
 
-    let shared_out = (!req.settings.output_dir.is_empty())
-        .then(|| std::path::absolute(&req.settings.output_dir).unwrap_or_else(|_| PathBuf::from(&req.settings.output_dir)));
+    let shared_out = (!req.settings.output_dir.is_empty()).then(|| {
+        std::path::absolute(&req.settings.output_dir)
+            .unwrap_or_else(|_| PathBuf::from(&req.settings.output_dir))
+    });
     let n = req.now;
-    let when = LocalTime { year: n.year, month: n.month, day: n.day, hour: n.hour, minute: n.minute, second: n.second };
-    let run_name = req.settings.run_folder.then(|| run_folder_name(&params.model_size, &when, params.do_srt));
-    let inputs: Vec<PathBuf> =
-        req.files.iter().map(|f| std::path::absolute(&f.path).unwrap_or_else(|_| PathBuf::from(&f.path))).collect();
+    let when = LocalTime {
+        year: n.year,
+        month: n.month,
+        day: n.day,
+        hour: n.hour,
+        minute: n.minute,
+        second: n.second,
+    };
+    let run_name =
+        req.settings.run_folder.then(|| run_folder_name(&params.model_size, &when, params.do_srt));
+    let inputs: Vec<PathBuf> = req
+        .files
+        .iter()
+        .map(|f| std::path::absolute(&f.path).unwrap_or_else(|_| PathBuf::from(&f.path)))
+        .collect();
     let stems = batch_out_stems(&inputs, shared_out.as_deref());
 
     let stop_flag = Arc::clone(&state.stop);
@@ -496,14 +530,19 @@ fn work(app: &AppHandle, req: &RunRequest) -> (usize, usize) {
                 emit_progress(&progress_app, "model", Some(done as f64), Some(total as f64));
             }
             Progress::Load => emit_progress(&progress_app, "load", Some(0.0), Some(0.0)),
-            Progress::Transcribe { done, total } => emit_progress(&progress_app, "transcribe", Some(done), Some(total)),
-            Progress::LoadDone | Progress::TranscribeDone => emit_progress(&progress_app, "end", None, None),
+            Progress::Transcribe { done, total } => {
+                emit_progress(&progress_app, "transcribe", Some(done), Some(total))
+            }
+            Progress::LoadDone | Progress::TranscribeDone => {
+                emit_progress(&progress_app, "end", None, None)
+            }
         })
     };
 
     let mut slot = state.engines.lock().unwrap_or_else(|e| e.into_inner());
     if slot.model.as_deref() != Some(params.model_size.as_str()) {
-        *slot = EngineSlot { model: Some(params.model_size.clone()), engines: WhisperEngines::new() };
+        *slot =
+            EngineSlot { model: Some(params.model_size.clone()), engines: WhisperEngines::new() };
     }
     let mut finished = 0;
     for (i, (file, inp)) in req.files.iter().zip(&inputs).enumerate() {
@@ -513,12 +552,20 @@ fn work(app: &AppHandle, req: &RunRequest) -> (usize, usize) {
         let index = i + 1;
         let _ = app.emit("run:state", StateEvent { index, total });
         file_event(&file.id, "processing", None, None);
-        let mut out_dir = shared_out.clone().unwrap_or_else(|| inp.parent().unwrap_or(Path::new("")).to_path_buf());
+        let mut out_dir = shared_out
+            .clone()
+            .unwrap_or_else(|| inp.parent().unwrap_or(Path::new("")).to_path_buf());
         if let Some(name) = &run_name {
             // 1 回の処理（一括も）は、同じフォルダーへ。前の結果は、上書きしない
             out_dir = out_dir.join(name);
             if let Err(e) = std::fs::create_dir_all(&out_dir) {
-                log(&tr("log_run_folder_failed", &[path_str(&out_dir).into(), e.to_string().into()]), "error");
+                log(
+                    &tr(
+                        "log_run_folder_failed",
+                        &[path_str(&out_dir).into(), e.to_string().into()],
+                    ),
+                    "error",
+                );
                 file_event(&file.id, "failed", None, None);
                 continue;
             }
@@ -533,8 +580,20 @@ fn work(app: &AppHandle, req: &RunRequest) -> (usize, usize) {
         log(&head, "info");
         let stem = stems[i].clone();
         let file_params = PipelineParams { out_stem: stem.clone(), ..params.clone() };
-        let samples = app.state::<PreviewState>().samples_for(inp).or_else(|| app.state::<crate::commands::Samples>().get(inp));
-        let result = run_pipeline(&ae, inp, &out_dir, &file_params, &cb, &*state.tools, &mut slot.engines, samples);
+        let samples = app
+            .state::<PreviewState>()
+            .samples_for(inp)
+            .or_else(|| app.state::<crate::commands::Samples>().get(inp));
+        let result = run_pipeline(
+            &ae,
+            inp,
+            &out_dir,
+            &file_params,
+            &cb,
+            &*state.tools,
+            &mut slot.engines,
+            samples,
+        );
         let status = status_after(&result);
         if !(result.ok && !result.stopped) {
             file_event(&file.id, status, None, None);
@@ -638,7 +697,10 @@ mod tests {
         );
         // 大文字・小文字だけ違う幹も、ぶつかる（Windows では同じファイル名になる）
         let upper = PathBuf::from(r"C:\v\Clip.mov");
-        assert_eq!(batch_out_stems(&[a, upper], None), vec![Some("clip_1".into()), Some("Clip_2".into())]);
+        assert_eq!(
+            batch_out_stems(&[a, upper], None),
+            vec![Some("clip_1".into()), Some("Clip_2".into())]
+        );
         // 名前に「.」がある動画（Python 3.13 の stem）
         assert_eq!(stem_of(Path::new(r"C:\v\2026.12.01 talk.mp4")), "2026.12.01 talk");
         assert_eq!(stem_of(Path::new(r"C:\v\.mp4")), ".mp4");
@@ -672,7 +734,11 @@ mod tests {
         assert_eq!(status_after(&r), "saved");
         r.cues = vec![Cue { start: 0.0, end: 1.0, text: "x".into(), speaker: None }];
         assert_eq!(status_after(&r), "saved"); // 書き出し済み（確認しない設定）
-        r.pending_paths = Some(snipsync_pipeline::params::PendingPaths { srt: "a.srt".into(), txt: None, md: None });
+        r.pending_paths = Some(snipsync_pipeline::params::PendingPaths {
+            srt: "a.srt".into(),
+            txt: None,
+            md: None,
+        });
         assert_eq!(status_after(&r), "review");
     }
 

@@ -85,7 +85,10 @@ pub struct PreviewDto {
 pub const STOPPED: &str = "stopped";
 
 #[tauri::command]
-pub async fn compute_cut_preview(app: AppHandle, request: PreviewRequest) -> Result<PreviewDto, String> {
+pub async fn compute_cut_preview(
+    app: AppHandle,
+    request: PreviewRequest,
+) -> Result<PreviewDto, String> {
     tauri::async_runtime::spawn_blocking(move || preview_blocking(&app, &request))
         .await
         .map_err(|e| e.to_string())?

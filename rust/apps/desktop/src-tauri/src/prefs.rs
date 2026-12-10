@@ -18,9 +18,31 @@ pub const SCHEMA_VERSION: i64 = 1;
 
 /// 保存する設定の名前（Python 版 `SETTING_KEYS`。画面の `Settings`（`src/state/app.ts`）の名前と同じ）。
 pub const SETTING_KEYS: [&str; 25] = [
-    "margin", "threshold", "export", "srt", "model", "output_dir", "gpu", "snap_srt", "cut_mode",
-    "silence", "speed", "hotwords", "diarize", "speakers", "speaker_labels", "markers", "line_chars",
-    "txt", "md", "run_folder", "punctuate", "reading", "language", "multilingual", "review",
+    "margin",
+    "threshold",
+    "export",
+    "srt",
+    "model",
+    "output_dir",
+    "gpu",
+    "snap_srt",
+    "cut_mode",
+    "silence",
+    "speed",
+    "hotwords",
+    "diarize",
+    "speakers",
+    "speaker_labels",
+    "markers",
+    "line_chars",
+    "txt",
+    "md",
+    "run_folder",
+    "punctuate",
+    "reading",
+    "language",
+    "multilingual",
+    "review",
 ];
 
 /// アプリの設定の置き場（Python 版 `_store_path` の親）。
@@ -82,7 +104,11 @@ fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
 
 /// 設定のうち、保存する名前だけ（Python 版の `{k: v for k, v in settings.items() if k in SETTING_KEYS}`）。
 pub fn filter_settings(settings: &Map<String, Value>) -> Map<String, Value> {
-    settings.iter().filter(|(k, _)| SETTING_KEYS.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect()
+    settings
+        .iter()
+        .filter(|(k, _)| SETTING_KEYS.contains(&k.as_str()))
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect()
 }
 
 fn object_mut<'a>(store: &'a mut Map<String, Value>, key: &str) -> &'a mut Map<String, Value> {
@@ -181,8 +207,14 @@ pub fn restore_window(window: &tauri::WebviewWindow) {
         let on_screen = window.available_monitors().is_ok_and(|ms| {
             ms.iter().any(|m| {
                 let (p, s) = (m.position(), m.size());
-                let (w, h) = (i32::try_from(s.width).unwrap_or(i32::MAX), i32::try_from(s.height).unwrap_or(i32::MAX));
-                g.x >= p.x && g.y >= p.y && g.x < p.x.saturating_add(w) && g.y < p.y.saturating_add(h)
+                let (w, h) = (
+                    i32::try_from(s.width).unwrap_or(i32::MAX),
+                    i32::try_from(s.height).unwrap_or(i32::MAX),
+                );
+                g.x >= p.x
+                    && g.y >= p.y
+                    && g.x < p.x.saturating_add(w)
+                    && g.y < p.y.saturating_add(h)
             })
         });
         if g.width >= 200 && g.height >= 200 {
@@ -205,7 +237,13 @@ pub fn remember_window(window: &tauri::Window) {
     }
     let maximized = window.is_maximized().unwrap_or(false);
     if let (Ok(pos), Ok(size)) = (window.outer_position(), window.inner_size()) {
-        let _ = save_window(WindowGeometry { x: pos.x, y: pos.y, width: size.width, height: size.height, maximized });
+        let _ = save_window(WindowGeometry {
+            x: pos.x,
+            y: pos.y,
+            width: size.width,
+            height: size.height,
+            maximized,
+        });
     }
 }
 
@@ -214,7 +252,9 @@ pub fn remember_window(window: &tauri::Window) {
 #[tauri::command]
 pub fn load_prefs() -> Prefs {
     let store = load_store_from(&store_path());
-    let get = |k: &str| store.get(k).filter(|v| v.is_object()).cloned().unwrap_or_else(|| Value::Object(Map::new()));
+    let get = |k: &str| {
+        store.get(k).filter(|v| v.is_object()).cloned().unwrap_or_else(|| Value::Object(Map::new()))
+    };
     Prefs { last_used: get("last_used"), presets: get("presets"), layout: load_layout() }
 }
 
@@ -260,7 +300,8 @@ mod tests {
     use super::*;
 
     fn temp_dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("snipsync-prefs-{name}-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("snipsync-prefs-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
@@ -274,7 +315,10 @@ mod tests {
     fn missing_or_broken_file_gives_the_empty_shape() {
         let dir = temp_dir("broken");
         let p = dir.join("presets.json");
-        assert_eq!(Value::Object(load_store_from(&p)), serde_json::json!({"version": 1, "last_used": {}, "presets": {}}));
+        assert_eq!(
+            Value::Object(load_store_from(&p)),
+            serde_json::json!({"version": 1, "last_used": {}, "presets": {}})
+        );
         fs::write(&p, "[1, 2").unwrap();
         assert_eq!(load_store_from(&p).len(), 3);
         fs::write(&p, "[1, 2]").unwrap();
@@ -290,7 +334,10 @@ mod tests {
         fs::write(&p, python).unwrap();
         let mut store = load_store_from(&p);
         assert_eq!(store["presets"]["large-v3, GPU-on, 話者自動分離"]["model"], "large-v3");
-        set_last_used(&mut store, &obj(serde_json::json!({"margin": 0.5, "lang": "en", "review": true})));
+        set_last_used(
+            &mut store,
+            &obj(serde_json::json!({"margin": 0.5, "lang": "en", "review": true})),
+        );
         save_store_to(&p, &store).unwrap();
         let back: Value = serde_json::from_str(&fs::read_to_string(&p).unwrap()).unwrap();
         assert_eq!(back["future"], serde_json::json!([1]));
@@ -338,7 +385,10 @@ mod tests {
     #[test]
     fn app_dir_follows_python() {
         let home = Path::new(r"C:\Users\x");
-        assert_eq!(app_dir_from(Some(std::ffi::OsStr::new(r"C:\A")), home), PathBuf::from(r"C:\A\SnipSync"));
+        assert_eq!(
+            app_dir_from(Some(std::ffi::OsStr::new(r"C:\A")), home),
+            PathBuf::from(r"C:\A\SnipSync")
+        );
         assert_eq!(app_dir_from(Some(std::ffi::OsStr::new("")), home), home.join(".snipsync"));
         assert_eq!(app_dir_from(None, home), home.join(".snipsync"));
     }
