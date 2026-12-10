@@ -2,7 +2,8 @@
 
     1. cargo test -p snipsync-pipeline --test real_binary -- --ignored --test-threads=1
        （SNIPSYNC_AE・SNIPSYNC_WORK を設定。<作業>/rust/<形式>/ に書き、合成動画を <作業>/input/ に作る）
-    2. uv run --python 3.13 python scripts/compare_pipeline_real.py <作業> <auto-editor.exe>
+    2. .venv/Scripts/python.exe scripts/compare_pipeline_real.py <作業> <auto-editor.exe>
+       （uv run は使わない。作業コピーに uv.lock が無いと版を解決し直し、共有の .venv を書き換える）
 
 同じ入力・同じ設定で Python 版の run_pipeline を走らせて <作業>/python/<形式>/ に書き、ファイルの名前と中身を比べる。
 テキスト（.xml・.fcpxml・.edl・.srt・.txt）は、出力先のパスの違い（生・/ 区切り・URL の % 表記）だけを置き換えて、

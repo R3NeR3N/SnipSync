@@ -5,7 +5,7 @@
 //! set SNIPSYNC_AE=<auto-editor.exe のパス>          （固定版。SHA-256 を確かめる）
 //! set SNIPSYNC_WORK=<作業用のフォルダー>
 //! cargo test -p snipsync-pipeline --test real_binary -- --ignored --nocapture --test-threads=1
-//! uv run --python 3.13 python scripts/compare_pipeline_real.py <作業用のフォルダー> <auto-editor.exe のパス>
+//! .venv\Scripts\python.exe scripts/compare_pipeline_real.py <作業用のフォルダー> <auto-editor.exe のパス>
 //! ```
 //!
 //! 出力は `<作業用のフォルダー>/rust/<形式>/`。比べ合わせのスクリプトが、同じ入力を Python 版で処理して
