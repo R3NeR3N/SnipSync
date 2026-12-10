@@ -171,8 +171,12 @@ def merge_result(lines: list[Line], raw: dict[int, str]) -> tuple[dict[int, str]
 
 # ── PC 上の LLM（OpenAI 互換のローカル API） ───────────────────────────────────────────
 def is_local_endpoint(url: str) -> bool:
-    u = urlparse(url.strip())
-    return u.scheme in ("http", "https") and (u.hostname or "").lower() in LOCAL_HOSTS
+    try:
+        u = urlparse(url.strip())
+        host = u.hostname          # 角括弧の閉じ忘れなどは、ここでも ValueError になる
+    except ValueError:             # 読めない URL は、この PC の宛先とみなさない（画面で「ローカルではない」と知らせる）
+        return False
+    return u.scheme in ("http", "https") and (host or "").lower() in LOCAL_HOSTS
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
