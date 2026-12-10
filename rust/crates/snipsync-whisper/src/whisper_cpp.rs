@@ -52,16 +52,84 @@ pub enum WordTiming {
 }
 
 /// whisper.cpp のエンジン。モデル 1 つを読み込み、使い回す。
+///
+/// 計算の作業場（state）は、文字起こし・言語の判定の 1 回ごとに作り直す。whisper.cpp は state に前の窓の文
+/// （見本にする文脈）を残すので、使い回すと、次の文字起こしの頭に前の文字起こしの文が付く。faster-whisper は呼ぶたびに
+/// 空から始める（Python 版はファイルごとに独立）。
 pub struct WhisperCpp {
     ctx: WhisperContext,
-    state: WhisperState,
     threads: usize,
     timing: WordTiming,
     progress: Option<Arc<dyn Fn(i32) + Send + Sync>>,
+    /// 直前に作った作業場で、whisper.cpp が選んだ GPU の名前（例 Vulkan0）。CPU で計算するなら None。
+    gpu: Option<String>,
 }
 
 fn engine(e: impl std::fmt::Display) -> TranscribeError {
     TranscribeError::Engine(e.to_string())
+}
+
+/// whisper.cpp が実際に選んだ装置を、whisper.cpp の記録から読む。
+///
+/// whisper.cpp 1.8.3 は、作業場（state）を作るたびに装置を選び、`whisper_backend_init_gpu: using Vulkan0 backend`
+/// （GPU）か `whisper_backend_init_gpu: no GPU found`（CPU。Vulkan のドライバーが無い PC・CPU 版のビルドも）と書く。
+/// whisper-rs（feature log_backend）がこれを log クレートへ流すので、ここで受け取る。装置を問い合わせる関数は
+/// whisper-rs に無く（`vulkan::list_devices` は、Vulkan が無い PC では C++ の例外が Rust へ抜けて落ちる）、unsafe も使えない。
+/// 記録は呼んだスレッドで書かれるので、スレッドごとに持つ（テストが並行に走っても混ざらない）。
+/// アプリが別の logger を入れたら、受け取れず CPU と答える（いまは、ほかに logger を入れるものは無い）。
+mod backend_log {
+    use std::cell::RefCell;
+    use std::sync::Once;
+
+    thread_local! {
+        static SEEN: RefCell<Option<String>> = const { RefCell::new(None) };
+    }
+
+    const PREFIX: &str = "whisper_backend_init_gpu: ";
+
+    struct Capture;
+
+    impl log::Log for Capture {
+        fn enabled(&self, metadata: &log::Metadata<'_>) -> bool {
+            metadata.target().starts_with("whisper_rs")
+        }
+
+        fn log(&self, record: &log::Record<'_>) {
+            if !self.enabled(record.metadata()) {
+                return;
+            }
+            let text = record.args().to_string();
+            if let Some(rest) = text.strip_prefix(PREFIX) {
+                SEEN.with(|s| *s.borrow_mut() = Some(rest.to_string()));
+            }
+        }
+
+        fn flush(&self) {}
+    }
+
+    static CAPTURE: Capture = Capture;
+
+    pub fn install() {
+        static ONCE: Once = Once::new();
+        ONCE.call_once(|| {
+            if log::set_logger(&CAPTURE).is_ok() {
+                log::set_max_level(log::LevelFilter::Info);
+            }
+        });
+    }
+
+    /// 記録の 1 行（`whisper_backend_init_gpu: ` の後ろ）から、選んだ GPU の名前。CPU なら None。
+    pub fn gpu_name(rest: &str) -> Option<String> {
+        rest.strip_prefix("using ")?.strip_suffix(" backend").map(str::to_string)
+    }
+
+    /// f の間に whisper.cpp が選んだ GPU の名前（GPU を選ばなかった・記録が無ければ None）。
+    pub fn gpu_during<T>(f: impl FnOnce() -> T) -> (T, Option<String>) {
+        SEEN.with(|s| s.borrow_mut().take());
+        let out = f();
+        let seen = SEEN.with(|s| s.borrow_mut().take());
+        (out, seen.as_deref().and_then(gpu_name))
+    }
 }
 
 fn preset(heads: AlignmentHeads) -> Option<DtwModelPreset> {
@@ -97,7 +165,8 @@ impl WhisperCpp {
         threads: usize,
         timing: WordTiming,
     ) -> Result<Self, TranscribeError> {
-        whisper_rs::install_logging_hooks(); // whisper.cpp の記録を標準エラーへ流さない
+        whisper_rs::install_logging_hooks(); // whisper.cpp の記録を標準エラーへ流さず、log クレートへ
+        backend_log::install();
         let mut params = WhisperContextParameters::default();
         params.use_gpu(cfg!(feature = "vulkan"));
         if timing == WordTiming::Dtw {
@@ -109,8 +178,19 @@ impl WhisperCpp {
         }
         let ctx = WhisperContext::new_with_params(model_path, params)
             .map_err(|e| TranscribeError::Model(format!("{}: {e}", model_path.display())))?;
-        let state = ctx.create_state().map_err(|e| TranscribeError::Model(e.to_string()))?;
-        Ok(Self { ctx, state, threads: threads.max(1), timing, progress: None })
+        Ok(Self { ctx, threads: threads.max(1), timing, progress: None, gpu: None })
+    }
+
+    /// 空の作業場（前の文字起こしの文脈を持たない）。whisper.cpp が、ここで計算する装置を選ぶ。
+    fn new_state(&mut self) -> Result<WhisperState, TranscribeError> {
+        let (state, gpu) = backend_log::gpu_during(|| self.ctx.create_state());
+        self.gpu = gpu;
+        state.map_err(engine)
+    }
+
+    /// 直前の文字起こし・言語の判定で、whisper.cpp が選んだ GPU の名前（例 Vulkan0）。CPU なら None。
+    pub fn gpu_device(&self) -> Option<&str> {
+        self.gpu.as_deref()
     }
 
     /// 進み具合（0〜100）を知らせる関数。
@@ -118,13 +198,17 @@ impl WhisperCpp {
         self.progress = Some(Arc::new(f));
     }
 
-    fn detect(&mut self, samples: &[f32]) -> Result<TranscriptInfo, TranscribeError> {
+    fn detect(
+        &self,
+        state: &mut WhisperState,
+        samples: &[f32],
+    ) -> Result<TranscriptInfo, TranscribeError> {
         let head = &samples[..samples.len().min(30 * SAMPLE_RATE)];
         if head.is_empty() {
             return Err(TranscribeError::Engine("音声が空です".into()));
         }
-        self.state.pcm_to_mel(head, self.threads).map_err(engine)?;
-        let (id, probs) = self.state.lang_detect(0, self.threads).map_err(engine)?;
+        state.pcm_to_mel(head, self.threads).map_err(engine)?;
+        let (id, probs) = state.lang_detect(0, self.threads).map_err(engine)?;
         let mut all: Vec<(String, f64)> = probs
             .iter()
             .enumerate()
@@ -146,8 +230,8 @@ impl WhisperCpp {
     }
 
     /// whisper.cpp の結果の 1 行（語はまだ付けない）と、テキストのトークンのバイト・時刻。
-    fn segment(&self, index: i32) -> Option<(Seg, Vec<Vec<u8>>, RawSegment)> {
-        let seg = self.state.get_segment(index)?;
+    fn segment(&self, state: &WhisperState, index: i32) -> Option<(Seg, Vec<Vec<u8>>, RawSegment)> {
+        let seg = state.get_segment(index)?;
         let eot = self.ctx.token_eot();
         let (t0, t1) = (seg.start_timestamp(), seg.end_timestamp());
         let mut bytes = Vec::new();
@@ -307,6 +391,7 @@ impl Transcriber for WhisperCpp {
                 info: TranscriptInfo { duration, ..TranscriptInfo::default() },
             });
         }
+        let mut state = self.new_state()?;
         let mut info = match &opts.language {
             Some(lang) => TranscriptInfo {
                 duration,
@@ -314,7 +399,7 @@ impl Transcriber for WhisperCpp {
                 language_probability: 1.0,
                 all_language_probs: Vec::new(),
             },
-            None => self.detect(samples)?,
+            None => self.detect(&mut state, samples)?,
         };
         let language = info.language.clone().unwrap_or_else(|| "en".into());
 
@@ -354,7 +439,7 @@ impl Transcriber for WhisperCpp {
         if let Some(progress) = self.progress.clone() {
             params.set_progress_callback_safe(move |p: i32| progress(p));
         }
-        let result = self.state.full(params, samples);
+        let result = state.full(params, samples);
         if stop.requested() {
             return Err(TranscribeError::Stopped);
         }
@@ -363,8 +448,8 @@ impl Transcriber for WhisperCpp {
         let mut segments = Vec::new();
         let mut tokens = Vec::new();
         let mut raws = Vec::new();
-        for i in 0..self.state.full_n_segments() {
-            if let Some((seg, bytes, raw)) = self.segment(i) {
+        for i in 0..state.full_n_segments() {
+            if let Some((seg, bytes, raw)) = self.segment(&state, i) {
                 segments.push(seg);
                 tokens.push(bytes);
                 raws.push(raw);
@@ -378,9 +463,14 @@ impl Transcriber for WhisperCpp {
     }
 
     fn detect_language(&mut self, samples: &[f32]) -> Result<(String, f64), TranscribeError> {
-        let info = self.detect(samples)?;
+        let mut state = self.new_state()?;
+        let info = self.detect(&mut state, samples)?;
         let lang = info.language.ok_or_else(|| engine("言語を判定できません"))?;
         Ok((lang, info.language_probability))
+    }
+
+    fn ran_on_gpu(&self) -> bool {
+        self.gpu.is_some()
     }
 }
 
@@ -466,6 +556,14 @@ mod tests {
             spans,
             [vec![(0.0, 0.4), (0.4, 0.9)], vec![(0.9, 1.5), (1.5, 2.8)], vec![(30.0, 30.5)]]
         );
+    }
+
+    #[test]
+    fn the_chosen_gpu_is_read_from_the_whisper_cpp_log() {
+        // whisper.cpp 1.8.3 の whisper_backend_init_gpu の記録（`whisper_backend_init_gpu: ` の後ろ）
+        assert_eq!(backend_log::gpu_name("using Vulkan0 backend").as_deref(), Some("Vulkan0"));
+        assert_eq!(backend_log::gpu_name("no GPU found"), None);
+        assert_eq!(backend_log::gpu_name("device 0: CPU (type: 0)"), None);
     }
 
     #[test]

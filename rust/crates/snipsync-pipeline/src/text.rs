@@ -18,11 +18,11 @@ pub enum Device {
 }
 
 impl Device {
-    /// ログに出す名前。
+    /// ログに出す名前（Python 版は「cuda」「cpu」。Rust 版の GPU は whisper.cpp の Vulkan）。
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Cpu => "cpu",
-            Self::Gpu => "gpu",
+            Self::Gpu => "vulkan",
         }
     }
 }

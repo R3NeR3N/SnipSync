@@ -13,7 +13,9 @@ vulkan = ["whisper-rs/vulkan"]
 [dependencies]
 snipsync-core = { path = "../snipsync-core" }  # 行・語の型、見本文、Python の strip、抜けの埋め直し・混在言語
 # whisper.cpp 1.8.3 を同梱して、ビルド時に cmake で作る（cmake は rust/.cargo/config.toml の CMAKE）。
-whisper-rs = "=0.16.0"
+# log_backend: whisper.cpp の記録を log クレートへ流す（実際に GPU を使ったかを、whisper.cpp の記録から読む。whisper_cpp.rs）。
+whisper-rs = { version = "=0.16.0", features = ["log_backend"] }
+log = "0.4.35"
 sha2 = "=0.11.3"
 # HTTPS は snipsync-autoeditor と同じ（rustls＋ring。外部の DLL・cmake・NASM が要らない）。
 ureq = { version = "=3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }

@@ -295,6 +295,8 @@ pub struct Script {
     /// 渡された音声の長さ（サンプル数）。
     pub seen_len: Mutex<Vec<usize>>,
     pub calls: AtomicUsize,
+    /// エンジンが「GPU で計算した」と答える（Vulkan 版の whisper.cpp は、頼んだ装置によらず GPU を使う）。
+    pub ran_on_gpu: bool,
 }
 
 pub struct FakeTranscriber {
@@ -352,6 +354,10 @@ impl Transcriber for FakeTranscriber {
 
     fn detect_language(&mut self, _: &[f32]) -> Result<(String, f64), TranscribeError> {
         Ok((self.script.language.clone().unwrap_or_else(|| "ja".into()), 1.0))
+    }
+
+    fn ran_on_gpu(&self) -> bool {
+        self.script.ran_on_gpu
     }
 }
 

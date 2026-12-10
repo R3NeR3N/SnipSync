@@ -1140,6 +1140,31 @@ fn the_applied_settings_are_logged_for_each_finished_file() {
     assert_eq!(block[5], "set_extra:set_hot_n:2,set_off");
 }
 
+/// ログの装置は、頼んだ装置ではなく、エンジンが実際に使った装置（Vulkan 版の whisper.cpp は、GPU があれば、
+/// 設定で GPU を選んでいなくても GPU で計算する）。Python 版の言い方（実行デバイス: cuda、モデル: …（GPU で実行））に
+/// 合わせ、Rust 版の GPU の名前は vulkan。
+#[test]
+fn the_log_names_the_device_the_engine_actually_used() {
+    let tmp = TempDir::new();
+    let (inp, out) = dirs(&tmp);
+    let tools = FakeTools { fps: Some(10.0), v1: v1(&[(0, 60, 1.0)]), ..FakeTools::default() };
+    let mut p = base_params();
+    p.do_srt = true;
+    p.snap_srt = false;
+    p.use_gpu = false;
+    let script = Script {
+        segments: vec![seg(0.0, 1.0, "ok")],
+        language: Some("ja".into()),
+        ran_on_gpu: true,
+        ..Script::default()
+    };
+    let o = run(&inp, &out, &p, &tools, &mut FakeEngines::new(script));
+    assert!(o.res.ok, "{:?}", o.logs);
+    assert!(o.has_log("log_device:vulkan"), "{:?}", o.texts());
+    assert!(!o.has_log("log_device:cpu"));
+    assert!(o.texts().iter().any(|t| t.trim() == format!("set_model:{},GPU", p.model_size)));
+}
+
 /// test_no_settings_are_logged_when_no_subtitles_are_made
 #[test]
 fn no_settings_are_logged_without_subtitles() {
