@@ -128,6 +128,9 @@ for (const lang of ["ja", "en"]) {
   const stabs = page.locator(".settings-panel > .seg").getByRole("radio");
   await stabs.nth(1).click();
   await shot(page, lang, "06-settings-subs");
+  // 「部品の保存先」（Python 版の CUDA の部品の置き場）は、Rust 版の画面に出さない
+  const partsFolder = await page.getByRole("button", { name: lang === "ja" ? "部品の保存先" : "Parts folder", exact: true }).count();
+  if (partsFolder) summary.consoleErrors.push(`[${lang}] [check] the "parts folder" button is still shown (${partsFolder})`);
   await stabs.nth(2).click();
   await shot(page, lang, "07-settings-export");
   await stabs.nth(0).click();
@@ -237,6 +240,18 @@ for (const lang of ["ja", "en"]) {
     lastOutDir: window.__snipsyncDebug.run.get().lastOutDir,
     log: window.__snipsyncDebug.store.get().log.lines.slice(-6).map((l) => `${l.tag}: ${l.text}`),
   }));
+
+  // auto-editor の途中（カットの段階）で止める → そのファイルは「待機」（Python 版は「失敗」。Rust 版だけ変えた）
+  await page.locator(".toolbar .btn-primary").click();
+  await dbg(`${r}.running || document.querySelector(".modal")`);
+  if (await page.locator(".modal").count()) {
+    await page.locator(".modal").getByRole("button", { name: lang === "ja" ? "保存しない" : "Don't save", exact: true }).click();
+  }
+  await dbg(`${r}.running && window.__snipsyncDebug.store.get().files[0].status === "processing"`);
+  await page.locator(".toolbar .btn-danger").click();
+  await dbg(`!${r}.running`);
+  await shot(page, lang, "18b-run-stopped-in-cut");
+  summary.run[`${lang}-stoppedInCut`] = await page.evaluate(() => window.__snipsyncDebug.store.get().files.map((f) => f.status));
 
   // 更新の確認（Python 版 UpdateDialog）: 「更新」→ 本体の新しい版とモデル 1 件 →「更新して再起動」で取得の途中 → 停止
   const upd = page.locator(".update-modal");

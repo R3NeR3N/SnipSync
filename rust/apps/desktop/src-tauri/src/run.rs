@@ -6,7 +6,7 @@
 //! - `run:progress` … `{ kind, done, total, text }`。kind: model（AI モデルの取得。バイト）/ load（読み込み）/
 //!   transcribe（文字起こし。秒）/ tool（auto-editor の取得。text に文言）。done が null なら、その段階の終わり。
 //! - `run:state` … `{ index, total }`（何件目か）
-//! - `run:file` … `{ id, status, result, outDir }`（status: processing / failed / idle / review / saved）
+//! - `run:file` … `{ id, status, result, outDir }`（status: processing / queued / failed / idle / review / saved）
 //! - `run:done` … `{ finished, total, error }`
 //!
 //! 始める前の確かめ（処理中・ファイルが無い・見つからない）は `start_run` が文言のキーで返す。
@@ -360,8 +360,12 @@ pub fn result_dto(r: &PipelineResult, stem: String) -> ResultDto {
 }
 
 /// 処理のあとのファイルの状態（Python 版 `_work` と `_file_done`）。
+/// auto-editor の途中で止めたもの（カットの結果が無い）は、Python 版は「失敗」だが、Rust 版は「待機」
+/// （まだ処理していない扱い。オーナーの決定 2026-12-11）。書きかけの出力は、処理の流れ（pipeline）が消す。
 fn status_after(r: &PipelineResult) -> &'static str {
-    if !r.ok {
+    if !r.ok && r.stopped {
+        "queued"
+    } else if !r.ok {
         "failed"
     } else if r.stopped {
         "idle"
@@ -770,6 +774,10 @@ mod tests {
     fn status_follows_python_work_and_file_done() {
         let mut r = PipelineResult::default();
         assert_eq!(status_after(&r), "failed");
+        // auto-editor の途中で止めた（カットの結果が無い）: Rust 版は「失敗」ではなく「待機」（まだ処理していない扱い）。
+        // Python 版は「失敗」（オーナーの決定 2026-12-11 で Rust 版だけ変えた）
+        r.stopped = true;
+        assert_eq!(status_after(&r), "queued");
         r.ok = true;
         r.stopped = true;
         assert_eq!(status_after(&r), "idle");

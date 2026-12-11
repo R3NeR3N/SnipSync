@@ -71,7 +71,6 @@ pub fn run() {
             run::start_run,
             run::stop_run,
             system::open_model_folder,
-            system::open_gpu_folder,
             system::open_folder,
             system::pick_folder,
             system::message_box,

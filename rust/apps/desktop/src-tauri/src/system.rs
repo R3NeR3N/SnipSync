@@ -33,13 +33,6 @@ pub fn open_model_folder(model: String) -> Result<(), String> {
     open_nearest(&folder, &snipsync_whisper::models::models_dir())
 }
 
-/// GPU 用の部品の保存先（Python 版 `cudalibs.cuda_dir()`。Rust 版は、まだ GPU の部品を取得しない）。
-#[tauri::command]
-pub fn open_gpu_folder() -> Result<(), String> {
-    let base = crate::prefs::app_dir();
-    open_nearest(&base.join("cuda"), &base)
-}
-
 /// 出力フォルダーなど、決まったフォルダーを開く。
 #[tauri::command]
 pub fn open_folder(path: String) -> Result<(), String> {

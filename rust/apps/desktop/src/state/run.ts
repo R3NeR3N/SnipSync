@@ -94,6 +94,7 @@ export async function startRun(): Promise<void> {
     const before = new Map(docs.map((d) => [d.id, d]));
     // 字幕は作り直すので、前の字幕の欄（review）も外す
     patchFiles((f) => (ids.has(f.id) ? { ...f, status: "queued", cues: [], run: null, review: null } : f));
+    unreached = new Set(ids);
     runStore.update((r) => ({ ...r, running: true, stopping: false, index: 0, total: docs.length }));
     try {
       const s = appStore.get();
@@ -131,6 +132,12 @@ export function startCues(result: RunResult): Cue[] {
   const cues: CueDto[] = result.baseCues.length && result.baseChunks.length ? result.baseCues : result.cues;
   return cues.map((c) => ({ ...c }));
 }
+
+/**
+ * 今回の処理の対象のうち、Rust の処理が終わりの状態をまだ送ってこないもの（処理が終わったら、空の状態に戻す）。
+ * auto-editor の途中で止めたファイルは「待機」（queued）が送られてくるので、ここから外れ、終わったあとも「待機」のまま。
+ */
+let unreached = new Set<string>();
 
 /** 処理を始めたときの設定（結果を字幕の欄へ渡すとき、セッションに残す。処理の途中で設定を変えても、こちらを使う）。 */
 let runSettings: Settings = appStore.get().settings;
@@ -177,6 +184,7 @@ function onFile(e: RunFileEvent): void {
   const status = e.status as FileStatus;
   const result = e.result;
   const doc = appStore.get().files.find((f) => f.id === e.id);
+  if (e.status !== "processing") unreached.delete(e.id);
   patchFiles((f) => {
     if (f.id !== e.id) return f;
     if (!result) return { ...f, status };
@@ -191,7 +199,9 @@ function onDone(e: RunDoneEvent): void {
   const stopped = runStore.get().stopping;
   runStore.update((r) => ({ ...r, running: false, stopping: false }));
   if (e.error) logLine(e.error, "error");
-  patchFiles((f) => (f.status === "queued" || f.status === "processing" ? { ...f, status: "idle" } : f));
+  const left = unreached;
+  unreached = new Set();
+  patchFiles((f) => (left.has(f.id) && (f.status === "queued" || f.status === "processing") ? { ...f, status: "idle" } : f));
   if (e.finished && !stopped) {
     if (e.total > 1) log("log_batch_done", "success", e.finished);
     else log("log_done_all", "success");
