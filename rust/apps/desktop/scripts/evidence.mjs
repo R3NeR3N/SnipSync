@@ -238,6 +238,18 @@ for (const lang of ["ja", "en"]) {
     log: window.__snipsyncDebug.store.get().log.lines.slice(-6).map((l) => `${l.tag}: ${l.text}`),
   }));
 
+  // auto-editor の途中（カットの段階）で止める → そのファイルは「待機」（Python 版は「失敗」。Rust 版だけ変えた）
+  await page.locator(".toolbar .btn-primary").click();
+  await dbg(`${r}.running || document.querySelector(".modal")`);
+  if (await page.locator(".modal").count()) {
+    await page.locator(".modal").getByRole("button", { name: lang === "ja" ? "保存しない" : "Don't save", exact: true }).click();
+  }
+  await dbg(`${r}.running && window.__snipsyncDebug.store.get().files[0].status === "processing"`);
+  await page.locator(".toolbar .btn-danger").click();
+  await dbg(`!${r}.running`);
+  await shot(page, lang, "18b-run-stopped-in-cut");
+  summary.run[`${lang}-stoppedInCut`] = await page.evaluate(() => window.__snipsyncDebug.store.get().files.map((f) => f.status));
+
   // 更新の確認（Python 版 UpdateDialog）: 「更新」→ 本体の新しい版とモデル 1 件 →「更新して再起動」で取得の途中 → 停止
   const upd = page.locator(".update-modal");
   await page.locator(".toolbar").getByRole("button", { name: lang === "ja" ? "更新" : "Updates", exact: true }).click();

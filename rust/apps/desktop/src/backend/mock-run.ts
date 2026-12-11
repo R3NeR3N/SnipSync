@@ -120,7 +120,12 @@ async function work(req: RunRequest): Promise<void> {
     if (req.settings.run_folder) await log(tr("log_outdir", outDir), "muted");
     const name = file.path.split(/[\\/]/).pop() ?? file.path;
     await log(total > 1 ? tr("log_batch_item", i + 1, total, name) : tr("log_input", name), "info");
-    await sleep(STEP_MS);
+    await sleep(STEP_MS); // auto-editor でカットする
+    if (run.stop) {
+      // auto-editor の途中で止めた: 「待機」（run.rs の status_after）
+      await emit(RUN_EVENTS.file, { id: file.id, status: "queued", result: null, outDir: null } satisfies RunFileEvent);
+      break;
+    }
     if (req.settings.srt) {
       if (i === 0) {
         for (let k = 0; k <= 6 && !run.stop; k++) {

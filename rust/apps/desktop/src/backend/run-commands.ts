@@ -157,7 +157,8 @@ export interface RunStateEvent {
 
 export interface RunFileEvent {
   id: string;
-  status: "processing" | "failed" | "idle" | "review" | "saved";
+  /** queued: auto-editor の途中で止めた（まだ処理していない扱い。Python 版は failed）。 */
+  status: "processing" | "queued" | "failed" | "idle" | "review" | "saved";
   result: RunResult | null;
   outDir: string | null;
 }
