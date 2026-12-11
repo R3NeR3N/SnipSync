@@ -78,3 +78,37 @@ def test_unreviewed_copyleft_stops_the_build_but_reviewed_ones_pass():
 
     assert tpl.unreviewed([mit, mpl], {"option-ext": "reason"}) == []
     assert tpl.unreviewed([mit, mpl, gpl], {"option-ext": "reason"}) == [gpl]
+
+
+def test_rustc_version_is_read_from_the_verbose_output():
+    out = (
+        "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\n"
+        "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\n"
+        "host: x86_64-pc-windows-msvc\nrelease: 1.100.0\nLLVM version: 23.1.5\n"
+    )
+    assert tpl.parse_rustc_version(out) == ("1.100.0", "0ef1bc386059596dada8fb65b50425aab2ea637a")
+
+
+def test_rust_standard_library_is_listed_with_its_license_texts():
+    std = tpl.std_package(tpl.RUST_STD_RELEASE, tpl.RUST_STD_COMMIT)
+
+    assert (std.ecosystem, std.version, std.license) == ("rust", "1.100.0", "MIT OR Apache-2.0")
+    assert tpl.verdict(std.license) == "ok"
+    assert "std" in std.name and "core" in std.name and "alloc" in std.name
+    assert std.url == "https://github.com/rust-lang/rust/tree/1.100.0/library"
+    assert [f.name for f in std.license_files] == ["LICENSE-APACHE", "LICENSE-MIT"]
+    texts = [tpl._read(f) for f in std.license_files]
+    assert texts[0].lstrip().startswith("Apache License")
+    assert texts[1].startswith("Copyright (c) The Rust Project Contributors")
+
+    text = tpl.render("0.1.0", [], [], [std])
+    assert "== Rust standard library (1) ==" in text
+    assert f"{std.name} 1.100.0  MIT OR Apache-2.0  {std.url}" in text
+    assert f"{std.name} 1.100.0 (LICENSE-MIT)" in text
+
+
+def test_a_different_rust_toolchain_stops_the_build():
+    with pytest.raises(SystemExit, match=tpl.RUST_STD_RELEASE):
+        tpl.std_package("1.101.0", "f" * 40)
+    with pytest.raises(SystemExit, match="commit"):
+        tpl.std_package(tpl.RUST_STD_RELEASE, "f" * 40)
