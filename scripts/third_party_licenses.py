@@ -157,7 +157,8 @@ def _run(cmd: list[str], cwd: Path) -> str:
     return done.stdout
 
 
-def rust_packages(rust_dir: Path = RUST) -> list[Package]:
+def exe_crates(rust_dir: Path = RUST) -> set[tuple[str, str]]:
+    """製品版の exe にリンクされるクレート（自分のクレートを含む）の (名前, 版)。"""
     tree = _run(
         [
             "cargo", "tree", "--locked", "-p", APP_PACKAGE, "--features", APP_FEATURES,
@@ -165,11 +166,16 @@ def rust_packages(rust_dir: Path = RUST) -> list[Package]:
         ],
         rust_dir,
     )
-    in_exe = set()
+    found = set()
     for line in tree.splitlines():
         m = re.match(r"(\S+) v(\S+)", line.strip())
         if m:
-            in_exe.add((m.group(1), m.group(2)))
+            found.add((m.group(1), m.group(2)))
+    return found
+
+
+def rust_packages(rust_dir: Path = RUST) -> list[Package]:
+    in_exe = exe_crates(rust_dir)
 
     meta = json.loads(
         _run(

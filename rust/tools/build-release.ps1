@@ -1,6 +1,6 @@
 # Rust 版の配布物を作る（Phase 5）: NSIS のインストーラーと、持ち運び版（フォルダーの zip）。文字起こしは Vulkan 版。
 #   使い方: pwsh rust/tools/build-release.ps1 [-Python <python.exe>] [-SkipBuild]
-#   -Python は scripts/fetch_auto_editor.py と scripts/third_party_licenses.py を動かすだけ（標準ライブラリのみ）。
+#   -Python は scripts/fetch_auto_editor.py・third_party_licenses.py・native_licenses.py を動かすだけ（標準ライブラリのみ）。
 #     手元はホストの .venv\Scripts\python.exe。
 #   -SkipBuild は、作り済みの exe とインストーラーから、同梱物と zip だけを作り直す。
 #   -UpdateTestServer は、自動更新の入れ替えを試すためのビルド（feature update-test-server。環境変数
@@ -15,6 +15,7 @@
 #   SnipSync_<版>_x64-setup.exe     … NSIS のインストーラー（利用者ごとに入れる。管理者の権限は要らない）
 #   SnipSync_<版>_x64-portable.zip  … 持ち運び版（展開して SnipSync.exe を開く）
 #   SHA256SUMS.txt
+#   cargo-messages.jsonl            … ビルドの記録（配らない。ネイティブのライブラリのライセンス一覧の元）
 # 設定は src-tauri/tauri.release.conf.json（tauri.conf.json に重ねる。開発の起動には効かない）。
 param(
     [string]$Python = 'python',
@@ -83,10 +84,16 @@ BIZ UDGothic / BIZ UDPGothic fonts: SIL Open Font License 1.1 (BIZ-UD-Gothic-OFL
 BudouX models: Apache License 2.0 (BudouX-LICENSE.txt)
 
 Rust crates and npm packages compiled into SnipSync.exe: THIRD-PARTY-RUST-NPM.txt
+Native (C/C++) libraries statically linked into SnipSync.exe (sherpa-onnx, ONNX Runtime, whisper.cpp and others):
+  THIRD-PARTY-NATIVE.txt
 "@
 Set-Content -Path (Join-Path $lic 'THIRD-PARTY-NOTICES.txt') -Value $notice -Encoding utf8
 
-# ── 2. 製品版のビルド（Vulkan 版の文字起こし）
+# ── 2. 製品版のビルド（Vulkan 版の文字起こし）。exe を作り、そのビルドの記録（cargo の JSON の出力）から、exe に静的に
+#    リンクされたネイティブのライブラリのライセンス一覧を作ってから、インストーラーを作る（cargo tauri build の 2 段を分けた）。
+#    -SkipBuild は、前回のビルドの記録を使う。
+New-Item -ItemType Directory -Force $out | Out-Null
+$messages = Join-Path $out 'cargo-messages.jsonl'
 if (-not $SkipBuild) {
     if (-not $env:VULKAN_SDK) { $env:VULKAN_SDK = [Environment]::GetEnvironmentVariable('VULKAN_SDK', 'Machine') }
     if (-not $env:VULKAN_SDK) { throw 'VULKAN_SDK が無い。Vulkan SDK（winget の KhronosGroup.VulkanSDK）を入れる' }
@@ -94,8 +101,23 @@ if (-not $SkipBuild) {
     $env:CARGO_BUILD_BUILD_DIR = '{cargo-cache-home}/b'
     Push-Location $desktop
     try {
-        cargo tauri build --config src-tauri/tauri.release.conf.json --features $features
-        Assert-Exit 'cargo tauri build'
+        # 標準出力は cargo の JSON（と画面のビルドの表示）だけをファイルへ。進み具合とエラーは標準エラーに出る
+        cargo tauri build --no-bundle --config src-tauri/tauri.release.conf.json --features $features `
+            -- --message-format=json-render-diagnostics > $messages
+        Assert-Exit 'cargo tauri build --no-bundle'
+    } finally {
+        Pop-Location
+    }
+}
+if (-not (Test-Path $messages)) { throw "ビルドの記録が無い: $messages（-SkipBuild なしで作り直す）" }
+# 知らないネイティブのライブラリ・版の変わったもの・ライセンス文の無いものがあれば止まる（スクリプトの NATIVE）
+& $Python (Join-Path $repo 'scripts\native_licenses.py') --messages $messages --out (Join-Path $lic 'THIRD-PARTY-NATIVE.txt')
+Assert-Exit 'ネイティブのライブラリのライセンス一覧'
+if (-not $SkipBuild) {
+    Push-Location $desktop
+    try {
+        cargo tauri bundle --config src-tauri/tauri.release.conf.json --features $features
+        Assert-Exit 'cargo tauri bundle'
     } finally {
         Pop-Location
     }
@@ -125,7 +147,6 @@ $hasTestServer = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($exe))
 if ($hasTestServer -ne [bool]$UpdateTestServer) {
     throw "exe の試験用の口が、指定と合わない（入っている: $hasTestServer、-UpdateTestServer: $UpdateTestServer）: $exe"
 }
-New-Item -ItemType Directory -Force $out | Out-Null
 Copy-Item $setup (Join-Path $out $setupName) -Force
 
 $portable = Join-Path $out 'portable\SnipSync'
