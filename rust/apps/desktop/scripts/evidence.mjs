@@ -128,6 +128,9 @@ for (const lang of ["ja", "en"]) {
   const stabs = page.locator(".settings-panel > .seg").getByRole("radio");
   await stabs.nth(1).click();
   await shot(page, lang, "06-settings-subs");
+  // 「部品の保存先」（Python 版の CUDA の部品の置き場）は、Rust 版の画面に出さない
+  const partsFolder = await page.getByRole("button", { name: lang === "ja" ? "部品の保存先" : "Parts folder", exact: true }).count();
+  if (partsFolder) summary.consoleErrors.push(`[${lang}] [check] the "parts folder" button is still shown (${partsFolder})`);
   await stabs.nth(2).click();
   await shot(page, lang, "07-settings-export");
   await stabs.nth(0).click();

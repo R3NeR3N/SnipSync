@@ -120,12 +120,7 @@ function SubsTab({ s, caps }: Props) {
         />
       </Field>
       <Field caption={gpu.caption} tip={gpu.tip}>
-        <div className="row gap6">
-          <Switch checked={s.gpu} disabled={!on.gpu} onChange={(v) => changeSetting("gpu", v)} label={tr("f_gpu")} />
-          <Button kind="ghost" title={tr("tip_gpu_folder")} onClick={() => void runCommands.openGpuFolder()}>
-            {tr("btn_gpu_folder")}
-          </Button>
-        </div>
+        <Switch checked={s.gpu} disabled={!on.gpu} onChange={(v) => changeSetting("gpu", v)} label={tr("f_gpu")} />
       </Field>
       <Field title={tr("f_glossary")} tip={tr("tip_glossary")}>
         <input

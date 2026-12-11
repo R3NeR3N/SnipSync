@@ -126,7 +126,6 @@ export const runCommands = {
   stopRun: () => invoke<boolean>("stop_run"),
   computePreview: (request: PreviewRequest) => invoke<CutPreview>("compute_cut_preview", { request }),
   openModelFolder: (model: string) => invoke<void>("open_model_folder", { model }),
-  openGpuFolder: () => invoke<void>("open_gpu_folder"),
   openFolder: (path: string) => invoke<void>("open_folder", { path }),
   /** 取り消したら null。 */
   pickFolder: (title: string) => invoke<string | null>("pick_folder", { title }),

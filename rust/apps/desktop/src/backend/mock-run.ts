@@ -206,7 +206,6 @@ export function mockRun(cmd: string, args: Record<string, unknown>): unknown {
     case "ask":
       return true;
     case "open_model_folder":
-    case "open_gpu_folder":
     case "open_folder":
       console.info("[SnipSync] フォルダーを開く:", cmd, args);
       return null;
